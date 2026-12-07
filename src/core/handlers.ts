@@ -1,0 +1,1443 @@
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import type { RpcInput, RpcOutput } from "../shared/protocol";
+import type { LocalSettingsStore } from "./settings-store";
+import { loadCodexModelsCatalog } from "../codex/models-catalog";
+import {
+  type RepoWikiSettingsValues,
+} from "../shared/settings";
+import type {
+  CodexProviderEntry,
+  ProjectWikiSummary,
+  wikiCancelJobRpc,
+  wikiConfigInspectRpc,
+  wikiConfigSyncRpc,
+  wikiCustomProjectsRemoveRpc,
+  wikiCustomProjectsUpsertRpc,
+  wikiExportConfigGetRpc,
+  wikiExportConfigSaveRpc,
+  wikiExportRpc,
+  wikiHooksToggleRpc,
+  wikiInstallRwikiRpc,
+  wikiJobStatusRpc,
+  wikiOverviewRpc,
+  wikiCodexProvidersRpc,
+  wikiProjectSpacesRemoveCompositeRpc,
+  wikiProjectSpacesRemoveFolderRpc,
+  wikiProjectSpacesSetActiveRpc,
+  wikiProjectSpacesUpsertCompositeRpc,
+  wikiProjectSpacesUpsertFoldersRpc,
+  wikiProjectsSummaryRpc,
+  wikiReadRpc,
+  wikiRegistryGetRpc,
+  wikiRunActionRpc,
+  wikiScanDirectoriesRpc,
+  wikiSearchRpc,
+  wikiVerifyRpc,
+} from "../shared/rpc";
+import {
+  prepareCompositeForRun,
+  removeCompositeSpace,
+  upsertCompositeSpace,
+} from "./composite-workspace";
+import {
+  assertSafeTargetDirRoot,
+  resolveExportTargetDir,
+  runWikiExport,
+  validateExportTargetDir,
+} from "./export-engine";
+import {
+  getSecondaryLangWorkspaceDir,
+  listAvailableLanguages,
+  makeJobKey,
+  prepareSecondaryLangWorkspace,
+  resolveWikiTarget,
+} from "./lang-workspace";
+import {
+  buildAugmentedEnv,
+  execRwiki,
+  getDefaultSettings,
+  getRwikiConfigPath,
+  installRwikiBinary,
+  parseJsonSafe,
+  redactSecrets,
+  resolveRwikiBinary,
+  syncSettingsToRwikiConfig,
+  type WikiJobManager,
+} from "./rwiki";
+import {
+  findCompositeByRootPath,
+  getSpaceExportConfig,
+  readWorkspaceRegistry,
+  removeCustomProject,
+  removeProjectSpaceFolder,
+  saveSpaceExportConfig,
+  scanDirectories,
+  setProjectActiveSpace,
+  upsertCustomProjects,
+  upsertProjectSpaceFolders,
+} from "./workspace-registry";
+
+const EMPTY_COUNTS = {
+  total: 0,
+  fresh: 0,
+  stale: 0,
+  unknown: 0,
+  invalid: 0,
+};
+
+async function readCurrentSettings(
+  settingsHandle: LocalSettingsStore,
+): Promise<RepoWikiSettingsValues> {
+  const state = await settingsHandle.read();
+  if (state.status === "ready") {
+    return state.values;
+  }
+  return getDefaultSettings();
+}
+
+async function pathExists(p: string): Promise<boolean> {
+  try {
+    await fs.access(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function validateEntryId(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new Error("Entry ID cannot be empty");
+  }
+  if (
+    trimmed.startsWith("-") ||
+    trimmed.startsWith("/") ||
+    trimmed.includes("\0") ||
+    trimmed.includes("\\")
+  ) {
+    throw new Error(`Invalid entry ID: ${raw}`);
+  }
+  const parts = trimmed.split("/");
+  for (const part of parts) {
+    if (!part || part === "." || part === "..") {
+      throw new Error(`Invalid entry ID segment: ${raw}`);
+    }
+  }
+  return trimmed;
+}
+
+export function validateLanguageParam(raw?: string): string | undefined {
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (!/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{2,8})*$/.test(trimmed)) {
+    throw new Error(`Invalid language tag: ${raw}`);
+  }
+  return trimmed;
+}
+
+async function getLatestWikiUpdatedAt(rootPath: string): Promise<string | null> {
+  const candidates = [
+    path.join(rootPath, ".rwiki", "knowledge"),
+    path.join(rootPath, ".rwiki"),
+  ];
+  let latestMs = 0;
+
+  const scanDir = async (dir: string, depth: number) => {
+    if (depth > 3) return;
+    try {
+      const entries = await fs.readdir(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.isSymbolicLink()) continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          await scanDir(full, depth + 1);
+        } else if (entry.isFile() && entry.name.endsWith(".md")) {
+          const st = await fs.lstat(full);
+          if (!st.isSymbolicLink() && st.isFile() && st.mtimeMs > latestMs) {
+            latestMs = st.mtimeMs;
+          }
+        }
+      }
+    } catch {
+      // ignore unreadable directories
+    }
+  };
+
+  for (const dir of candidates) {
+    try {
+      const st = await fs.lstat(dir);
+      if (st.isSymbolicLink() || !st.isDirectory()) continue;
+      if (st.mtimeMs > latestMs) latestMs = st.mtimeMs;
+      if (dir.endsWith("knowledge")) {
+        await scanDir(dir, 0);
+      }
+    } catch {
+      // ignore missing/unreadable directories
+    }
+  }
+
+  return latestMs > 0 ? new Date(latestMs).toISOString() : null;
+}
+
+interface RawCounts {
+  total?: number;
+  fresh?: number;
+  stale?: number;
+  unknown?: number;
+  invalid?: number;
+}
+
+function normalizeCounts(raw?: RawCounts | null) {
+  return {
+    total: Number(raw?.total ?? 0),
+    fresh: Number(raw?.fresh ?? 0),
+    stale: Number(raw?.stale ?? 0),
+    unknown: Number(raw?.unknown ?? 0),
+    invalid: Number(raw?.invalid ?? 0),
+  };
+}
+
+export function createHandlers(
+  settingsHandle: LocalSettingsStore,
+  jobManager: WikiJobManager,
+) {
+  return {
+    async projectsSummary(
+      input: RpcInput<typeof wikiProjectsSummaryRpc>,
+    ): Promise<RpcOutput<typeof wikiProjectsSummaryRpc>> {
+      const settings = await readCurrentSettings(settingsHandle);
+      const bin = await resolveRwikiBinary(settings.rwikiPath);
+      const summaries: Record<string, ProjectWikiSummary> = {};
+      const uniqueRoots = [...new Set(input.roots.filter(Boolean))];
+
+      const readActiveProgress = async (
+        effectiveRoot: string,
+      ): Promise<{
+        active: boolean;
+        language: string;
+        completed: number;
+        total: number;
+        stage: string;
+      } | null> => {
+        if (!bin.available) return null;
+        if (!(await pathExists(path.join(effectiveRoot, ".rwiki")))) return null;
+        try {
+          const progRes = await execRwiki(
+            bin.path,
+            ["-C", effectiveRoot, "--json", "progress"],
+            { timeoutMs: 2_500, allowNonZero: true },
+          );
+          if (progRes.exitCode !== 0 || !progRes.stdout.trim()) return null;
+          const parsed = parseJsonSafe<{
+            progress?: {
+              active?: boolean;
+              language?: string;
+              completed?: number;
+              total?: number;
+              stage?: string;
+            } | null;
+          }>(progRes.stdout);
+          const p = parsed?.progress;
+          if (!p) return null;
+          return {
+            active: Boolean(p.active),
+            language: String(p.language ?? ""),
+            completed: Number(p.completed ?? 0),
+            total: Number(p.total ?? 0),
+            stage: String(p.stage ?? ""),
+          };
+        } catch {
+          return null;
+        }
+      };
+
+      const detectActiveGeneration = async (
+        rootPath: string,
+      ): Promise<{
+        generating: boolean;
+        generatingLanguage: string | null;
+        generatingCompleted: number;
+        generatingTotal: number;
+        generatingStage: string;
+      }> => {
+        const runningJobs = jobManager.getActiveJobsForRoot(rootPath);
+        if (runningJobs.length > 0) {
+          const activeJob = runningJobs[0]!;
+          const prog = await readActiveProgress(activeJob.effectiveRoot);
+          return {
+            generating: true,
+            generatingLanguage: prog?.language || activeJob.language || null,
+            generatingCompleted: prog?.completed ?? 0,
+            generatingTotal: prog?.total ?? 0,
+            generatingStage: prog?.stage || "initializing",
+          };
+        }
+
+        if (!bin.available) {
+          return {
+            generating: false,
+            generatingLanguage: null,
+            generatingCompleted: 0,
+            generatingTotal: 0,
+            generatingStage: "",
+          };
+        }
+
+        const { primaryLanguage, availableLanguages } =
+          await listAvailableLanguages(rootPath);
+        for (const lang of availableLanguages) {
+          const effectiveRoot =
+            lang === primaryLanguage
+              ? rootPath
+              : await getSecondaryLangWorkspaceDir(rootPath, lang);
+          const prog = await readActiveProgress(effectiveRoot);
+          if (prog?.active) {
+            return {
+              generating: true,
+              generatingLanguage: prog.language || lang,
+              generatingCompleted: prog.completed,
+              generatingTotal: prog.total,
+              generatingStage: prog.stage || "generating",
+            };
+          }
+        }
+
+        return {
+          generating: false,
+          generatingLanguage: null,
+          generatingCompleted: 0,
+          generatingTotal: 0,
+          generatingStage: "",
+        };
+      };
+
+      await Promise.all(
+        uniqueRoots.map(async (rootPath) => {
+          const exists = await pathExists(rootPath);
+          if (!exists) {
+            summaries[rootPath] = {
+              rootPath,
+              exists: false,
+              initialized: false,
+              counts: { ...EMPTY_COUNTS },
+              plan: null,
+              updatedAt: null,
+              error: null,
+              generating: false,
+              generatingLanguage: null,
+              generatingCompleted: 0,
+              generatingTotal: 0,
+              generatingStage: "",
+            };
+            return;
+          }
+
+          const [hasRwikiDir, genState] = await Promise.all([
+            pathExists(path.join(rootPath, ".rwiki")),
+            detectActiveGeneration(rootPath),
+          ]);
+          if (!hasRwikiDir) {
+            summaries[rootPath] = {
+              rootPath,
+              exists: true,
+              initialized: false,
+              counts: { ...EMPTY_COUNTS },
+              plan: null,
+              updatedAt: null,
+              error: null,
+              ...genState,
+            };
+            return;
+          }
+
+          const updatedAt = await getLatestWikiUpdatedAt(rootPath);
+
+          if (!bin.available) {
+            summaries[rootPath] = {
+              rootPath,
+              exists: true,
+              initialized: true,
+              counts: { ...EMPTY_COUNTS },
+              plan: null,
+              updatedAt,
+              error: "rwiki binary not found",
+              ...genState,
+            };
+            return;
+          }
+
+          try {
+            const res = await execRwiki(
+              bin.path,
+              ["-C", rootPath, "--json", "overview"],
+              { timeoutMs: 8_000, allowNonZero: true },
+            );
+            const parsed = parseJsonSafe<{
+              project?: { initialized?: boolean };
+              knowledge?: RawCounts;
+            }>(res.stdout);
+
+            if (!parsed) {
+              summaries[rootPath] = {
+                rootPath,
+                exists: true,
+                initialized: hasRwikiDir,
+                counts: { ...EMPTY_COUNTS },
+                plan: null,
+                updatedAt,
+                error: (res.stderr || res.stdout).trim() || "Failed to parse rwiki overview",
+                ...genState,
+              };
+              return;
+            }
+
+            summaries[rootPath] = {
+              rootPath,
+              exists: true,
+              initialized: Boolean(parsed.project?.initialized ?? hasRwikiDir),
+              counts: normalizeCounts(parsed.knowledge),
+              plan: null,
+              updatedAt,
+              error: null,
+              ...genState,
+            };
+          } catch (err) {
+            summaries[rootPath] = {
+              rootPath,
+              exists: true,
+              initialized: hasRwikiDir,
+              counts: { ...EMPTY_COUNTS },
+              plan: null,
+              updatedAt,
+              error: err instanceof Error ? err.message : String(err),
+              ...genState,
+            };
+          }
+        }),
+      );
+
+      return {
+        rwikiAvailable: bin.available,
+        rwikiPath: bin.path,
+        rwikiVersion: bin.version,
+        summaries,
+      };
+    },
+
+    async overview(
+      input: RpcInput<typeof wikiOverviewRpc>,
+    ): Promise<RpcOutput<typeof wikiOverviewRpc>> {
+      const settings = await readCurrentSettings(settingsHandle);
+      const bin = await resolveRwikiBinary(settings.rwikiPath);
+      const fallbackName = path.basename(input.rootPath) || input.rootPath;
+
+      if (!bin.available) {
+        return {
+          rwikiAvailable: false,
+          rwikiVersion: "",
+          rootPath: input.rootPath,
+          projectName: fallbackName,
+          branch: "",
+          head: "",
+          language: input.language || settings.defaultLanguage || "zh-CN",
+          primaryLanguage: null,
+          availableLanguages: [],
+          isSecondaryLanguage: false,
+          initialized: false,
+          counts: { ...EMPTY_COUNTS },
+          plan: null,
+          intro: [],
+          catalog: [],
+          runs: [],
+          activeRunId: "",
+          hooksMode: "none",
+          updatedAt: null,
+          error: `rwiki binary not found (${bin.path}). Configure rwiki path in RepoWiki Settings.`,
+        };
+      }
+
+      if (!(await pathExists(input.rootPath))) {
+        return {
+          rwikiAvailable: true,
+          rwikiVersion: bin.version,
+          rootPath: input.rootPath,
+          projectName: fallbackName,
+          branch: "",
+          head: "",
+          language: input.language || settings.defaultLanguage || "zh-CN",
+          primaryLanguage: null,
+          availableLanguages: [],
+          isSecondaryLanguage: false,
+          initialized: false,
+          counts: { ...EMPTY_COUNTS },
+          plan: null,
+          intro: [],
+          catalog: [],
+          runs: [],
+          activeRunId: "",
+          hooksMode: "none",
+          updatedAt: null,
+          error: `Directory not found: ${input.rootPath}`,
+        };
+      }
+
+      const target = await resolveWikiTarget(input.rootPath, input.language);
+
+      // Always inspect git hooks on the real repository root (fast ~0.2s, never hangs on full plan)
+      const hooksRes = await execRwiki(
+        bin.path,
+        ["-C", input.rootPath, "--json", "hooks", "status"],
+        { timeoutMs: 6_000, allowNonZero: true },
+      );
+      const hooksJson = parseJsonSafe<{
+        summary?: { mode?: string };
+      }>(hooksRes.stdout);
+      const hooksMode = hooksJson?.summary?.mode || "none";
+
+      // If user switched to a secondary language that has NOT been generated yet,
+      // return an empty uninitialized overview for that language immediately!
+      if (target.isSecondary && !target.initialized) {
+        return {
+          rwikiAvailable: true,
+          rwikiVersion: bin.version,
+          rootPath: input.rootPath,
+          projectName: fallbackName,
+          branch: "",
+          head: "",
+          language: target.effectiveLanguage,
+          primaryLanguage: target.primaryLanguage,
+          availableLanguages: target.availableLanguages,
+          isSecondaryLanguage: true,
+          initialized: false,
+          counts: { ...EMPTY_COUNTS },
+          plan: null,
+          intro: [],
+          catalog: [],
+          runs: [],
+          activeRunId: "",
+          hooksMode,
+          updatedAt: null,
+          error: null,
+        };
+      }
+
+      const effectiveRoot = target.effectiveRoot;
+      const [overviewRes, runsRes, updatedAt] = await Promise.all([
+        execRwiki(bin.path, ["-C", effectiveRoot, "--json", "overview"], {
+          timeoutMs: 10_000,
+          allowNonZero: true,
+        }),
+        execRwiki(bin.path, ["-C", effectiveRoot, "--json", "runs"], {
+          timeoutMs: 8_000,
+          allowNonZero: true,
+        }),
+        getLatestWikiUpdatedAt(effectiveRoot),
+      ]);
+
+      const overviewJson = parseJsonSafe<{
+        project?: {
+          name?: string;
+          language?: string;
+          initialized?: boolean;
+          branch?: string;
+          head?: string;
+        };
+        knowledge?: RawCounts;
+        intro?: Array<{
+          id?: string;
+          kind?: string;
+          title?: string;
+          summary?: string;
+          basis?: string;
+          freshness?: string;
+        }>;
+        catalog?: Array<{
+          kind?: string;
+          entries?: Array<{
+            id?: string;
+            kind?: string;
+            title?: string;
+            summary?: string;
+            basis?: string;
+            freshness?: string;
+          }>;
+        }>;
+      }>(overviewRes.stdout);
+
+      const runsJson = parseJsonSafe<{
+        active?: string;
+        runs?: Array<{
+          id?: string;
+          command?: string;
+          status?: string;
+          startedAt?: string;
+          finishedAt?: string;
+          executor?: string;
+          model?: string;
+        }>;
+      }>(runsRes.stdout);
+
+      const proj = overviewJson?.project;
+      const initialized = Boolean(
+        proj?.initialized ?? (await pathExists(path.join(effectiveRoot, ".rwiki", "config.yaml"))),
+      );
+
+      const intro = (overviewJson?.intro ?? [])
+        .filter((e) => Boolean(e.id))
+        .map((e) => ({
+          id: String(e.id),
+          kind: String(e.kind ?? "overview"),
+          title: String(e.title ?? e.id),
+          summary: e.summary,
+          basis: e.basis,
+          freshness: e.freshness,
+        }));
+
+      const catalog = (overviewJson?.catalog ?? []).map((group) => ({
+        kind: String(group.kind ?? "other"),
+        entries: (group.entries ?? [])
+          .filter((e) => Boolean(e.id))
+          .map((e) => ({
+            id: String(e.id),
+            kind: String(e.kind ?? group.kind ?? "entry"),
+            title: String(e.title ?? e.id),
+            summary: e.summary,
+            basis: e.basis,
+            freshness: e.freshness,
+          })),
+      }));
+
+      const runs = (runsJson?.runs ?? [])
+        .filter((r) => Boolean(r.id))
+        .slice(0, 12)
+        .map((r) => ({
+          id: String(r.id),
+          command: r.command,
+          status: r.status,
+          startedAt: r.startedAt,
+          finishedAt: r.finishedAt,
+          executor: r.executor,
+          model: r.model,
+        }));
+
+      const parseErr = !overviewJson
+        ? (overviewRes.stderr || overviewRes.stdout).trim() || null
+        : null;
+
+      return {
+        rwikiAvailable: true,
+        rwikiVersion: bin.version,
+        rootPath: input.rootPath,
+        projectName: proj?.name || fallbackName,
+        branch: proj?.branch || "",
+        head: proj?.head || "",
+        language: proj?.language || target.effectiveLanguage,
+        primaryLanguage: target.primaryLanguage,
+        availableLanguages: target.availableLanguages,
+        isSecondaryLanguage: target.isSecondary,
+        initialized,
+        counts: normalizeCounts(overviewJson?.knowledge),
+        plan: null,
+        intro,
+        catalog,
+        runs,
+        activeRunId: runsJson?.active ?? "",
+        hooksMode,
+        updatedAt,
+        error: initialized ? parseErr : null,
+      };
+    },
+
+    async read(
+      input: RpcInput<typeof wikiReadRpc>,
+    ): Promise<RpcOutput<typeof wikiReadRpc>> {
+      const settings = await readCurrentSettings(settingsHandle);
+      const bin = await resolveRwikiBinary(settings.rwikiPath);
+      if (!bin.available) {
+        throw new Error(`rwiki binary not found (${bin.path})`);
+      }
+
+      const safeEntryId = validateEntryId(input.entryId);
+      const safeLanguage = validateLanguageParam(input.language);
+      const target = await resolveWikiTarget(input.rootPath, safeLanguage);
+      if (!target.initialized) {
+        throw new Error(`当前语言 (${target.effectiveLanguage}) 尚未生成 Wiki`);
+      }
+
+      const [readRes, sourcesRes] = await Promise.all([
+        execRwiki(bin.path, ["-C", target.effectiveRoot, "--json", "read", "--", safeEntryId], {
+          timeoutMs: 12_000,
+        }),
+        execRwiki(bin.path, ["-C", target.effectiveRoot, "--json", "sources", "--", safeEntryId], {
+          timeoutMs: 12_000,
+          allowNonZero: true,
+        }),
+      ]);
+
+      const readJson = parseJsonSafe<{
+        id?: string;
+        kind?: string;
+        title?: string;
+        summary?: string;
+        basis?: string;
+        freshness?: string;
+        managed?: boolean;
+        tags?: string[];
+        related?: string[];
+        origin?: { by?: string; commit?: string; at?: string };
+        sections?: Array<{
+          anchor?: string;
+          heading?: string;
+          level?: number;
+          tokens?: number;
+        }>;
+        content?: string;
+      }>(readRes.stdout);
+
+      if (!readJson) {
+        throw new Error(`Failed to parse rwiki read output for "${input.entryId}"`);
+      }
+
+      const sourcesJson = parseJsonSafe<{
+        sources?: Array<{
+          ref?: string;
+          path?: string;
+          state?: string;
+          lines?: string;
+          current?: string;
+        }>;
+      }>(sourcesRes.stdout);
+
+      return {
+        id: readJson.id ?? input.entryId,
+        kind: readJson.kind ?? "entry",
+        title: readJson.title ?? input.entryId,
+        summary: readJson.summary ?? "",
+        basis: readJson.basis ?? "",
+        freshness: readJson.freshness ?? "unknown",
+        managed: Boolean(readJson.managed),
+        tags: readJson.tags ?? [],
+        related: readJson.related ?? [],
+        origin: readJson.origin ?? null,
+        sections: (readJson.sections ?? []).map((s) => ({
+          anchor: String(s.anchor ?? ""),
+          heading: String(s.heading ?? ""),
+          level: Number(s.level ?? 2),
+          tokens: s.tokens,
+        })),
+        content: readJson.content ?? "",
+        sources: (sourcesJson?.sources ?? []).map((s) => ({
+          ref: String(s.ref ?? s.path ?? ""),
+          path: String(s.path ?? ""),
+          state: String(s.state ?? "unknown"),
+          lines: s.lines,
+          current: s.current,
+        })),
+      };
+    },
+
+    async search(
+      input: RpcInput<typeof wikiSearchRpc>,
+    ): Promise<RpcOutput<typeof wikiSearchRpc>> {
+      const settings = await readCurrentSettings(settingsHandle);
+      const bin = await resolveRwikiBinary(settings.rwikiPath);
+      if (!bin.available) {
+        throw new Error(`rwiki binary not found (${bin.path})`);
+      }
+
+      const trimmed = input.query.trim();
+      if (!trimmed) {
+        return { query: "", hits: [] };
+      }
+
+      const safeLanguage = validateLanguageParam(input.language);
+      const target = await resolveWikiTarget(input.rootPath, safeLanguage);
+      if (!target.initialized) {
+        return { query: trimmed, hits: [] };
+      }
+
+      const res = await execRwiki(
+        bin.path,
+        ["-C", target.effectiveRoot, "--json", "search", "--", trimmed],
+        { timeoutMs: 12_000, allowNonZero: true },
+      );
+
+      const parsed = parseJsonSafe<{
+        query?: string;
+        hits?: Array<{
+          id?: string;
+          kind?: string;
+          title?: string;
+          summary?: string;
+          freshness?: string;
+          score?: number;
+          sections?: Array<{ heading?: string; snippet?: string }>;
+        }>;
+      }>(res.stdout);
+
+      return {
+        query: parsed?.query ?? trimmed,
+        hits: (parsed?.hits ?? [])
+          .filter((h) => Boolean(h.id))
+          .map((h) => ({
+            id: String(h.id),
+            kind: String(h.kind ?? "entry"),
+            title: String(h.title ?? h.id),
+            summary: String(h.summary ?? ""),
+            freshness: String(h.freshness ?? "unknown"),
+            score: Number(h.score ?? 0),
+            snippets: (h.sections ?? []).slice(0, 3).map((s) => ({
+              heading: String(s.heading ?? ""),
+              snippet: String(s.snippet ?? ""),
+            })),
+          })),
+      };
+    },
+
+    async verify(
+      input: RpcInput<typeof wikiVerifyRpc>,
+    ): Promise<RpcOutput<typeof wikiVerifyRpc>> {
+      const settings = await readCurrentSettings(settingsHandle);
+      const bin = await resolveRwikiBinary(settings.rwikiPath);
+      if (!bin.available) {
+        throw new Error(`rwiki binary not found (${bin.path})`);
+      }
+
+      await prepareCompositeForRun(input.rootPath);
+      const target = await resolveWikiTarget(input.rootPath, input.language);
+      if (!target.initialized) {
+        throw new Error(`当前语言 (${target.effectiveLanguage}) 尚未生成 Wiki`);
+      }
+      if (target.isSecondary) {
+        await prepareSecondaryLangWorkspace(input.rootPath, target.effectiveRoot, "sync");
+      }
+
+      const args = ["-C", target.effectiveRoot, "--json", "verify"];
+      if (input.strict) {
+        args.push("--strict");
+      }
+
+      const res = await execRwiki(bin.path, args, {
+        timeoutMs: 25_000,
+        allowNonZero: true,
+      });
+
+      const parsed = parseJsonSafe<{
+        checked?: number;
+        errors?: number;
+        warnings?: number;
+        counts?: RawCounts;
+      }>(res.stdout);
+
+      return {
+        ok: res.exitCode === 0,
+        checked: Number(parsed?.checked ?? 0),
+        errors: Number(parsed?.errors ?? (res.exitCode === 0 ? 0 : 1)),
+        warnings: Number(parsed?.warnings ?? 0),
+        counts: normalizeCounts(parsed?.counts),
+        details: (res.stdout || res.stderr).trim().slice(0, 4000),
+      };
+    },
+
+    async runAction(
+      input: RpcInput<typeof wikiRunActionRpc>,
+    ): Promise<RpcOutput<typeof wikiRunActionRpc>> {
+      const safeLanguage = validateLanguageParam(input.language);
+      const safeOnly = input.only?.trim() ? validateEntryId(input.only) : undefined;
+      const settings = await readCurrentSettings(settingsHandle);
+      // Sync composite space config or incremental mirror before init/generate/update
+      const comp = await prepareCompositeForRun(input.rootPath, {
+        createConfigIfMissing: false,
+        defaultLanguage: safeLanguage || settings.defaultLanguage,
+      });
+      const target = await resolveWikiTarget(input.rootPath, safeLanguage);
+      const jobKey = makeJobKey(input.rootPath, target.effectiveLanguage);
+
+      if (target.isSecondary) {
+        await prepareSecondaryLangWorkspace(
+          input.rootPath,
+          target.effectiveRoot,
+          input.action === "init" ? "init" : "sync",
+        );
+      }
+
+      const snap = await jobManager.startAction(settings, {
+        ...input,
+        only: safeOnly,
+        language: target.effectiveLanguage,
+        effectiveRoot: target.effectiveRoot,
+        jobKey,
+        privateMode:
+          target.isSecondary || comp.composite?.mode === "composite-mirror"
+            ? true
+            : input.privateMode,
+      });
+
+      // After `init` succeeds on a composite space, immediately write its `modules:` & `exclude:`
+      if (comp.isComposite && input.action === "init" && snap.status !== "failed") {
+        await prepareCompositeForRun(input.rootPath, {
+          syncMirrorIfInitialized: false,
+          createConfigIfMissing: false,
+        }).catch(() => {});
+      }
+
+      return snap;
+    },
+
+    async jobStatus(
+      input: RpcInput<typeof wikiJobStatusRpc>,
+    ): Promise<RpcOutput<typeof wikiJobStatusRpc>> {
+      const target = await resolveWikiTarget(input.rootPath, input.language);
+      const jobKey = makeJobKey(input.rootPath, target.effectiveLanguage);
+      const job = jobManager.getJob(jobKey);
+      let latestRunLogs: string[] = [];
+      let progress: RpcOutput<typeof wikiJobStatusRpc>["progress"] = null;
+      let catalogOrder: Record<string, number> | undefined;
+
+      const settings = await readCurrentSettings(settingsHandle);
+      const bin = await resolveRwikiBinary(settings.rwikiPath);
+      const hasRwiki =
+        bin.available && (await pathExists(path.join(target.effectiveRoot, ".rwiki")));
+
+      if (hasRwiki) {
+        const progRes = await execRwiki(
+          bin.path,
+          ["-C", target.effectiveRoot, "--json", "progress"],
+          { timeoutMs: 4_000, allowNonZero: true },
+        );
+        if (progRes.exitCode === 0 && progRes.stdout.trim()) {
+          const parsed = parseJsonSafe<{
+            progress?: {
+              run_id?: string;
+              operation?: string;
+              stage?: string;
+              message?: string;
+              catalog_depth?: number;
+              catalog_max_depth?: number;
+              catalog_planned?: number;
+              executor?: string;
+              model?: string;
+              language?: string;
+              commit?: string;
+              branch?: string;
+              active?: boolean;
+              started?: string;
+              updated?: string;
+              finished?: string | null;
+              total?: number;
+              completed?: number;
+              running?: number;
+              failed?: number;
+              skipped?: number;
+              pending?: number;
+              percent?: number;
+              input_tokens?: number;
+              cached_tokens?: number;
+              output_tokens?: number;
+              cache_hit_rate?: number | null;
+              stopped?: string;
+              tasks?: Array<{
+                id?: string;
+                title?: string;
+                kind?: string;
+                action?: string;
+                phase?: number;
+                parent_id?: string;
+                level?: number;
+                order?: number;
+                scope?: string[];
+                read?: string[];
+                status?: string;
+                worker_id?: string;
+                duration_ms?: number;
+                error?: string;
+              }>;
+            } | null;
+            catalog_order?: Record<string, number>;
+          }>(progRes.stdout);
+
+          if (parsed?.catalog_order && typeof parsed.catalog_order === "object") {
+            const cleaned: Record<string, number> = {};
+            for (const [k, v] of Object.entries(parsed.catalog_order)) {
+              const n = Number(v);
+              if (k && Number.isFinite(n) && n > 0) {
+                cleaned[k] = Math.trunc(n);
+              }
+            }
+            if (Object.keys(cleaned).length > 0) {
+              catalogOrder = cleaned;
+            }
+          }
+
+          const raw = parsed?.progress;
+          if (raw) {
+            progress = {
+              runId: String(raw.run_id ?? ""),
+              operation: String(raw.operation ?? ""),
+              stage: String(raw.stage ?? "idle"),
+              message: String(raw.message ?? ""),
+              catalogDepth: Number(raw.catalog_depth ?? 0),
+              catalogMaxDepth: Number(raw.catalog_max_depth ?? 0),
+              catalogPlanned: Number(raw.catalog_planned ?? 0),
+              executor: String(raw.executor ?? ""),
+              model: String(raw.model ?? ""),
+              language: String(raw.language ?? ""),
+              commit: String(raw.commit ?? ""),
+              branch: String(raw.branch ?? ""),
+              active: Boolean(raw.active),
+              started: raw.started ?? null,
+              updated: raw.updated ?? null,
+              finished: raw.finished ?? null,
+              total: Number(raw.total ?? 0),
+              completed: Number(raw.completed ?? 0),
+              running: Number(raw.running ?? 0),
+              failed: Number(raw.failed ?? 0),
+              skipped: Number(raw.skipped ?? 0),
+              pending: Number(raw.pending ?? 0),
+              percent: Number(raw.percent ?? 0),
+              inputTokens: Number(raw.input_tokens ?? 0),
+              cachedTokens: Number(raw.cached_tokens ?? 0),
+              outputTokens: Number(raw.output_tokens ?? 0),
+              cacheHitRate:
+                typeof raw.cache_hit_rate === "number" ? raw.cache_hit_rate : null,
+              stopped: String(raw.stopped ?? ""),
+              tasks: (raw.tasks ?? []).map((t) => ({
+                id: String(t.id ?? ""),
+                title: String(t.title ?? t.id ?? ""),
+                kind: String(t.kind ?? "module"),
+                action: String(t.action ?? "create"),
+                phase: Number(t.phase ?? 1),
+                parentId: String(t.parent_id ?? ""),
+                level: Number(t.level ?? 0),
+                order: Number(t.order ?? 0),
+                scope: t.scope ?? [],
+                read: t.read ?? [],
+                status: String(t.status ?? "pending"),
+                workerId: String(t.worker_id ?? ""),
+                durationMs: Number(t.duration_ms ?? 0),
+                error: String(t.error ?? ""),
+              })),
+            };
+          }
+        }
+      }
+
+      if (input.includeRunLogs && hasRwiki) {
+        const res = await execRwiki(
+          bin.path,
+          ["-C", target.effectiveRoot, "logs", "--run", "latest", "--limit", "50"],
+          { timeoutMs: 6_000, allowNonZero: true },
+        );
+        if (res.exitCode === 0 && res.stdout.trim()) {
+          const secrets = settings.apiKey.trim() ? [settings.apiKey.trim()] : [];
+          latestRunLogs = res.stdout
+            .trim()
+            .split(/\r?\n/)
+            .slice(-50)
+            .map((line) => (secrets.length > 0 ? redactSecrets(line, secrets) : line));
+        }
+      }
+
+      return { job, progress, catalogOrder, latestRunLogs };
+    },
+
+    async cancelJob(
+      input: RpcInput<typeof wikiCancelJobRpc>,
+    ): Promise<RpcOutput<typeof wikiCancelJobRpc>> {
+      const target = await resolveWikiTarget(input.rootPath, input.language);
+      const jobKey = makeJobKey(input.rootPath, target.effectiveLanguage);
+      const cancelled = await jobManager.cancelJob(jobKey);
+      return { cancelled };
+    },
+
+    async configInspect(
+      input: RpcInput<typeof wikiConfigInspectRpc>,
+    ): Promise<RpcOutput<typeof wikiConfigInspectRpc>> {
+      const settings = await readCurrentSettings(settingsHandle);
+      const binOverride = input.rwikiPathOverride ?? settings.rwikiPath;
+      const keyEnvName = (input.apiKeyEnvOverride ?? settings.apiKeyEnv).trim();
+      const env = buildAugmentedEnv();
+      const envKeyPresent = Boolean(
+        keyEnvName && env[keyEnvName] && env[keyEnvName]!.trim().length > 0,
+      );
+
+      const bin = await resolveRwikiBinary(binOverride);
+      if (!bin.available) {
+        return {
+          rwikiAvailable: false,
+          rwikiPath: bin.path,
+          rwikiVersion: "",
+          configPath: "",
+          configExists: false,
+          defaultExecutor: "",
+          configuredExecutors: [],
+          detectedAgents: [],
+          envKeyName: keyEnvName,
+          envKeyPresentInDaemon: envKeyPresent,
+          rawError: `rwiki binary not found at "${bin.path}"`,
+        };
+      }
+
+      let configPath = "";
+      try {
+        configPath = await getRwikiConfigPath(bin.path);
+      } catch {
+        configPath = "";
+      }
+      const configExists = configPath ? await pathExists(configPath) : false;
+
+      const showRes = await execRwiki(bin.path, ["--json", "config", "show"], {
+        timeoutMs: 8_000,
+        allowNonZero: true,
+      });
+
+      const parsed = parseJsonSafe<{
+        defaultExecutor?: string;
+        executor?: string;
+        executors?: Array<{ name?: string } | string>;
+        agents?: Array<{ name?: string; command?: string; available?: string }>;
+        path?: string;
+      }>(showRes.stdout);
+
+      const configuredExecutors = (parsed?.executors ?? [])
+        .map((e) => (typeof e === "string" ? e : e.name ?? ""))
+        .filter(Boolean);
+
+      const detectedAgents = (parsed?.agents ?? []).map((a) => ({
+        name: String(a.name ?? ""),
+        command: String(a.command ?? ""),
+        available: String(a.available ?? "unknown"),
+      }));
+
+      return {
+        rwikiAvailable: true,
+        rwikiPath: bin.path,
+        rwikiVersion: bin.version,
+        configPath: parsed?.path || configPath,
+        configExists,
+        defaultExecutor: parsed?.defaultExecutor || parsed?.executor || "",
+        configuredExecutors,
+        detectedAgents,
+        envKeyName: keyEnvName,
+        envKeyPresentInDaemon: envKeyPresent,
+        rawError:
+          showRes.exitCode === 0
+            ? null
+            : (showRes.stderr || showRes.stdout).trim() || null,
+      };
+    },
+
+    async configSync(
+      input: RpcInput<typeof wikiConfigSyncRpc>,
+    ): Promise<RpcOutput<typeof wikiConfigSyncRpc>> {
+      return syncSettingsToRwikiConfig(input.settings);
+    },
+
+    async exportWiki(
+      input: RpcInput<typeof wikiExportRpc>,
+    ): Promise<RpcOutput<typeof wikiExportRpc>> {
+      const settings = await readCurrentSettings(settingsHandle);
+      const bin = await resolveRwikiBinary(settings.rwikiPath);
+      if (!bin.available) {
+        return {
+          ok: false,
+          targetDir: "",
+          message: `rwiki binary not found (${bin.path})`,
+        };
+      }
+      const target = await resolveWikiTarget(input.rootPath, input.language);
+      if (!target.initialized) {
+        return {
+          ok: false,
+          targetDir: "",
+          message: `当前语言 (${target.effectiveLanguage}) 尚未生成 Wiki`,
+        };
+      }
+      return runWikiExport({
+        rwikiBinPath: bin.path,
+        rootPath: input.rootPath,
+        effectiveRoot: target.effectiveRoot,
+        effectiveLanguage: target.effectiveLanguage,
+        mode: input.mode ?? "whole",
+        targetDirOverride: input.targetDir,
+        formatOverride: input.format,
+        splitByLanguageOverride: input.splitByLanguage,
+        moduleRuleIds: input.moduleRuleIds,
+        allowOverwrite: Boolean(input.allowOverwrite),
+      });
+    },
+
+    async hooksToggle(
+      input: RpcInput<typeof wikiHooksToggleRpc>,
+    ): Promise<RpcOutput<typeof wikiHooksToggleRpc>> {
+      const settings = await readCurrentSettings(settingsHandle);
+      const bin = await resolveRwikiBinary(settings.rwikiPath);
+      if (!bin.available) {
+        return {
+          ok: false,
+          mode: "none",
+          message: `未检测到 rwiki CLI (${bin.path})，请先点击「一键安装 rwiki」`,
+        };
+      }
+
+      // If turning ON auto-update before repo has been initialized, auto-init .rwiki first.
+      if (
+        input.enabled &&
+        !(await pathExists(path.join(input.rootPath, ".rwiki", "config.yaml")))
+      ) {
+        const initLang = input.language || settings.defaultLanguage || "zh-CN";
+        const initRes = await execRwiki(
+          bin.path,
+          ["-C", input.rootPath, "init", "--language", initLang],
+          { timeoutMs: 15_000, allowNonZero: true },
+        );
+        if (initRes.exitCode !== 0) {
+          return {
+            ok: false,
+            mode: "none",
+            message:
+              (initRes.stderr || initRes.stdout).trim() ||
+              "自动初始化 .rwiki 失败",
+          };
+        }
+      }
+
+      const args = input.enabled
+        ? ["-C", input.rootPath, "hooks", "install", "--mode", input.mode ?? "auto"]
+        : ["-C", input.rootPath, "hooks", "uninstall"];
+      let res = await execRwiki(bin.path, args, {
+        timeoutMs: 10_000,
+        allowNonZero: true,
+      });
+
+      // If auto mode complains about missing default_executor, auto-sync plugin settings once and retry.
+      if (
+        res.exitCode !== 0 &&
+        input.enabled &&
+        settings.syncToRwikiConfig &&
+        settings.executorMode !== "rwiki-config" &&
+        `${res.stderr}\n${res.stdout}`.includes("default executor")
+      ) {
+        const synced = await syncSettingsToRwikiConfig(settings);
+        if (synced.ok) {
+          res = await execRwiki(bin.path, args, {
+            timeoutMs: 10_000,
+            allowNonZero: true,
+          });
+        }
+      }
+
+      if (res.exitCode !== 0) {
+        const rawErr = (res.stderr || res.stdout).trim() || "切换自动更新失败";
+        const friendly = rawErr.includes("default executor")
+          ? "自动更新需要先配置默认执行器：请打开 RepoWiki「设置」选择 Codex Provider 或 API 模型并保存配置。"
+          : rawErr;
+        return {
+          ok: false,
+          mode: "none",
+          message: friendly,
+        };
+      }
+      return {
+        ok: true,
+        mode: input.enabled ? input.mode ?? "auto" : "none",
+        message: input.enabled
+          ? `已开启自动更新（git hooks: ${input.mode ?? "auto"}）`
+          : "已关闭自动更新（已移除 rwiki git hooks）",
+      };
+    },
+
+    async installRwiki(
+      input: RpcInput<typeof wikiInstallRwikiRpc>,
+    ): Promise<RpcOutput<typeof wikiInstallRwikiRpc>> {
+      return installRwikiBinary(input.method ?? "release");
+    },
+
+    async codexProviders(
+      _input: RpcInput<typeof wikiCodexProvidersRpc>,
+    ): Promise<RpcOutput<typeof wikiCodexProvidersRpc>> {
+      try {
+        const catalog = await loadCodexModelsCatalog();
+        const thinkingOptions = [
+          { id: "low", label: "Low" },
+          { id: "medium", label: "Medium" },
+          { id: "high", label: "High" },
+          { id: "xhigh", label: "Extra High" },
+        ];
+        const models = catalog.models.map((m) => ({
+          id: m.id,
+          label: m.label,
+          isDefault: m.isDefault,
+          thinkingOptions,
+        }));
+        const provider: CodexProviderEntry = {
+          id: "codex",
+          label: "Codex",
+          description: catalog.defaultModel
+            ? `Codex CLI (default: ${catalog.defaultModel})`
+            : "Codex CLI (~/.codex/config.toml)",
+          enabled: true,
+          status: "available",
+          rwikiPreset: "codex",
+          supportsModel: true,
+          supportsReasoning: true,
+          models,
+        };
+        return { providers: [provider], error: null };
+      } catch (err) {
+        return {
+          providers: [],
+          error: err instanceof Error ? err.message : String(err),
+        };
+      }
+    },
+
+    async registryGet(
+      _input: RpcInput<typeof wikiRegistryGetRpc>,
+    ): Promise<RpcOutput<typeof wikiRegistryGetRpc>> {
+      const reg = await readWorkspaceRegistry();
+      return {
+        customProjects: reg.customProjects,
+        projectSpaces: reg.projectSpaces,
+        exportConfigs: reg.exportConfigs,
+      };
+    },
+
+    async customProjectsUpsert(
+      input: RpcInput<typeof wikiCustomProjectsUpsertRpc>,
+    ): Promise<RpcOutput<typeof wikiCustomProjectsUpsertRpc>> {
+      const res = await upsertCustomProjects(input.projects);
+      return {
+        ok: res.errors.length === 0 || res.added.length > 0,
+        added: res.added,
+        errors: res.errors,
+        customProjects: res.customProjects,
+      };
+    },
+
+    async customProjectsRemove(
+      input: RpcInput<typeof wikiCustomProjectsRemoveRpc>,
+    ): Promise<RpcOutput<typeof wikiCustomProjectsRemoveRpc>> {
+      return removeCustomProject(input.id);
+    },
+
+    async scanDirectories(
+      input: RpcInput<typeof wikiScanDirectoriesRpc>,
+    ): Promise<RpcOutput<typeof wikiScanDirectoriesRpc>> {
+      return scanDirectories({
+        paths: input.paths,
+        maxDepth: input.maxDepth,
+        includeNonGitDirectChildren: input.includeNonGitDirectChildren,
+      });
+    },
+
+    async projectSpacesUpsertFolders(
+      input: RpcInput<typeof wikiProjectSpacesUpsertFoldersRpc>,
+    ): Promise<RpcOutput<typeof wikiProjectSpacesUpsertFoldersRpc>> {
+      const res = await upsertProjectSpaceFolders(
+        input.projectRootPath,
+        input.folders,
+      );
+      return {
+        ok: res.errors.length === 0,
+        errors: res.errors,
+        spaces: res.spaces,
+      };
+    },
+
+    async projectSpacesRemoveFolder(
+      input: RpcInput<typeof wikiProjectSpacesRemoveFolderRpc>,
+    ): Promise<RpcOutput<typeof wikiProjectSpacesRemoveFolderRpc>> {
+      const spaces = await removeProjectSpaceFolder(
+        input.projectRootPath,
+        input.folderId,
+      );
+      return { ok: true, spaces };
+    },
+
+    async projectSpacesUpsertComposite(
+      input: RpcInput<typeof wikiProjectSpacesUpsertCompositeRpc>,
+    ): Promise<RpcOutput<typeof wikiProjectSpacesUpsertCompositeRpc>> {
+      return upsertCompositeSpace(input);
+    },
+
+    async projectSpacesRemoveComposite(
+      input: RpcInput<typeof wikiProjectSpacesRemoveCompositeRpc>,
+    ): Promise<RpcOutput<typeof wikiProjectSpacesRemoveCompositeRpc>> {
+      const spaces = await removeCompositeSpace(input);
+      return { ok: true, spaces };
+    },
+
+    async projectSpacesSetActive(
+      input: RpcInput<typeof wikiProjectSpacesSetActiveRpc>,
+    ): Promise<RpcOutput<typeof wikiProjectSpacesSetActiveRpc>> {
+      await setProjectActiveSpace(input.projectRootPath, input.activeRootPath);
+      return { ok: true };
+    },
+
+    async exportConfigGet(
+      input: RpcInput<typeof wikiExportConfigGetRpc>,
+    ): Promise<RpcOutput<typeof wikiExportConfigGetRpc>> {
+      const config = await getSpaceExportConfig(input.rootPath);
+      const resolvedDefaultDir = resolveExportTargetDir(
+        input.rootPath,
+        config.defaultDir,
+      );
+      return { config, resolvedDefaultDir };
+    },
+
+    async exportConfigSave(
+      input: RpcInput<typeof wikiExportConfigSaveRpc>,
+    ): Promise<RpcOutput<typeof wikiExportConfigSaveRpc>> {
+      const comp = await findCompositeByRootPath(input.rootPath);
+      const protectedRoots = [
+        input.rootPath,
+        ...(comp?.composite.members.map((m) => m.sourcePath) ?? []),
+      ];
+
+      const resolvedDefault = resolveExportTargetDir(
+        input.rootPath,
+        input.config.defaultDir,
+      );
+      const err =
+        (await validateExportTargetDir(resolvedDefault, protectedRoots)) ??
+        (await assertSafeTargetDirRoot(resolvedDefault, {
+          baseRoot: input.rootPath,
+          rawTargetDir: input.config.defaultDir,
+        }));
+      if (err) {
+        return {
+          ok: false,
+          error: err,
+          config: await getSpaceExportConfig(input.rootPath),
+        };
+      }
+      for (const rule of input.config.moduleExports ?? []) {
+        if (!rule.targetDir.trim()) continue;
+        const cleanPrefix = rule.entryPrefix.trim().replace(/^\/+|\/+$/g, "");
+        const matchingMember = comp?.composite.members.find(
+          (m) => m.moduleName === cleanPrefix,
+        );
+        const baseForRule = matchingMember?.sourcePath || input.rootPath;
+        const resolvedRuleDir = resolveExportTargetDir(baseForRule, rule.targetDir);
+        const ruleErr =
+          (await validateExportTargetDir(resolvedRuleDir, protectedRoots)) ??
+          (await assertSafeTargetDirRoot(resolvedRuleDir, {
+            baseRoot: baseForRule,
+            rawTargetDir: rule.targetDir,
+          }));
+        if (ruleErr) {
+          return {
+            ok: false,
+            error: `模块「${rule.label || rule.entryPrefix}」: ${ruleErr}`,
+            config: await getSpaceExportConfig(input.rootPath),
+          };
+        }
+      }
+      const saved = await saveSpaceExportConfig(input.rootPath, input.config);
+      return { ok: true, error: null, config: saved };
+    },
+  };
+}

@@ -1,0 +1,76 @@
+{
+  "name": "codex-plugin-repowiki",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "RepoWiki integration for Codex Desktop (Codex.app / ChatGPT.app) via adaptive CDP injection with automatic Browser Fallback.",
+  "license": "MIT",
+  "author": "edynasty",
+  "homepage": "https://github.com/edynasty/codex-plugin-repowiki#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/edynasty/codex-plugin-repowiki.git"
+  },
+  "bugs": {
+    "url": "https://github.com/edynasty/codex-plugin-repowiki/issues"
+  },
+  "keywords": [
+    "codex",
+    "codex-desktop",
+    "chatgpt",
+    "repowiki",
+    "rwiki",
+    "wiki",
+    "documentation",
+    "cdp",
+    "plugin",
+    "ai-agent"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "codex-repowiki": "./dist/cli.js"
+  },
+  "files": [
+    "dist/",
+    "assets/",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build:node": "esbuild src/cli.ts --bundle --platform=node --target=node20 --format=esm --packages=external --banner:js=\"#!/usr/bin/env node\" --outfile=dist/cli.js",
+    "build:web": "vite build --mode web",
+    "build:shadow": "vite build --mode shadow",
+    "build": "npm run build:node && npm run build:web && npm run build:shadow && node -e \"const fs=require('node:fs'); fs.chmodSync('dist/cli.js', 0o755);\"",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.90.11",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-markdown": "^10.1.0",
+    "react-native-web": "^0.21.0",
+    "remark-gfm": "^4.0.1",
+    "ws": "^8.18.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/ws": "^8.18.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}

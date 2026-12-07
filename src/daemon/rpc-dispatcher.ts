@@ -1,0 +1,121 @@
+import { ZodError } from "zod";
+import type { createHandlers } from "../core/handlers";
+import type { RpcDefinition } from "../shared/protocol";
+import {
+  wikiCancelJobRpc,
+  wikiCodexProvidersRpc,
+  wikiConfigInspectRpc,
+  wikiConfigSyncRpc,
+  wikiCustomProjectsRemoveRpc,
+  wikiCustomProjectsUpsertRpc,
+  wikiExportConfigGetRpc,
+  wikiExportConfigSaveRpc,
+  wikiExportRpc,
+  wikiHooksToggleRpc,
+  wikiInstallRwikiRpc,
+  wikiJobStatusRpc,
+  wikiOverviewRpc,
+  wikiProjectSpacesRemoveCompositeRpc,
+  wikiProjectSpacesRemoveFolderRpc,
+  wikiProjectSpacesSetActiveRpc,
+  wikiProjectSpacesUpsertCompositeRpc,
+  wikiProjectSpacesUpsertFoldersRpc,
+  wikiProjectsSummaryRpc,
+  wikiReadRpc,
+  wikiRegistryGetRpc,
+  wikiRunActionRpc,
+  wikiScanDirectoriesRpc,
+  wikiSearchRpc,
+  wikiVerifyRpc,
+} from "../shared/rpc";
+
+export class RpcNotFoundError extends Error {
+  readonly code = "RPC_NOT_FOUND";
+  constructor(name: string) {
+    super(`Unknown RPC: ${name}`);
+    this.name = "RpcNotFoundError";
+  }
+}
+
+export class RpcValidationError extends Error {
+  readonly code = "RPC_VALIDATION_ERROR";
+  constructor(name: string, detail: string) {
+    super(`Invalid input for RPC "${name}": ${detail}`);
+    this.name = "RpcValidationError";
+  }
+}
+
+export interface RpcDispatcher {
+  dispatch(name: string, rawInput: unknown): Promise<unknown>;
+  names(): string[];
+}
+
+type Handlers = ReturnType<typeof createHandlers>;
+
+interface RegisteredRpc {
+  def: RpcDefinition;
+  handler: (input: never) => Promise<unknown>;
+}
+
+export function createRpcDispatcher(handlers: Handlers): RpcDispatcher {
+  const entries: RegisteredRpc[] = [
+    { def: wikiProjectsSummaryRpc, handler: handlers.projectsSummary },
+    { def: wikiOverviewRpc, handler: handlers.overview },
+    { def: wikiReadRpc, handler: handlers.read },
+    { def: wikiSearchRpc, handler: handlers.search },
+    { def: wikiVerifyRpc, handler: handlers.verify },
+    { def: wikiRunActionRpc, handler: handlers.runAction },
+    { def: wikiJobStatusRpc, handler: handlers.jobStatus },
+    { def: wikiCancelJobRpc, handler: handlers.cancelJob },
+    { def: wikiConfigInspectRpc, handler: handlers.configInspect },
+    { def: wikiConfigSyncRpc, handler: handlers.configSync },
+    { def: wikiExportRpc, handler: handlers.exportWiki },
+    { def: wikiHooksToggleRpc, handler: handlers.hooksToggle },
+    { def: wikiInstallRwikiRpc, handler: handlers.installRwiki },
+    { def: wikiCodexProvidersRpc, handler: handlers.codexProviders },
+    { def: wikiRegistryGetRpc, handler: handlers.registryGet },
+    { def: wikiCustomProjectsUpsertRpc, handler: handlers.customProjectsUpsert },
+    { def: wikiCustomProjectsRemoveRpc, handler: handlers.customProjectsRemove },
+    { def: wikiScanDirectoriesRpc, handler: handlers.scanDirectories },
+    { def: wikiProjectSpacesUpsertFoldersRpc, handler: handlers.projectSpacesUpsertFolders },
+    { def: wikiProjectSpacesRemoveFolderRpc, handler: handlers.projectSpacesRemoveFolder },
+    { def: wikiProjectSpacesUpsertCompositeRpc, handler: handlers.projectSpacesUpsertComposite },
+    { def: wikiProjectSpacesRemoveCompositeRpc, handler: handlers.projectSpacesRemoveComposite },
+    { def: wikiProjectSpacesSetActiveRpc, handler: handlers.projectSpacesSetActive },
+    { def: wikiExportConfigGetRpc, handler: handlers.exportConfigGet },
+    { def: wikiExportConfigSaveRpc, handler: handlers.exportConfigSave },
+  ];
+
+  const byName = new Map<string, RegisteredRpc>(
+    entries.map((entry) => [entry.def.name, entry]),
+  );
+
+  return {
+    names(): string[] {
+      return Array.from(byName.keys());
+    },
+
+    async dispatch(name: string, rawInput: unknown): Promise<unknown> {
+      const entry = byName.get(name);
+      if (!entry) {
+        throw new RpcNotFoundError(name);
+      }
+
+      let parsedInput: unknown;
+      try {
+        parsedInput = entry.def.input.parse(rawInput ?? {});
+      } catch (err) {
+        const detail =
+          err instanceof ZodError
+            ? err.issues.map((i) => `${i.path.join(".") || "<root>"}: ${i.message}`).join("; ")
+            : err instanceof Error
+              ? err.message
+              : String(err);
+        throw new RpcValidationError(name, detail);
+      }
+
+      const output = await entry.handler(parsedInput as never);
+      return entry.def.output.parse(output);
+    },
+  };
+}
