@@ -125,6 +125,29 @@ function executorFingerprint(v: RepoWikiSettingsValues): string {
   });
 }
 
+export async function applySettingsUpdate(
+  settingsStore: LocalSettingsStore,
+  patch: Partial<RepoWikiSettingsValues>,
+  codexHome?: string,
+): Promise<RepoWikiSettingsValues> {
+  const prev = (await settingsStore.read()).values;
+  const next = (await settingsStore.update(patch)).values;
+
+  if (prev.agentCitationEnabled !== next.agentCitationEnabled) {
+    await syncAgentCitationBlock(next.agentCitationEnabled, { codexHome });
+  }
+
+  if (
+    next.syncToRwikiConfig &&
+    next.executorMode !== "rwiki-config" &&
+    executorFingerprint(prev) !== executorFingerprint(next)
+  ) {
+    await syncSettingsToRwikiConfig(next).catch(() => undefined);
+  }
+
+  return next;
+}
+
 export async function listMergedProjects(codexHome?: string): Promise<DiscoveredProject[]> {
   const discovered = await discoverCodexProjects({ codexHome, filterExisting: true });
   const registry = await readWorkspaceRegistry();
@@ -219,24 +242,8 @@ export async function startDaemonServer(
         }
 
         if (pathname === "/api/settings" && method === "PATCH") {
-          const prev = (await opts.settingsStore.read()).values;
           const patch = (await readJsonBody(req)) as Partial<RepoWikiSettingsValues>;
-          const next = (await opts.settingsStore.update(patch)).values;
-
-          if (prev.agentCitationEnabled !== next.agentCitationEnabled) {
-            await syncAgentCitationBlock(next.agentCitationEnabled, {
-              codexHome: opts.codexHome,
-            });
-          }
-
-          if (
-            next.syncToRwikiConfig &&
-            next.executorMode !== "rwiki-config" &&
-            executorFingerprint(prev) !== executorFingerprint(next)
-          ) {
-            await syncSettingsToRwikiConfig(next).catch(() => undefined);
-          }
-
+          const next = await applySettingsUpdate(opts.settingsStore, patch, opts.codexHome);
           sendJson(res, 200, next);
           return;
         }

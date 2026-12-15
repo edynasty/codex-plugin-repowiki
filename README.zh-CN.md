@@ -2,140 +2,138 @@
 
 [English](./README.md)
 
-面向 **Codex Desktop**（macOS 的 `Codex.app` / 合并版 `ChatGPT.app` 以及 Windows 客户端）的 **RepoWiki** 独立插件。
+面向 **Codex Desktop**（macOS 的 `ChatGPT.app` / `Codex.app` 以及 Windows 客户端）的 **RepoWiki** 插件。
 
-通过**无侵入自适应 CDP 注入**将完整的 [RepoWiki (`rwiki`)](https://github.com/edynasty/RepoWiki) 知识库浏览、搜索、生成/更新、双语 Wiki、复合空间与导出能力原生停靠进 Codex 桌面端右侧主内容区；当某版本禁用调试端口或 CSP 禁止内嵌时，自动降级到 **浏览器兜底模式**。
+将完整的 [RepoWiki (`rwiki`)](https://github.com/edynasty/RepoWiki) 知识库浏览、搜索、生成/更新、双语 Wiki、复合空间与导出能力原生集成进 Codex 桌面端，支持三种运行模式：
 
-![RepoWiki 停靠在 Codex Desktop 右侧主内容区](./assets/screenshot-wiki.png)
+1. **官方原生 Codex 插件模式（推荐，v0.2+，零 CDP）：** 基于 OpenAI 官方 [`@openai/mcp-extensions`](https://developers.openai.com/plugins/build/extensions)（本地 `stdio` MCP Server + MCP App UI）。直接挂载到 Codex 桌面端的 **左侧全局侧边栏**、**会话右侧面板**、**输入框 `@` 引用** 以及 **原生插件设置页** —— 无需 `--remote-debugging-port`，无需 DOM 注入，无需常驻 HTTP 守护进程。
+2. **浏览器模式（`codex-repowiki browser`，零 CDP）：** 直接在系统默认浏览器打开完整 RepoWiki 页面，并自动加载全部 `~/.codex` 项目。
+3. **旧版 CDP 注入模式（`codex-repowiki start`）：** 面向尚未支持 MCP Extensions 的旧版 Codex 桌面端，提供无侵入自适应三层渲染（`iframe` / `shadow-binding` / `browser-fallback`）。
+
+![RepoWiki 在 Codex Desktop 中运行](./assets/screenshot-wiki.png)
 
 ## 核心特性
 
-- **原生右侧主内容区停靠：** 在 Codex 最左侧图标栏注入与原生一致的书本图标，打开后直接停靠在侧边栏右侧主内容区（通过 `ResizeObserver` 实时跟随侧边栏折叠、展开与拖拽宽度）。
-- **零二进制修改：** 绝不修改 `app.asar`、应用签名或 Electron CSP（永不调用 `Page.setBypassCSP` 或拦截改写响应头）。
-- **三层自适应渲染：**
-  1. **`iframe`（首选）：** 当渲染器 CSP 允许嵌入 `http://127.0.0.1:<port>` 时，直接在右侧主内容区以内嵌方式展示完整 RepoWiki 页面。
-  2. **`shadow-binding`（CDP 绑定）：** 当 `frame-src` / `connect-src` 禁止本地请求（合并版 `ChatGPT.app` 默认策略）但允许内联样式时，自动切换为 Shadow DOM + `Runtime.addBinding` 双向通信。
-  3. **`browser-fallback`（浏览器兜底）：** 当 CSP 同时禁用内嵌与内联样式，或 Codex 无法开启 CDP 时，自动打开本地浏览器页面并预加载全部 Codex 项目。
-- **自动发现 Codex 项目（默认只读）：** 读取 `~/.codex/state_*.sqlite`、`~/.codex/config.toml` 与 `~/.codex/models_cache.json`，启动时不改动任何 Codex 本地文件。
-- **默认无破坏运行：** 若 Codex 已启动但未开启调试端口，默认走浏览器兜底而不强杀正在运行的会话；`codex-repowiki stop` 仅停止 RepoWiki 后台守护进程，绝不关闭 Codex。
-- **可选的 `~/.codex/AGENTS.md` 引用注入：** 默认关闭（严格 opt-in）。在设置页手动开启后，会先自动备份原文件，并仅维护 `<!-- repowiki:begin --> ... <!-- repowiki:end -->` 标记区块，关闭时干净移除。
+- **官方原生插件（`@openai/mcp-extensions`）：**
+  - **侧边栏全局页面（`repowiki.browse`）：** 从 Codex 桌面端侧边栏原生打开完整 RepoWiki 页面（`ui://repowiki/global-v1`）。
+  - **会话侧边面板（`repowiki.panel`）：** 在任意编码对话旁直接展开对应仓库的 Wiki 知识库（`ui://repowiki/thread-v1`）。
+  - **输入框 `@` 知识库引用：** 在 Codex 输入框输入 `@` 即可检索并引用本地 RepoWiki 词条（`mcp://repowiki/entry/...`）作为上下文。
+  - **模型可调用只读工具：** 注册 `repowiki.overview`、`repowiki.search`、`repowiki.read`，让 Codex 直接查询 `.rwiki` 架构知识。
+  - **原生插件设置页：** 在 Codex 设置面板中直接配置 `rwikiPath`、`concurrency` 及可选的 `AGENTS.md` 引用开关。
+  - **零依赖单文件打包：** 仓库内置构建好的 `plugin/dist/server.js` 与单文件 `plugin/dist/app.html`，`codex plugin add` 安装后开箱即用，无需额外 `npm install` 或构建步骤。
+- **自动发现 Codex 项目（默认只读）：** 读取 `~/.codex/state_*.sqlite`、`~/.codex/config.toml` 与 `~/.codex/models_cache.json`，不改动任何 Codex 本地状态。
+- **可选的 `~/.codex/AGENTS.md` 引用注入：** 默认关闭（严格 opt-in）。手动开启后会先自动备份原文件，仅维护 `<!-- repowiki:begin --> ... <!-- repowiki:end -->` 标记区块，关闭时干净移除。
+
+## 快速安装（推荐 —— 官方原生插件，零 CDP）
+
+要求 **Codex CLI** + **Codex Desktop `26.1204+`** 以及 **Node.js >= 20**。
+
+```bash
+codex plugin marketplace add edynasty/codex-plugin-repowiki
+codex plugin add repowiki@repowiki
+```
+
+或使用 `npx` 一键执行上述两步安装：
+
+```bash
+npx codex-plugin-repowiki install-plugin
+```
+
+验证安装状态：
+
+```bash
+codex plugin list
+codex mcp list
+```
+
+后续升级到最新版：
+
+```bash
+codex plugin marketplace upgrade repowiki
+codex plugin remove repowiki@repowiki && codex plugin add repowiki@repowiki
+```
 
 ## 让 AI Agent 一键安装（复制即用提示词）
 
-将下面这段提示词直接发送给 **Codex**、**Claude Code**、**Cursor**、**Antigravity** 或任意可执行终端命令的 Coding Agent，即可自动完成检测、安装与启动：
+将下面这段提示词直接发送给 **Codex**、**Claude Code**、**Cursor**、**Antigravity** 或任意可执行终端命令的 Coding Agent，即可自动完成检测与安装：
 
 ````markdown
 请帮我在本机安装并配置 `codex-plugin-repowiki`：
 
-1. 检查 Node.js 版本（`node -v`），要求 Node.js >= 20（推荐 22.5+ / 24+）。如果系统默认 `node` 版本偏低，先检查 `nvm` / `mise` / `fnm` / Homebrew 中是否已有 Node >= 20 并使用它。
-2. 全局安装 CLI：
-   - 优先执行 `npm install -g codex-plugin-repowiki`；
-   - 如果 npm 尚未发布或下载失败，改用 GitHub 源码直接安装：`npm install -g github:edynasty/codex-plugin-repowiki`。
-3. 运行 `codex-repowiki doctor` 检查环境（Codex/ChatGPT 客户端路径、`~/.codex` 项目数量、`rwiki` CLI 状态）：
-   - 如果缺少 `rwiki` 且本机有 Go 环境，询问我是否执行 `go install github.com/edynasty/RepoWiki/cmd/rwiki@latest` 安装（或提示我也可以稍后在 RepoWiki 设置页一键安装）。
-4. 如果是 macOS，运行 `codex-repowiki install-launcher` 生成 `~/Applications/Codex with RepoWiki.app`，方便日后直接从聚焦搜索或 Dock 启动。
-5. 安全启动：
-   - 不要在未询问我的情况下强杀或重启我正在运行的 Codex/ChatGPT 客户端。
-   - 如果客户端未运行，或 19222 CDP 端口已经开启，直接运行 `codex-repowiki start`。
-   - 如果客户端已运行但未开 CDP 端口，先询问我是执行 `codex-repowiki start --on-running=restart`（优雅重启并开启 CDP）还是 `codex-repowiki browser`（零 CDP 浏览器模式）。
-6. 运行 `codex-repowiki status` 确认守护进程与注入状态，最后告诉我结果，并提醒我可以通过最左侧图标栏的书本图标或快捷键 `Cmd+Shift+W`（Windows 为 `Ctrl+Shift+W`）打开 RepoWiki。
+1. 检查 Node.js 版本（`node -v`），要求 Node.js >= 20（推荐 22.5+ / 24+）。如果系统默认 `node` 版本偏低，先检查 `nvm` / `mise` / `fnm` / Homebrew 中是否已有 Node >= 20 并确保可用。
+2. 检查本机 `codex` CLI 是否支持原生插件（运行 `codex plugin --help`）：
+   - **优先（官方原生 Codex 插件，零 CDP）：**
+     1. 执行 `codex plugin marketplace add edynasty/codex-plugin-repowiki`
+     2. 执行 `codex plugin add repowiki@repowiki`
+     3. 运行 `codex plugin list` 和 `codex mcp list` 确认 `repowiki@repowiki` 为 `installed, enabled`。
+   - **兜底（如果旧版 Codex 不支持 `codex plugin`）：**
+     1. 全局安装 CLI：`npm install -g codex-plugin-repowiki`（或 `npm install -g github:edynasty/codex-plugin-repowiki`）。
+     2. 运行 `codex-repowiki doctor` 检查环境，并询问我是启动零 CDP 浏览器模式（`codex-repowiki browser`）还是旧版 CDP 模式（`codex-repowiki start`）。不要在未询问我的情况下强杀或重启我正在运行的 Codex/ChatGPT 客户端。
+3. 检查是否已安装 `rwiki` CLI（`which rwiki` 或 `~/go/bin/rwiki`）。如果缺少且本机有 Go 环境，询问我是否执行 `go install github.com/edynasty/RepoWiki/cmd/rwiki@latest` 安装（或提示我稍后可在 RepoWiki 设置页一键安装）。
+4. 汇总安装结果，并提醒我可以在 Codex Desktop 左侧栏、会话侧边面板或输入框 `@` 中原生使用 RepoWiki。
 ````
 
 ## 环境要求
 
 - **Node.js >= 20.0.0**（推荐 Node 22.5+ / 24+，内置 `node:sqlite`）
+- **Codex Desktop `26.1204+`** 用于官方原生插件模式（旧版客户端可使用浏览器模式或旧版 CDP 模式）
 - **rwiki CLI**（可选；也可在 RepoWiki 设置界面中一键安装或手动指定路径）
 
-## 手动安装
+## 浏览器模式与旧版 CDP 模式（CLI）
 
-从 npm 安装：
+如果你希望在独立浏览器标签页中使用，或正在使用尚未支持 MCP Extensions 的旧版 Codex 桌面端，可安装 CLI：
 
 ```bash
 npm install -g codex-plugin-repowiki
+# 或免全局安装直接运行：
+npx codex-plugin-repowiki browser
 ```
-
-或直接从 GitHub 安装：
-
-```bash
-npm install -g github:edynasty/codex-plugin-repowiki
-```
-
-或使用 `npx` 免全局安装运行：
-
-```bash
-npx codex-plugin-repowiki start
-```
-
-## 快速开始
-
-```bash
-# 1. 环境体检（检测 Codex/ChatGPT 客户端路径、~/.codex 项目数、rwiki CLI 状态）
-codex-repowiki doctor
-
-# 2. 启动或附着 Codex Desktop 并注入 RepoWiki
-codex-repowiki start
-
-# 3. 若 Codex/ChatGPT 已在运行但未开启 CDP，需要优雅重启并自动注入：
-codex-repowiki start --on-running=restart
-
-# 4. 不想开启 CDP 调试端口？直接使用纯浏览器模式：
-codex-repowiki browser
-
-# 5. macOS 快捷启动器（生成 ~/Applications/Codex with RepoWiki.app，支持 Spotlight / Dock 点击启动）
-codex-repowiki install-launcher
-```
-
-在 Codex 桌面端内：
-- 点击最左侧图标栏中的 **书本图标**（未识别到图标栏时自动回退到侧边栏或左下角悬浮按钮）。
-- 快捷键 **`Cmd+Shift+W`**（macOS）或 **`Ctrl+Shift+W`**（Windows/Linux）快速打开/关闭 RepoWiki。
-- 按 **`Escape`** 或点击左侧栏中的会话/导航项自动收起 RepoWiki（拖拽侧边栏宽度分隔线不会误关闭）。
-
-## CLI 命令说明
 
 | 命令 | 说明 |
 | --- | --- |
-| `codex-repowiki start` | 启动/复用后台服务并拉起或附着 Codex Desktop（默认命令） |
-| `codex-repowiki attach` | 附着到已开启 CDP 端口的 Codex 实例 |
-| `codex-repowiki browser` | 启动后台服务并在系统默认浏览器中打开 RepoWiki（零 CDP） |
+| `codex-repowiki install-plugin [--source <path\|url>]` | 通过 `codex plugin` 安装官方原生 Codex 插件（推荐，零 CDP） |
+| `codex-repowiki browser` | 启动本地服务并在系统默认浏览器中打开 RepoWiki（零 CDP） |
+| `codex-repowiki doctor` | 诊断 Node.js、Codex 路径、`rwiki` 与 `~/.codex` 项目状态 |
+| `codex-repowiki start` | 旧版 CDP：启动/附着 Codex Desktop 并注入 RepoWiki |
+| `codex-repowiki attach` | 旧版 CDP：附着到已开启 CDP 端口的 Codex 实例 |
 | `codex-repowiki status` | 查看守护进程 PID、端口、CDP 注入模式及浏览器访问地址 |
 | `codex-repowiki stop` | 仅停止 RepoWiki 后台守护进程（绝不关闭 Codex） |
-| `codex-repowiki doctor` | 诊断 Node.js、Codex 路径、`rwiki` 与 `~/.codex` 项目状态 |
-| `codex-repowiki install-launcher` | 在 macOS 生成 `~/Applications/Codex with RepoWiki.app` 启动器 |
+| `codex-repowiki install-launcher` | 旧版 CDP（macOS）：生成 `~/Applications/Codex with RepoWiki.app` 启动器 |
 
-### 常用参数
+### 旧版 CDP 常用参数
 
 - `--app-path <path>`（或环境变量 `CODEX_APP_PATH`）：手动指定 `Codex.app`、`ChatGPT.app` 或 `Codex.exe` 路径。
 - `--cdp-port <port>`：本地 CDP 调试端口（默认 `19222`）。
 - `--inject-mode <auto|iframe|shadow|browser>`：强制指定渲染模式（默认 `auto` 自动探测）。
-- `--on-running <browser|restart|fail>`：当 Codex 已运行但未开 CDP 时的处理策略（`browser` = 浏览器兜底，`restart` = 优雅退出后重启开启 CDP，`fail` = 直接非零退出）。
-- `--foreground`：前台运行守护进程以便查看日志。
-- `--keep-alive`：Codex 退出后保持后台守护进程常驻。
+- `--on-running <browser|restart|fail>`：当 Codex 已运行但未开 CDP 时的处理策略（`browser` / `restart` / `fail`）。
+- `--foreground` / `--keep-alive`：守护进程生命周期控制。
 
-## 客户端自动探测路径
+## 安全模型与本地架构
 
-- **macOS：** `/Applications/Codex.app`、`~/Applications/Codex.app`、`/Applications/ChatGPT.app`（校验 `CFBundleIdentifier === "com.openai.codex"`）、`~/Applications/ChatGPT.app`。
-- **Windows：** `%LOCALAPPDATA%\Programs\Codex\Codex.exe`、`%LOCALAPPDATA%\Codex\Codex.exe`、`%LOCALAPPDATA%\Programs\ChatGPT\ChatGPT.exe`。
-- 支持通过 `--app-path` 或 `CODEX_APP_PATH` 指定任意自定义路径。
-
-## 安全模型与本地 CDP 说明
-
-- 本地 HTTP 守护进程仅监听 `127.0.0.1` 临时端口，所有 `/api/*` 请求均强制校验 32 字节随机 Bearer Token 及精确 `Host` / `Origin`。
+- **原生插件模式（推荐）：** 仅通过本地 `stdio` JSON-RPC 与 Codex Desktop 通信，**不监听任何网络端口**、**无需开启 CDP 调试端口**、**不绕过任何 CSP**（iframe 运行在严格空 CSP 沙箱中，启用 `zod` JIT-less 模式）。
+- **浏览器 / 旧版 CDP 模式：** 可选本地 HTTP 守护进程仅监听 `127.0.0.1` 临时端口，所有 `/api/*` 请求强制校验 32 字节随机 Bearer Token 及精确 `Host` / `Origin`。
 - 配置文件（`settings.json`、`runtime.json`）存放于 `~/.config/codex-repowiki/`（Windows 为 `%APPDATA%\codex-repowiki\`），权限为 `0600`；可选 API Key 绝不写入 `~/.config/rwiki/config.yaml` 或日志。
-- **关于 `--remote-debugging-port` 的权衡：** 使用 CDP 注入会在本机 `127.0.0.1:<cdp-port>` 暴露 Chromium 调试端口，本机同用户权限下的其他进程均可访问该端口。如果你不希望为 Codex 开启本地调试端口，请直接使用 `codex-repowiki browser`，无需任何调试参数即可享受完整的 RepoWiki 功能。
 
 ## 本地开发
 
 ```bash
 npm install
 npm run typecheck
-npm run build
+npm run build      # 同时构建 CLI、Web UI、Shadow UI 与自包含 plugin/dist/*
 npm test
+```
+
+直接从本地代码仓库安装到本机 Codex Desktop 进行调试：
+
+```bash
+node dist/cli.js install-plugin
 ```
 
 ## 相关项目
 
 - [RepoWiki (`edynasty/RepoWiki`)](https://github.com/edynasty/RepoWiki) — 底层本地优先 Go 知识引擎（`rwiki`）
 - [RepoWiki for Paseo (`edynasty/paseo-plugin-repowiki`)](https://github.com/edynasty/paseo-plugin-repowiki) — 共享同款 RepoWiki 界面的 Paseo 官方插件
+- [OpenAI MCP Extensions 官方文档](https://developers.openai.com/plugins/build/extensions) — Codex Desktop 原生插件扩展规范
 
 ## 开源协议
 

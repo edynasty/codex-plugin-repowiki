@@ -1,8 +1,8 @@
 {
   "name": "codex-plugin-repowiki",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "RepoWiki integration for Codex Desktop (Codex.app / ChatGPT.app) via adaptive CDP injection with automatic Browser Fallback.",
+  "description": "Native RepoWiki plugin for Codex Desktop (@openai/mcp-extensions sidebar app, thread panel, composer @mentions & local MCP server) plus standalone browser & CDP modes.",
   "license": "MIT",
   "author": "edynasty",
   "homepage": "https://github.com/edynasty/codex-plugin-repowiki#readme",
@@ -36,6 +36,8 @@
   },
   "files": [
     "dist/",
+    "plugin/",
+    ".agents/",
     "assets/",
     "README.md",
     "README.zh-CN.md",
@@ -47,11 +49,16 @@
     "build:node": "esbuild src/cli.ts --bundle --platform=node --target=node20 --format=esm --packages=external --banner:js=\"#!/usr/bin/env node\" --outfile=dist/cli.js",
     "build:web": "vite build --mode web",
     "build:shadow": "vite build --mode shadow",
-    "build": "npm run build:node && npm run build:web && npm run build:shadow && node -e \"const fs=require('node:fs'); fs.chmodSync('dist/cli.js', 0o755);\"",
+    "build:plugin": "node scripts/build-plugin.mjs",
+    "build": "npm run build:node && npm run build:web && npm run build:shadow && npm run build:plugin && node -e \"const fs=require('node:fs'); fs.chmodSync('dist/cli.js', 0o755);\"",
     "prepare": "npm run build",
     "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "@openai/mcp-extensions": "^0.2.2",
     "@tanstack/react-query": "^5.90.11",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
@@ -60,7 +67,7 @@
     "react-native-web": "^0.21.0",
     "remark-gfm": "^4.0.1",
     "ws": "^8.18.0",
-    "zod": "^4.4.3"
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

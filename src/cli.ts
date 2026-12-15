@@ -38,6 +38,7 @@ import {
 } from "./cdp/controller";
 
 export type CliCommand =
+  | "install-plugin"
   | "start"
   | "attach"
   | "browser"
@@ -50,6 +51,7 @@ export type CliCommand =
 export interface ParsedCliArgs {
   command: CliCommand;
   appPath?: string;
+  pluginSource?: string;
   cdpPort: number;
   injectMode: InjectModePreference;
   onRunning?: OnRunningPolicy;
@@ -60,11 +62,13 @@ export interface ParsedCliArgs {
 }
 
 const DEFAULT_CDP_PORT = 19222;
+const DEFAULT_PLUGIN_REPO = "https://github.com/edynasty/codex-plugin-repowiki";
 
 export function parseCliArgs(argv: string[]): ParsedCliArgs {
   let command: CliCommand = "start";
   let commandSet = false;
   let appPath: string | undefined;
+  let pluginSource: string | undefined;
   let cdpPort = DEFAULT_CDP_PORT;
   let injectMode: InjectModePreference = "auto";
   let onRunning: OnRunningPolicy | undefined;
@@ -108,6 +112,10 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
       appPath = readValue() || undefined;
       continue;
     }
+    if (flag === "--source") {
+      pluginSource = readValue() || undefined;
+      continue;
+    }
     if (flag === "--cdp-port") {
       const parsed = Number.parseInt(readValue(), 10);
       if (Number.isInteger(parsed) && parsed > 0 && parsed <= 65535) {
@@ -139,6 +147,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
 
     if (!arg.startsWith("-") && !commandSet) {
       if (
+        arg === "install-plugin" ||
         arg === "start" ||
         arg === "attach" ||
         arg === "browser" ||
@@ -157,6 +166,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
   return {
     command,
     appPath,
+    pluginSource,
     cdpPort,
     injectMode,
     onRunning,
@@ -256,9 +266,11 @@ export function formatDoctorReport(report: DoctorReport): string {
 }
 
 function getDistPaths(): {
+  packageRoot: string;
   cliEntryPath: string;
   webDistDir: string;
   shadowBundlePath: string;
+  pluginServerPath: string;
 } {
   const currentFile = fileURLToPath(import.meta.url);
   const currentDir = path.dirname(currentFile);
@@ -267,11 +279,98 @@ function getDistPaths(): {
   const distDir = path.basename(currentDir) === "dist"
     ? currentDir
     : path.resolve(currentDir, "..", "dist");
+  const packageRoot = path.dirname(distDir);
   return {
+    packageRoot,
     cliEntryPath: path.join(distDir, "cli.js"),
     webDistDir: path.join(distDir, "web"),
     shadowBundlePath: path.join(distDir, "injector", "shadow-ui.iife.js"),
+    pluginServerPath: path.join(packageRoot, "plugin", "dist", "server.js"),
   };
+}
+
+export async function resolveDefaultPluginSource(packageRoot: string): Promise<string> {
+  const isTransientNpx = /[\\/]_npx[\\/]/.test(packageRoot);
+  if (!isTransientNpx) {
+    try {
+      await Promise.all([
+        fs.access(path.join(packageRoot, ".agents", "plugins", "marketplace.json")),
+        fs.access(path.join(packageRoot, "plugin", "dist", "server.js")),
+      ]);
+      return packageRoot;
+    } catch {
+      // Fall back to GitHub marketplace URL
+    }
+  }
+  return DEFAULT_PLUGIN_REPO;
+}
+
+function runCommandCapture(
+  cmd: string,
+  args: string[],
+): Promise<{ code: number; stdout: string; stderr: string }> {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, {
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout?.on("data", (chunk: Buffer | string) => {
+      stdout += String(chunk);
+    });
+    child.stderr?.on("data", (chunk: Buffer | string) => {
+      stderr += String(chunk);
+    });
+    child.on("error", (err) => {
+      resolve({ code: -1, stdout, stderr: err.message });
+    });
+    child.on("close", (code) => {
+      resolve({ code: code ?? 1, stdout, stderr });
+    });
+  });
+}
+
+async function runInstallPluginCommand(explicitSource?: string): Promise<number> {
+  const { packageRoot } = getDistPaths();
+  const source = explicitSource?.trim() || (await resolveDefaultPluginSource(packageRoot));
+
+  console.log(`Adding RepoWiki Codex plugin marketplace from: ${source}`);
+  const addMkt = await runCommandCapture("codex", ["plugin", "marketplace", "add", source]);
+  if (addMkt.code === -1) {
+    console.error(
+      `Failed to run \`codex\` CLI (${addMkt.stderr}). Ensure Codex CLI is installed and on PATH, or run:`,
+    );
+    console.error(`  codex plugin marketplace add ${source}`);
+    console.error("  codex plugin add repowiki@repowiki");
+    return 1;
+  }
+  const mktCombined = `${addMkt.stdout}\n${addMkt.stderr}`.trim();
+  const alreadyConfigured = /already\s+(exists|configured|added)/i.test(mktCombined);
+  if (addMkt.code !== 0 && !alreadyConfigured) {
+    console.error(mktCombined || `codex plugin marketplace add exited with code ${addMkt.code}`);
+    return addMkt.code;
+  }
+  if (alreadyConfigured) {
+    console.log("Marketplace `repowiki` is already configured; continuing with plugin install...");
+  } else if (addMkt.stdout.trim()) {
+    console.log(addMkt.stdout.trim());
+  }
+
+  console.log("Installing native Codex plugin: repowiki@repowiki");
+  const addPlugin = await runCommandCapture("codex", ["plugin", "add", "repowiki@repowiki"]);
+  const pluginCombined = `${addPlugin.stdout}\n${addPlugin.stderr}`.trim();
+  if (addPlugin.code !== 0) {
+    console.error(pluginCombined || `codex plugin add exited with code ${addPlugin.code}`);
+    return addPlugin.code;
+  }
+  if (addPlugin.stdout.trim()) {
+    console.log(addPlugin.stdout.trim());
+  }
+  console.log("");
+  console.log("RepoWiki native Codex plugin installed (zero CDP required).");
+  console.log("Open Codex Desktop (v26.1204+) to find RepoWiki in the sidebar, thread side panel, and composer @mentions.");
+  return 0;
 }
 
 export function openInDefaultBrowser(url: string): void {
@@ -419,21 +518,23 @@ function printHelp(): void {
   console.log(`codex-repowiki - RepoWiki integration for Codex Desktop
 
 Usage:
-  codex-repowiki start [options]             Launch/attach to Codex Desktop with RepoWiki (default)
-  codex-repowiki attach [options]            Attach to an already running CDP-enabled Codex instance
-  codex-repowiki browser [options]           Open RepoWiki in your default browser (zero CDP required)
-  codex-repowiki status                      Show daemon and CDP attachment status
-  codex-repowiki stop                        Stop ONLY the RepoWiki daemon (never closes Codex)
-  codex-repowiki doctor [options]            Diagnose Node.js, Codex app path, rwiki CLI, and projects
-  codex-repowiki install-launcher            Create ~/Applications/Codex with RepoWiki.app (macOS)
+  codex-repowiki install-plugin [--source <path|url>]  Install native Codex Desktop plugin (recommended, zero CDP)
+  codex-repowiki browser [options]                     Open RepoWiki in your default browser (zero CDP required)
+  codex-repowiki start [options]                       Legacy CDP: launch/attach to Codex Desktop with RepoWiki
+  codex-repowiki attach [options]                      Legacy CDP: attach to an already running CDP-enabled Codex
+  codex-repowiki status                                Show daemon and CDP attachment status
+  codex-repowiki stop                                  Stop ONLY the RepoWiki daemon (never closes Codex)
+  codex-repowiki doctor [options]                      Diagnose Node.js, Codex app path, rwiki CLI, and projects
+  codex-repowiki install-launcher                      Create ~/Applications/Codex with RepoWiki.app (macOS)
 
 Options:
-  --app-path <path>                          Override Codex.app / ChatGPT.app / Codex.exe path
-  --cdp-port <port>                          CDP remote debugging port (default: ${DEFAULT_CDP_PORT})
-  --inject-mode <auto|iframe|shadow|browser> Force injection mode (default: auto)
-  --on-running <browser|restart|fail>        Behavior if Codex is already running without CDP
-  --foreground                               Run daemon in foreground instead of detached background
-  --keep-alive                               Keep daemon running after Codex exits
+  --source <path|repo|url>                             Marketplace source for install-plugin (local path or Git URL)
+  --app-path <path>                                    Override Codex.app / ChatGPT.app / Codex.exe path
+  --cdp-port <port>                                    CDP remote debugging port (default: ${DEFAULT_CDP_PORT})
+  --inject-mode <auto|iframe|shadow|browser>           Force injection mode (default: auto)
+  --on-running <browser|restart|fail>                  Behavior if Codex is already running without CDP
+  --foreground                                         Run daemon in foreground instead of detached background
+  --keep-alive                                         Keep daemon running after Codex exits
 `);
 }
 
@@ -500,6 +601,10 @@ export async function runCli(argv: string[] = process.argv.slice(2)): Promise<nu
       console.log("codex-repowiki daemon was not running.");
     }
     return 0;
+  }
+
+  if (parsed.command === "install-plugin") {
+    return runInstallPluginCommand(parsed.pluginSource);
   }
 
   if (parsed.command === "install-launcher") {

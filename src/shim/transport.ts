@@ -246,6 +246,124 @@ export class CdpBindingTransport implements HostTransport {
   }
 }
 
+export interface McpToolCallResultLike {
+  isError?: boolean;
+  structuredContent?: Record<string, unknown>;
+  content?: Array<{ type: string; text?: string }>;
+}
+
+export interface McpAppInvoker {
+  callServerTool(params: {
+    name: string;
+    arguments?: Record<string, unknown>;
+  }): Promise<McpToolCallResultLike>;
+}
+
+function extractMcpToolPayload(result: McpToolCallResultLike, toolName: string): unknown {
+  const firstText = result.content?.find((block) => block.type === "text" && typeof block.text === "string")?.text;
+  if (result.isError) {
+    throw new Error(firstText || `MCP tool "${toolName}" failed`);
+  }
+  if (result.structuredContent !== undefined) {
+    return result.structuredContent;
+  }
+  if (firstText) {
+    try {
+      return JSON.parse(firstText) as unknown;
+    } catch {
+      return { text: firstText };
+    }
+  }
+  return {};
+}
+
+export class McpAppTransport implements HostTransport {
+  private activeProjectPath: string | null = null;
+  private readonly projectListeners = new Set<(rootPath: string | null) => void>();
+  private readonly themeListeners = new Set<
+    (mode: "light" | "dark", vars: Record<string, string>) => void
+  >();
+
+  constructor(
+    private readonly invoker: McpAppInvoker,
+    private readonly readyPromise: Promise<void> = Promise.resolve(),
+  ) {}
+
+  private async invoke(toolName: string, args: Record<string, unknown>): Promise<unknown> {
+    await this.readyPromise;
+    const result = await this.invoker.callServerTool({
+      name: toolName,
+      arguments: args,
+    });
+    return extractMcpToolPayload(result, toolName);
+  }
+
+  async callRpc<T extends RpcDefinition>(
+    rpc: T,
+    input: RpcCallInput<T>,
+  ): Promise<RpcOutput<T>> {
+    return (await this.callRpcByName(rpc.name, input)) as RpcOutput<T>;
+  }
+
+  async callRpcByName(name: string, input: unknown): Promise<unknown> {
+    const payload = (await this.invoke("repowiki.rpc", {
+      name,
+      input: (input ?? {}) as Record<string, unknown>,
+    })) as { data?: unknown };
+    return payload && typeof payload === "object" && "data" in payload
+      ? payload.data
+      : payload;
+  }
+
+  async getSettings(): Promise<RepoWikiSettingsValues> {
+    const payload = (await this.invoke("repowiki.getSettings", {})) as {
+      settings?: RepoWikiSettingsValues;
+    };
+    return (payload?.settings ?? payload) as RepoWikiSettingsValues;
+  }
+
+  async updateSettings(
+    patch: Partial<RepoWikiSettingsValues>,
+  ): Promise<RepoWikiSettingsValues> {
+    const payload = (await this.invoke("repowiki.updateSettings", {
+      patch: patch as Record<string, unknown>,
+    })) as { settings?: RepoWikiSettingsValues };
+    return (payload?.settings ?? payload) as RepoWikiSettingsValues;
+  }
+
+  async listProjects(): Promise<DiscoveredProject[]> {
+    const payload = (await this.invoke("repowiki.listProjects", {})) as {
+      projects?: DiscoveredProject[];
+    };
+    return Array.isArray(payload?.projects) ? payload.projects : [];
+  }
+
+  getActiveProjectPath(): string | null {
+    return this.activeProjectPath;
+  }
+
+  emitActiveProject(rootPath: string | null): void {
+    this.activeProjectPath = rootPath;
+    for (const cb of this.projectListeners) cb(rootPath);
+  }
+
+  emitTheme(mode: "light" | "dark", vars: Record<string, string> = {}): void {
+    for (const cb of this.themeListeners) cb(mode, vars);
+  }
+
+  onActiveProjectChange(cb: (rootPath: string | null) => void): () => void {
+    this.projectListeners.add(cb);
+    return () => this.projectListeners.delete(cb);
+  }
+
+  onThemeChange(
+    cb: (mode: "light" | "dark", vars: Record<string, string>) => void,
+  ): () => void {
+    this.themeListeners.add(cb);
+    return () => this.themeListeners.delete(cb);
+  }
+}
+
 export interface ProjectHintCandidate {
   rootPath: string;
   name?: string;
