@@ -3,6 +3,9 @@ import type { createHandlers } from "../core/handlers";
 import type { RpcDefinition } from "../shared/protocol";
 import {
   wikiCancelJobRpc,
+  wikiChatProposalActionRpc,
+  wikiChatResetRpc,
+  wikiChatSendRpc,
   wikiCodexProvidersRpc,
   wikiConfigInspectRpc,
   wikiConfigSyncRpc,
@@ -11,7 +14,16 @@ import {
   wikiExportConfigGetRpc,
   wikiExportConfigSaveRpc,
   wikiExportRpc,
+  wikiGithubPagesAutoPublishRpc,
+  wikiGithubPagesInstallWorkflowRpc,
+  wikiGithubPagesPublishRpc,
+  wikiGithubPagesStatusRpc,
+  wikiGithubSyncAutoPushRpc,
+  wikiGithubSyncInstallRpc,
+  wikiGithubSyncPushRpc,
+  wikiGithubSyncStatusRpc,
   wikiHooksToggleRpc,
+  wikiIgnoredWorkspacesSetRpc,
   wikiInstallRwikiRpc,
   wikiJobStatusRpc,
   wikiOverviewRpc,
@@ -26,6 +38,9 @@ import {
   wikiRunActionRpc,
   wikiScanDirectoriesRpc,
   wikiSearchRpc,
+  wikiStatsRpc,
+  wikiTriggerAutoUpdateRpc,
+  wikiTriggerHistoryRpc,
   wikiVerifyRpc,
 } from "../shared/rpc";
 
@@ -84,6 +99,21 @@ export function createRpcDispatcher(handlers: Handlers): RpcDispatcher {
     { def: wikiProjectSpacesSetActiveRpc, handler: handlers.projectSpacesSetActive },
     { def: wikiExportConfigGetRpc, handler: handlers.exportConfigGet },
     { def: wikiExportConfigSaveRpc, handler: handlers.exportConfigSave },
+    { def: wikiIgnoredWorkspacesSetRpc, handler: handlers.ignoredWorkspacesSet },
+    { def: wikiTriggerHistoryRpc, handler: handlers.triggerHistory },
+    { def: wikiTriggerAutoUpdateRpc, handler: handlers.triggerAutoUpdate },
+    { def: wikiChatSendRpc, handler: handlers.chatSend },
+    { def: wikiChatProposalActionRpc, handler: handlers.chatProposalAction },
+    { def: wikiChatResetRpc, handler: handlers.chatReset },
+    { def: wikiGithubSyncStatusRpc, handler: handlers.githubSyncStatus },
+    { def: wikiGithubSyncInstallRpc, handler: handlers.githubSyncInstall },
+    { def: wikiGithubSyncPushRpc, handler: handlers.githubSyncPush },
+    { def: wikiGithubSyncAutoPushRpc, handler: handlers.githubSyncAutoPush },
+    { def: wikiGithubPagesStatusRpc, handler: handlers.githubPagesStatus },
+    { def: wikiGithubPagesPublishRpc, handler: handlers.githubPagesPublish },
+    { def: wikiGithubPagesAutoPublishRpc, handler: handlers.githubPagesAutoPublish },
+    { def: wikiGithubPagesInstallWorkflowRpc, handler: handlers.githubPagesInstallWorkflow },
+    { def: wikiStatsRpc, handler: handlers.stats },
   ];
 
   const byName = new Map<string, RegisteredRpc>(

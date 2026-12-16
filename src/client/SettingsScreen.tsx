@@ -86,9 +86,13 @@ export function RepoWikiSettingsScreen({ theme }: PluginSurfaceProps) {
   const fetchPaseoProviders = useRpc(wikiCodexProvidersRpc);
 
   const [draft, setDraft] = useState<RepoWikiSettingsValues>(() =>
-    repowikiSettingsSchema.parse({}),
+    settingsState.status === "ready"
+      ? settingsState.values
+      : repowikiSettingsSchema.parse({}),
   );
-  const [hydratedRevision, setHydratedRevision] = useState<string | null>(null);
+  const [hydratedRevision, setHydratedRevision] = useState<string | null>(() =>
+    settingsState.status === "ready" ? settingsState.revision : null,
+  );
   const [dirty, setDirty] = useState(false);
   const [releaseConfirmOpen, setReleaseConfirmOpen] = useState(false);
   const [goConfirmOpen, setGoConfirmOpen] = useState(false);
@@ -224,6 +228,47 @@ export function RepoWikiSettingsScreen({ theme }: PluginSurfaceProps) {
   });
 
   const codexProviders = codexProvidersQuery.data?.providers ?? [];
+  const agyAccounts = codexProvidersQuery.data?.agyAccounts ?? [];
+  const agyDefaultAccountId =
+    codexProvidersQuery.data?.agyDefaultAccountId ?? "default";
+
+  const agyAccountOptions = useMemo(() => {
+    const defaultAccount =
+      agyAccounts.find((a) => a.id === agyDefaultAccountId) ??
+      agyAccounts.find((a) => a.isDefault) ??
+      null;
+    const defaultDisplay = defaultAccount
+      ? defaultAccount.email || defaultAccount.label
+      : "";
+    const opts: { label: string; value: string }[] = [
+      {
+        value: "",
+        label: defaultDisplay
+          ? t("settings.agyAccountFollowDefault", { current: defaultDisplay })
+          : t("settings.agyAccountDefaultOption"),
+      },
+    ];
+    for (const acc of agyAccounts) {
+      const baseName =
+        acc.kind === "system"
+          ? `${t("settings.agyAccountSystemPrefix")}${acc.email || acc.label}`
+          : acc.email && acc.email !== acc.label
+            ? `${acc.label} (${acc.email})`
+            : acc.label;
+      const planSuffix = acc.planName ? ` · ${acc.planName}` : "";
+      const statusSuffix = !acc.usable
+        ? ` (${t("settings.agyAccountUnavailableSuffix")})`
+        : "";
+      opts.push({
+        value: acc.id,
+        label: `${baseName}${planSuffix}${statusSuffix}`,
+      });
+    }
+    if (draft.agyAccount && !opts.some((o) => o.value === draft.agyAccount)) {
+      opts.push({ value: draft.agyAccount, label: draft.agyAccount });
+    }
+    return opts;
+  }, [agyAccounts, agyDefaultAccountId, draft.agyAccount, t]);
 
   const selectedCodexProvider = useMemo(
     () => codexProviders.find((p) => p.id === "codex") ?? null,
@@ -681,22 +726,39 @@ export function RepoWikiSettingsScreen({ theme }: PluginSurfaceProps) {
                 onChangeText={(text) => updateDraft("agentModel", text)}
               />
 
-              <SettingsInput
-                label={t("settings.agentProfileLabel")}
-                hint={t("settings.agentProfileHint")}
-                initialValue={draft.agentProfile}
-                placeholder={t("settings.agentModelPlaceholder")}
-                onChangeText={(text) => updateDraft("agentProfile", text)}
-              />
+              {draft.agentPreset === "agy" && agyAccounts.length > 0 && (
+                <SettingsSelect
+                  label={t("settings.agyAccountLabel")}
+                  hint={t("settings.agyAccountHint")}
+                  value={draft.agyAccount}
+                  options={agyAccountOptions}
+                  onValueChange={(value) => updateDraft("agyAccount", value)}
+                />
+              )}
 
-              <SettingsSelect
-                label={t("settings.agentReasoningLabel")}
-                value={draft.agentReasoningEffort}
-                options={reasoningOptions}
-                onValueChange={(value) =>
-                  updateDraft("agentReasoningEffort", value)
-                }
-              />
+              {(draft.agentPreset === "codex" ||
+                draft.agentPreset === "omp") && (
+                <SettingsInput
+                  label={t("settings.agentProfileLabel")}
+                  hint={t("settings.agentProfileHint")}
+                  initialValue={draft.agentProfile}
+                  placeholder={t("settings.agentModelPlaceholder")}
+                  onChangeText={(text) => updateDraft("agentProfile", text)}
+                />
+              )}
+
+              {(draft.agentPreset === "codex" ||
+                draft.agentPreset === "omp" ||
+                draft.agentPreset === "agy") && (
+                <SettingsSelect
+                  label={t("settings.agentReasoningLabel")}
+                  value={draft.agentReasoningEffort}
+                  options={reasoningOptions}
+                  onValueChange={(value) =>
+                    updateDraft("agentReasoningEffort", value)
+                  }
+                />
+              )}
             </>
           )}
         </SettingsCard>

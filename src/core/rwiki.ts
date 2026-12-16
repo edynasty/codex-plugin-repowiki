@@ -14,6 +14,7 @@ import {
   type RepoWikiSettingsValues,
 } from "../shared/settings";
 import type { WikiAction, WikiJobSnapshot } from "../shared/rpc";
+import { resolveAntigravityAccountEnv } from "./agy-accounts";
 
 export interface ResolvedBinary {
   available: boolean;
@@ -84,12 +85,30 @@ async function isExecutableFile(filePath: string): Promise<boolean> {
   }
 }
 
+const BINARY_CACHE_TTL_MS = 30_000;
+const resolvedBinaryCache = new Map<
+  string,
+  { value: ResolvedBinary; expiresAt: number }
+>();
+
+export function invalidateRwikiBinaryCache(): void {
+  resolvedBinaryCache.clear();
+}
+
 export async function resolveRwikiBinary(
   overridePath?: string,
+  options?: { bypassCache?: boolean },
 ): Promise<ResolvedBinary> {
+  const trimmedOverride = (overridePath ?? "").trim();
+  const cacheKey = trimmedOverride || "__auto__";
+  if (!options?.bypassCache) {
+    const cached = resolvedBinaryCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value;
+    }
+  }
   const binName = isWindows() ? "rwiki.exe" : "rwiki";
   const home = os.homedir();
-  const trimmedOverride = (overridePath ?? "").trim();
 
   const candidatePaths: string[] = [];
   if (trimmedOverride) {
@@ -133,21 +152,31 @@ export async function resolveRwikiBinary(
         timeout: 5_000,
       });
       const versionLine = stdout.trim().split(/\r?\n/)[0]?.trim() ?? "";
-      return {
+      const found: ResolvedBinary = {
         available: true,
         path: candidate,
         version: versionLine || "rwiki",
       };
+      resolvedBinaryCache.set(cacheKey, {
+        value: found,
+        expiresAt: Date.now() + BINARY_CACHE_TTL_MS,
+      });
+      return found;
     } catch {
       // Try next candidate
     }
   }
 
-  return {
+  const missing: ResolvedBinary = {
     available: false,
     path: trimmedOverride || binName,
     version: "",
   };
+  resolvedBinaryCache.set(cacheKey, {
+    value: missing,
+    expiresAt: Date.now() + 5_000,
+  });
+  return missing;
 }
 
 export async function execRwiki(
@@ -291,7 +320,7 @@ const AGENT_CAPABILITIES: Record<string, { supportsModel: boolean; supportsReaso
   omp: { supportsModel: true, supportsReasoning: true },
   claude: { supportsModel: true, supportsReasoning: false },
   opencode: { supportsModel: true, supportsReasoning: false },
-  agy: { supportsModel: false, supportsReasoning: false },
+  agy: { supportsModel: true, supportsReasoning: true },
   cursor: { supportsModel: false, supportsReasoning: false },
 };
 
@@ -327,7 +356,10 @@ export function resolveEffectiveAgentProfile(settings: RepoWikiSettingsValues): 
   return null;
 }
 
-export function buildRwikiConfigYaml(settings: RepoWikiSettingsValues): string {
+export function buildRwikiConfigYaml(
+  settings: RepoWikiSettingsValues,
+  extraAgentEnv?: Record<string, string>,
+): string {
   const profileName = sanitizeProfileName(settings.profileName);
   const lines: string[] = [
     "# Managed by codex-plugin-repowiki (API keys are never written to this file).",
@@ -388,6 +420,15 @@ export function buildRwikiConfigYaml(settings: RepoWikiSettingsValues): string {
     }
     if (agent.reasoningEffort) {
       lines.push(`    reasoning_effort: ${yamlString(agent.reasoningEffort)}`);
+    }
+    const envEntries = Object.entries(extraAgentEnv ?? {}).filter(
+      ([k, v]) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && v.length > 0,
+    );
+    if (envEntries.length > 0) {
+      lines.push("    env:");
+      for (const [k, v] of envEntries) {
+        lines.push(`      ${k}: ${yamlString(v)}`);
+      }
     }
     if (settings.contextTokens > 0) {
       lines.push(`    context_tokens: ${settings.contextTokens}`);
@@ -478,7 +519,12 @@ async function syncSettingsToRwikiConfigInternal(
 
   let yamlText: string;
   try {
-    yamlText = buildRwikiConfigYaml(settings);
+    let extraAgentEnv: Record<string, string> | undefined;
+    const effectiveAgent = resolveEffectiveAgentProfile(settings);
+    if (effectiveAgent?.preset === "agy") {
+      extraAgentEnv = await resolveAntigravityAccountEnv(settings.agyAccount);
+    }
+    yamlText = buildRwikiConfigYaml(settings, extraAgentEnv);
   } catch (err) {
     return {
       ok: false,
@@ -572,6 +618,23 @@ async function syncSettingsToRwikiConfigInternal(
 
 export class WikiJobManager {
   private readonly jobs = new Map<string, ActiveJobRecord>();
+  private onJobSucceeded?: (info: {
+    rootPath: string;
+    effectiveRoot: string;
+    action: WikiAction;
+    language: string;
+  }) => void | Promise<void>;
+
+  setOnJobSucceeded(
+    cb: (info: {
+      rootPath: string;
+      effectiveRoot: string;
+      action: WikiAction;
+      language: string;
+    }) => void | Promise<void>,
+  ) {
+    this.onJobSucceeded = cb;
+  }
 
   getJob(rootPath: string): WikiJobSnapshot | null {
     return this.jobs.get(rootPath)?.snapshot ?? null;
@@ -673,6 +736,7 @@ export class WikiJobManager {
       only?: string;
       replanCatalog?: boolean;
       autoGenerate?: boolean;
+      customPrompt?: string;
     },
   ): Promise<WikiJobSnapshot> {
     const key = input.jobKey || input.rootPath;
@@ -708,6 +772,13 @@ export class WikiJobManager {
     const args: string[] = ["-C", workRoot];
     const extraEnv: Record<string, string> = {};
     const redactions: string[] = [];
+    let tempPromptFile: string | null = null;
+    const cleanupTempPrompt = () => {
+      if (!tempPromptFile) return;
+      const toRemove = tempPromptFile;
+      tempPromptFile = null;
+      void fs.rm(toRemove, { force: true }).catch(() => {});
+    };
 
     if (input.action === "init") {
       args.push("init", "--language", input.language || settings.defaultLanguage || "zh-CN");
@@ -884,11 +955,34 @@ export class WikiJobManager {
         settings.executorMode === "agent" ||
         settings.executorMode === "codex"
       ) {
-        if (settings.syncToRwikiConfig) {
-          args.push("--executor", profileName);
-        } else {
-          const agent = resolveEffectiveAgentProfile(settings);
-          if (!agent) {
+        const agent = resolveEffectiveAgentProfile(settings);
+        if (!agent) {
+          const failed: WikiJobSnapshot = {
+            jobId: `cfg-${Date.now()}`,
+            rootPath: input.rootPath,
+            action: input.action,
+            status: "failed",
+            startedAt: new Date().toISOString(),
+            finishedAt: new Date().toISOString(),
+            exitCode: 2,
+            summary: "无法解析当前 Codex / Agent 执行器配置",
+            outputTail:
+              "请在 Provider 设置中选择 codex / omp / antigravity / claude / opencode / cursor，或切换到 Direct API 模式。",
+          };
+          this.jobs.set(key, {
+            snapshot: failed,
+            child: null,
+            redactions: [],
+          });
+          return failed;
+        }
+
+        let agyAccountEnv: Record<string, string> = {};
+        if (agent.preset === "agy") {
+          try {
+            agyAccountEnv = await resolveAntigravityAccountEnv(settings.agyAccount);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
             const failed: WikiJobSnapshot = {
               jobId: `cfg-${Date.now()}`,
               rootPath: input.rootPath,
@@ -897,9 +991,8 @@ export class WikiJobManager {
               startedAt: new Date().toISOString(),
               finishedAt: new Date().toISOString(),
               exitCode: 2,
-              summary: "无法解析当前 Codex / Agent 执行器配置",
-              outputTail:
-                "请在 Provider 设置中选择 codex / omp / antigravity / claude / opencode / cursor，或切换到 Direct API 模式。",
+              summary: msg,
+              outputTail: msg,
             };
             this.jobs.set(key, {
               snapshot: failed,
@@ -908,6 +1001,33 @@ export class WikiJobManager {
             });
             return failed;
           }
+        }
+
+        if (settings.syncToRwikiConfig) {
+          if (agent.preset === "agy") {
+            const syncRes = await syncSettingsToRwikiConfig(settings);
+            if (!syncRes.ok) {
+              const failed: WikiJobSnapshot = {
+                jobId: `cfg-${Date.now()}`,
+                rootPath: input.rootPath,
+                action: input.action,
+                status: "failed",
+                startedAt: new Date().toISOString(),
+                finishedAt: new Date().toISOString(),
+                exitCode: 2,
+                summary: syncRes.message,
+                outputTail: syncRes.message,
+              };
+              this.jobs.set(key, {
+                snapshot: failed,
+                child: null,
+                redactions: [],
+              });
+              return failed;
+            }
+          }
+          args.push("--executor", profileName);
+        } else {
           args.push("--executor", `agent:${agent.preset}`);
           if (agent.model) {
             args.push("--model", agent.model);
@@ -915,7 +1035,22 @@ export class WikiJobManager {
           if (agent.reasoningEffort) {
             args.push("--reasoning-effort", agent.reasoningEffort);
           }
+          Object.assign(extraEnv, agyAccountEnv);
         }
+      }
+      if (
+        (input.action === "generate" || input.action === "update") &&
+        input.customPrompt?.trim()
+      ) {
+        tempPromptFile = path.join(
+          os.tmpdir(),
+          `rwiki-prompt-${process.pid}-${crypto.randomUUID()}.txt`,
+        );
+        await fs.writeFile(tempPromptFile, input.customPrompt.trim(), {
+          encoding: "utf8",
+          mode: 0o600,
+        });
+        args.push("--prompt-file", tempPromptFile);
       }
     }
 
@@ -939,11 +1074,18 @@ export class WikiJobManager {
     };
     this.jobs.set(key, record);
 
-    const child = spawnProcess(bin.path, args, {
-      cwd: workRoot,
-      env: buildAugmentedEnv(extraEnv),
-      stdio: "pipe",
-    });
+    const child = (() => {
+      try {
+        return spawnProcess(bin.path, args, {
+          cwd: workRoot,
+          env: buildAugmentedEnv(extraEnv),
+          stdio: "pipe",
+        });
+      } catch (err) {
+        cleanupTempPrompt();
+        throw err;
+      }
+    })();
     record.child = child;
 
     const appendOutput = (chunk: Buffer | string) => {
@@ -962,6 +1104,7 @@ export class WikiJobManager {
     child.stderr.on("data", appendOutput);
 
     child.on("error", (err) => {
+      cleanupTempPrompt();
       const safeMsg = redactSecrets(err.message, record.redactions);
       appendOutput(`\n[process error] ${safeMsg}\n`);
       if (record.snapshot.status === "running") {
@@ -977,6 +1120,7 @@ export class WikiJobManager {
     });
 
     child.on("close", (code) => {
+      cleanupTempPrompt();
       record.child = null;
       if (record.snapshot.status === "cancelled") {
         return;
@@ -992,6 +1136,20 @@ export class WikiJobManager {
           ? `rwiki ${input.action} completed`
           : summarizeRwikiFailure(record.snapshot.outputTail, input.action, exitCode),
       };
+      if (ok && this.onJobSucceeded) {
+        void Promise.resolve(
+          this.onJobSucceeded({
+            rootPath: input.rootPath,
+            effectiveRoot: workRoot,
+            action: input.action,
+            language: input.language || "",
+          }),
+        ).catch((err) => {
+          console.error(
+            `[codex-plugin-repowiki] post-job hook error: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        });
+      }
     });
 
     // For fast commands (init, verify), await completion up to 15s for instant UI feedback.
@@ -1139,7 +1297,7 @@ async function fetchWithTimeout(
   }
 }
 
-const FALLBACK_RWIKI_RELEASE_TAG = "v0.2.0";
+const FALLBACK_RWIKI_RELEASE_TAG = "v0.3.0";
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
 
 export function parseChecksumForAsset(
@@ -1392,9 +1550,11 @@ export async function installRwikiBinary(
   method: string;
   message: string;
 }> {
+  invalidateRwikiBinaryCache();
   if (method === "release") {
     try {
       const res = await installFromGithubRelease();
+      invalidateRwikiBinaryCache();
       return { ...res, method: "github-release" };
     } catch (err) {
       return {
@@ -1409,6 +1569,7 @@ export async function installRwikiBinary(
 
   try {
     const res = await installViaGo();
+    invalidateRwikiBinaryCache();
     return { ...res, method: "go-install" };
   } catch (err) {
     return {

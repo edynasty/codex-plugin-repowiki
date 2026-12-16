@@ -68,13 +68,22 @@ function applyHostContextToDom(
 
 function bootstrap() {
   const app = new App(
-    { name: "repowiki", version: "0.2.0" },
+    { name: "repowiki", version: "0.3.1" },
     { tools: {} },
     { autoResize: false },
   );
   // Attach OpenAI MCP Extensions bridge (deep links, model context, messaging, etc.)
   const openai = new OpenAIExtensions(app);
   void openai;
+
+  // Wire <ExternalLink> clicks through MCP App host openLink when running inside Codex iframe
+  (
+    globalThis as { __repowikiOpenExternalLink?: (url: string) => void }
+  ).__repowikiOpenExternalLink = (url: string) => {
+    void app.openLink({ url }).catch(() => {
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+  };
 
   let resolveReady!: () => void;
   let rejectReady!: (err: unknown) => void;

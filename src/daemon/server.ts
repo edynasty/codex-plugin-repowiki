@@ -104,6 +104,7 @@ function executorFingerprint(v: RepoWikiSettingsValues): string {
     syncToRwikiConfig: v.syncToRwikiConfig,
     codexModel: v.codexModel,
     codexReasoningEffort: v.codexReasoningEffort,
+    agyAccount: v.agyAccount,
     providerPreset: v.providerPreset,
     protocol: v.protocol,
     baseUrl: v.baseUrl,

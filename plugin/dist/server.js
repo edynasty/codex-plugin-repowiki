@@ -6,8 +6,8 @@ var __export = (target, all) => {
 };
 
 // src/mcp/server.ts
-import { readFile as readFile10 } from "node:fs/promises";
-import * as path12 from "node:path";
+import { readFile as readFile16 } from "node:fs/promises";
+import * as path17 from "node:path";
 
 // node_modules/@modelcontextprotocol/server/dist/chunk-vYduTEsO.mjs
 var __create = Object.create;
@@ -819,10 +819,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path13) {
-  if (!path13)
+function getElementAtPath(obj, path18) {
+  if (!path18)
     return obj;
-  return path13.reduce((acc, key) => acc?.[key], obj);
+  return path18.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -1231,11 +1231,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path13, issues) {
+function prefixIssues(path18, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path13);
+    iss.path.unshift(path18);
     return iss;
   });
 }
@@ -1382,16 +1382,16 @@ function flattenError(error51, mapper = (issue2) => issue2.message) {
 }
 function formatError(error51, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error52, path13 = []) => {
+  const processError = (error52, path18 = []) => {
     for (const issue2 of error52.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path13, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path18, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path13, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path18, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path13, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path18, ...issue2.path]);
       } else {
-        const fullpath = [...path13, ...issue2.path];
+        const fullpath = [...path18, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -1418,17 +1418,17 @@ function formatError(error51, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error51, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error52, path13 = []) => {
+  const processError = (error52, path18 = []) => {
     var _a3, _b;
     for (const issue2 of error52.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path13, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path18, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path13, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path18, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path13, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path18, ...issue2.path]);
       } else {
-        const fullpath = [...path13, ...issue2.path];
+        const fullpath = [...path18, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -1460,8 +1460,8 @@ function treeifyError(error51, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path13 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path13) {
+  const path18 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path18) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -14153,13 +14153,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path13 = ref.slice(1).split("/").filter(Boolean);
-  if (path13.length === 0) {
+  const path18 = ref.slice(1).split("/").filter(Boolean);
+  if (path18.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path13[0] === defsKey) {
-    const key = path13[1];
+  if (path18[0] === defsKey) {
+    const key = path18[1];
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -19037,9 +19037,9 @@ var rev2026Codec = {
     });
     const parsed = buildSchemas2026().RequestMetaEnvelopeSchema.safeParse(meta3);
     if (!parsed.success) for (const issue2 of parsed.error.issues) {
-      const path13 = issue2.path.map(String);
-      const key = path13.length > 0 ? path13.join(".") : "_meta";
-      if (path13.length === 1 && issues.some((existing) => existing.key === key && existing.problem === "missing")) continue;
+      const path18 = issue2.path.map(String);
+      const key = path18.length > 0 ? path18.join(".") : "_meta";
+      if (path18.length === 1 && issues.some((existing) => existing.key === key && existing.problem === "missing")) continue;
       issues.push({
         key,
         problem: issue2.message
@@ -19286,17 +19286,17 @@ function scanXMcpHeaderDeclarations(inputSchema) {
   const declarations = [];
   const seenLower = /* @__PURE__ */ new Map();
   let numberFault;
-  const visit = (node, path13, reachable) => {
+  const visit = (node, path18, reachable) => {
     if (node === null || typeof node !== "object") return void 0;
     const schema = node;
     if (X_MCP_HEADER_KEY in schema) {
-      if (!reachable || path13.length === 0) return `${pathName(path13)}: x-mcp-header is only permitted on properties statically reachable via a chain of 'properties' keys (not under items, additionalProperties, oneOf/anyOf/allOf/not, if/then/else, or $ref)`;
+      if (!reachable || path18.length === 0) return `${pathName(path18)}: x-mcp-header is only permitted on properties statically reachable via a chain of 'properties' keys (not under items, additionalProperties, oneOf/anyOf/allOf/not, if/then/else, or $ref)`;
       const raw = schema[X_MCP_HEADER_KEY];
-      if (typeof raw !== "string" || raw.length === 0) return `${pathName(path13)}: x-mcp-header MUST be a non-empty string`;
-      if (!RFC9110_TOKEN.test(raw)) return `${pathName(path13)}: x-mcp-header '${raw}' is not a valid RFC 9110 token (no spaces, control characters or HTTP delimiters)`;
+      if (typeof raw !== "string" || raw.length === 0) return `${pathName(path18)}: x-mcp-header MUST be a non-empty string`;
+      if (!RFC9110_TOKEN.test(raw)) return `${pathName(path18)}: x-mcp-header '${raw}' is not a valid RFC 9110 token (no spaces, control characters or HTTP delimiters)`;
       const type = typeof schema.type === "string" ? schema.type : void 0;
       if (type === void 0 || !PERMITTED_X_MCP_HEADER_TYPES.has(type)) {
-        const fault$1 = `${pathName(path13)}: x-mcp-header is only permitted on primitive-typed properties (string, integer, boolean); got ${type ?? "<none>"}`;
+        const fault$1 = `${pathName(path18)}: x-mcp-header is only permitted on primitive-typed properties (string, integer, boolean); got ${type ?? "<none>"}`;
         if (type !== "number") return fault$1;
         numberFault ??= fault$1;
       }
@@ -19305,14 +19305,14 @@ function scanXMcpHeaderDeclarations(inputSchema) {
       if (prior !== void 0) return `x-mcp-header '${raw}' is not case-insensitively unique (also declared as '${prior}')`;
       seenLower.set(lower, raw);
       declarations.push({
-        path: path13,
+        path: path18,
         headerName: raw,
         type
       });
     }
     const properties = schema.properties;
     if (properties !== null && typeof properties === "object") for (const [key, child] of Object.entries(properties)) {
-      const fault$1 = visit(child, [...path13, key], reachable);
+      const fault$1 = visit(child, [...path18, key], reachable);
       if (fault$1 !== void 0) return fault$1;
     }
     for (const k of NON_REACHABLE_SUBSCHEMA_KEYWORDS) {
@@ -19320,7 +19320,7 @@ function scanXMcpHeaderDeclarations(inputSchema) {
       if (sub === void 0) continue;
       const branches = Array.isArray(sub) ? sub : sub !== null && typeof sub === "object" && OBJECT_VALUED_SUBSCHEMA_KEYWORDS.has(k) ? Object.values(sub) : [sub];
       for (const branch of branches) {
-        const fault$1 = visit(branch, [...path13, `<${k}>`], false);
+        const fault$1 = visit(branch, [...path18, `<${k}>`], false);
         if (fault$1 !== void 0) return fault$1;
       }
     }
@@ -19365,8 +19365,8 @@ var OBJECT_VALUED_SUBSCHEMA_KEYWORDS = /* @__PURE__ */ new Set([
   "$defs",
   "definitions"
 ]);
-function pathName(path13) {
-  return path13.length === 0 ? "<root>" : path13.join(".");
+function pathName(path18) {
+  return path18.length === 0 ? "<root>" : path18.join(".");
 }
 var HEADER_MISMATCH_ERROR_CODE = -32020;
 var LADDER_ERROR_HTTP_STATUS = {
@@ -19501,14 +19501,14 @@ function inputRequiredRoundsExceededMessage(method, maxRounds) {
   return `Multi-round-trip request '${method}' still required input after ${maxRounds} rounds (inputRequired.maxRounds)`;
 }
 function sleep(ms, signal) {
-  return new Promise((resolve8, reject) => {
+  return new Promise((resolve14, reject) => {
     if (signal?.aborted) {
       reject(signal.reason instanceof SdkError ? signal.reason : new SdkError(SdkErrorCode.RequestTimeout, String(signal.reason)));
       return;
     }
     const timer = setTimeout(() => {
       signal?.removeEventListener("abort", onAbort);
-      resolve8();
+      resolve14();
     }, ms);
     const onAbort = () => {
       clearTimeout(timer);
@@ -20265,7 +20265,7 @@ var Protocol = class {
     const flowStartedAt = Date.now();
     let onAbort;
     let cleanupMessageId;
-    return new Promise((resolve8, reject) => {
+    return new Promise((resolve14, reject) => {
       const earlyReject = (error51) => {
         reject(error51);
       };
@@ -20340,7 +20340,7 @@ var Protocol = class {
             return;
           }
           validateStandardSchema(resultSchema, response.result).then((parseResult) => {
-            if (parseResult.success) resolve8(parseResult.data);
+            if (parseResult.success) resolve14(parseResult.data);
             else reject(new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${request.method}: ${parseResult.error}`));
           }, reject);
           return;
@@ -20368,7 +20368,7 @@ var Protocol = class {
             type: "result",
             result: response.result
           });
-          if (options?.allowInputRequired === true) return resolve8(manualInputRequiredValue(decoded));
+          if (options?.allowInputRequired === true) return resolve14(manualInputRequiredValue(decoded));
           const flow = {
             codec: codec2,
             request,
@@ -20381,7 +20381,7 @@ var Protocol = class {
             }, resultSchema, legOptions, acceptExtensionResultTypes)
           };
           const inputRequired$1 = decoded;
-          return resolve8(runInScope(scope, () => this._resolveNonCompleteResult(inputRequired$1, flow)));
+          return resolve14(runInScope(scope, () => this._resolveNonCompleteResult(inputRequired$1, flow)));
         }
         const result = decoded.result;
         validateStandardSchema(resultSchema, result).then((parseResult) => {
@@ -20390,7 +20390,7 @@ var Protocol = class {
               type: "result",
               result: response.result
             });
-            resolve8(parseResult.data);
+            resolve14(parseResult.data);
           } else {
             const error51 = new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${request.method}: ${parseResult.error}`);
             scope?.end({
@@ -23985,7 +23985,7 @@ var require_compile = /* @__PURE__ */ __commonJSMin(((exports) => {
     ref = (0, resolve_1.resolveUrl)(this.opts.uriResolver, baseId, ref);
     const schOrFunc = root.refs[ref];
     if (schOrFunc) return schOrFunc;
-    let _sch = resolve8.call(this, root, ref);
+    let _sch = resolve14.call(this, root, ref);
     if (_sch === void 0) {
       const schema = (_a3 = root.localRefs) === null || _a3 === void 0 ? void 0 : _a3[ref];
       const { schemaId } = this.opts;
@@ -24011,7 +24011,7 @@ var require_compile = /* @__PURE__ */ __commonJSMin(((exports) => {
   function sameSchemaEnv(s1, s2) {
     return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
   }
-  function resolve8(root, ref) {
+  function resolve14(root, ref) {
     let sch;
     while (typeof (sch = this.refs[ref]) == "string") ref = sch;
     return sch || this.schemas[ref] || resolveSchema.call(this, root, ref);
@@ -24249,8 +24249,8 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     for (let i = 0; i < str.length; i++) if (str[i] === token) ind++;
     return ind;
   }
-  function removeDotSegments(path13) {
-    let input = path13;
+  function removeDotSegments(path18) {
+    let input = path18;
     const output = [];
     let nextSlash = -1;
     let len = 0;
@@ -24317,9 +24317,9 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     }
     return output.join("");
   }
-  function removeDotSegmentsRelative(path13) {
-    if (path13 === "" || path13[0] === "/") return removeDotSegments(path13);
-    const segments = path13.split("/");
+  function removeDotSegmentsRelative(path18) {
+    if (path18 === "" || path18[0] === "/") return removeDotSegments(path18);
+    const segments = path18.split("/");
     const last = segments.length - 1;
     const output = [];
     let trailingDirectory = false;
@@ -24607,8 +24607,8 @@ var require_schemes = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     }
     if (wsComponent.resourceName) {
       const queryIndex = wsComponent.resourceName.indexOf("?");
-      const path13 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-      wsComponent.path = path13 && path13 !== "/" ? path13 : void 0;
+      const path18 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+      wsComponent.path = path18 && path18 !== "/" ? path18 : void 0;
       wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
       wsComponent.resourceName = void 0;
     }
@@ -24727,7 +24727,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     else if (typeof uri === "object") uri = parse4(serialize(uri, options), options);
     return uri;
   }
-  function resolve8(baseURI, relativeURI, options) {
+  function resolve14(baseURI, relativeURI, options) {
     const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
     const { parsed: baseParsed, malformedAuthorityOrPort: baseMalformed, malformedPercentEncoding: baseMalformedPercentEncoding, malformedSchemeSpecific: baseMalformedSchemeSpecific, malformedHost: baseMalformedHost, malformedScheme: baseMalformedScheme } = parseWithStatus(baseURI, schemelessOptions);
     const { parsed: relativeParsed, malformedAuthorityOrPort: relativeMalformed, malformedPercentEncoding: relativeMalformedPercentEncoding, malformedSchemeSpecific: relativeMalformedSchemeSpecific, malformedHost: relativeMalformedHost, malformedScheme: relativeMalformedScheme } = parseWithStatus(relativeURI, schemelessOptions);
@@ -24743,42 +24743,42 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     schemelessOptions.skipEscape = true;
     return serialize(resolved, schemelessOptions);
   }
-  function resolveComponent(base, relative6, options, skipNormalization) {
+  function resolveComponent(base, relative8, options, skipNormalization) {
     const target = {};
     if (!skipNormalization) {
       base = parse4(serialize(base, options), options);
-      relative6 = parse4(serialize(relative6, options), options);
+      relative8 = parse4(serialize(relative8, options), options);
     }
     options = options || {};
-    if (!options.tolerant && relative6.scheme) {
-      target.scheme = relative6.scheme;
-      target.userinfo = relative6.userinfo;
-      target.host = relative6.host;
-      target.port = relative6.port;
-      target.path = removeDotSegments(relative6.path || "");
-      target.query = relative6.query;
+    if (!options.tolerant && relative8.scheme) {
+      target.scheme = relative8.scheme;
+      target.userinfo = relative8.userinfo;
+      target.host = relative8.host;
+      target.port = relative8.port;
+      target.path = removeDotSegments(relative8.path || "");
+      target.query = relative8.query;
     } else {
-      if (relative6.userinfo !== void 0 || relative6.host !== void 0 || relative6.port !== void 0) {
-        target.userinfo = relative6.userinfo;
-        target.host = relative6.host;
-        target.port = relative6.port;
-        target.path = removeDotSegments(relative6.path || "");
-        target.query = relative6.query;
+      if (relative8.userinfo !== void 0 || relative8.host !== void 0 || relative8.port !== void 0) {
+        target.userinfo = relative8.userinfo;
+        target.host = relative8.host;
+        target.port = relative8.port;
+        target.path = removeDotSegments(relative8.path || "");
+        target.query = relative8.query;
       } else {
-        if (!relative6.path) {
+        if (!relative8.path) {
           target.path = base.path;
-          if (relative6.query !== void 0) target.query = relative6.query;
+          if (relative8.query !== void 0) target.query = relative8.query;
           else target.query = base.query;
         } else {
-          if (relative6.path[0] === "/") target.path = removeDotSegments(relative6.path);
+          if (relative8.path[0] === "/") target.path = removeDotSegments(relative8.path);
           else {
             const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
-            if (baseHasAuthority && !base.path) target.path = "/" + relative6.path;
-            else if (!base.path) target.path = relative6.path;
-            else target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative6.path;
+            if (baseHasAuthority && !base.path) target.path = "/" + relative8.path;
+            else if (!base.path) target.path = relative8.path;
+            else target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative8.path;
             target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
           }
-          target.query = relative6.query;
+          target.query = relative8.query;
         }
         target.userinfo = base.userinfo;
         target.host = base.host;
@@ -24786,7 +24786,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
       }
       target.scheme = base.scheme;
     }
-    target.fragment = relative6.fragment;
+    target.fragment = relative8.fragment;
     return target;
   }
   function equal(uriA, uriB, options) {
@@ -25027,7 +25027,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
   const fastUri = {
     SCHEMES,
     normalize,
-    resolve: resolve8,
+    resolve: resolve14,
     resolveComponent,
     equal,
     serialize,
@@ -28731,11 +28731,11 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     if (!f) throw new Error(`Unknown format "${name}"`);
     return f;
   };
-  function addFormats2(ajv, list, fs11, exportName) {
+  function addFormats2(ajv, list, fs16, exportName) {
     var _a3;
     var _b;
     (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 || (_b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`);
-    for (const f of list) ajv.addFormat(f, fs11[f]);
+    for (const f of list) ajv.addFormat(f, fs16[f]);
   }
   module.exports = exports = formatsPlugin;
   Object.defineProperty(exports, "__esModule", { value: true });
@@ -28898,15 +28898,15 @@ var PerRequestHTTPServerTransport = class {
     };
     if (isJSONRPCRequest(message)) {
       this._requestId = message.id;
-      let resolve8;
+      let resolve14;
       let reject;
       const promise2 = new Promise((promiseResolve, promiseReject) => {
-        resolve8 = promiseResolve;
+        resolve14 = promiseResolve;
         reject = promiseReject;
       });
       this._deferredResponse = {
         promise: promise2,
-        resolve: resolve8,
+        resolve: resolve14,
         reject,
         settled: false
       };
@@ -30817,7 +30817,7 @@ var StdioServerTransport = class {
   }
   send(message) {
     if (this._closed) return Promise.reject(/* @__PURE__ */ new Error("StdioServerTransport is closed"));
-    return new Promise((resolve8, reject) => {
+    return new Promise((resolve14, reject) => {
       const json2 = serializeMessage(message);
       let settled = false;
       const onError = (error51) => {
@@ -30832,14 +30832,14 @@ var StdioServerTransport = class {
         settled = true;
         this._stdout.off("error", onError);
         this._stdout.off("drain", onDrain);
-        resolve8();
+        resolve14();
       };
       this._stdout.once("error", onError);
       if (this._stdout.write(json2)) {
         if (settled) return;
         settled = true;
         this._stdout.off("error", onError);
-        resolve8();
+        resolve14();
       } else if (!settled) this._stdout.once("drain", onDrain);
     });
   }
@@ -30893,14 +30893,14 @@ var StdioConnectionChannel = class {
   */
   async whenRequestsAnswered(timeoutMs) {
     if (this._closed || this._pendingRequests.size === 0) return true;
-    return await new Promise((resolve8) => {
+    return await new Promise((resolve14) => {
       const waiter = () => {
         clearTimeout(timer);
-        resolve8(true);
+        resolve14(true);
       };
       const timer = setTimeout(() => {
         this._drainWaiters = this._drainWaiters.filter((pending) => pending !== waiter);
-        resolve8(false);
+        resolve14(false);
       }, timeoutMs);
       this._drainWaiters.push(waiter);
     });
@@ -31243,8 +31243,8 @@ function toError(value) {
 }
 
 // src/core/handlers.ts
-import * as fs9 from "node:fs/promises";
-import * as path9 from "node:path";
+import * as fs14 from "node:fs/promises";
+import * as path14 from "node:path";
 
 // src/codex/models-catalog.ts
 import * as fs2 from "node:fs/promises";
@@ -31262,7 +31262,7 @@ import {
   spawn
 } from "node:child_process";
 function execCommand(command, args = [], options = {}) {
-  return new Promise((resolve8, reject) => {
+  return new Promise((resolve14, reject) => {
     execFile(
       command,
       args,
@@ -31282,7 +31282,7 @@ function execCommand(command, args = [], options = {}) {
           reject(err);
           return;
         }
-        resolve8({
+        resolve14({
           stdout: typeof stdout === "string" ? stdout : String(stdout ?? ""),
           stderr: typeof stderr === "string" ? stderr : String(stderr ?? ""),
           exitCode: 0
@@ -31302,13 +31302,13 @@ async function terminateProcess(child, graceMs = 3e3) {
   if (!child || child.exitCode !== null || child.signalCode !== null) {
     return;
   }
-  await new Promise((resolve8) => {
+  await new Promise((resolve14) => {
     let settled = false;
     const finish = () => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      resolve8();
+      resolve14();
     };
     child.once("exit", finish);
     child.once("close", finish);
@@ -31502,9 +31502,9 @@ async function loadCodexModelsCatalog(opts = {}) {
   };
 }
 
-// src/core/composite-workspace.ts
-import * as crypto4 from "node:crypto";
+// src/core/agy-accounts.ts
 import * as fs5 from "node:fs/promises";
+import * as os4 from "node:os";
 import * as path5 from "node:path";
 
 // src/core/settings-store.ts
@@ -31555,6 +31555,8 @@ var repowikiSettingsSchema = external_exports.object({
   // Codex Executor selection (reads ~/.codex/config.toml & models_cache.json)
   codexModel: external_exports.string().default(""),
   codexReasoningEffort: reasoningEffortSchema.default(""),
+  // Optional Antigravity Console account ID ("", "default", or profile ID) for agy agent preset
+  agyAccount: external_exports.string().default(""),
   // Direct API provider configuration
   providerPreset: providerPresetSchema.default("deepseek"),
   protocol: apiProtocolSchema.default("openai-chat"),
@@ -31684,6 +31686,21 @@ import * as crypto3 from "node:crypto";
 import * as fs4 from "node:fs/promises";
 import * as os3 from "node:os";
 import * as path4 from "node:path";
+function emptyGithubWikiSyncRecord() {
+  return {
+    autoPush: false,
+    lastPushAt: null,
+    lastPushOk: null,
+    lastPushMessage: null,
+    lastPushPages: null,
+    autoPublishPages: false,
+    lastPagesAt: null,
+    lastPagesOk: null,
+    lastPagesUrl: null,
+    lastPagesMessage: null,
+    lastPagesCount: null
+  };
+}
 var SKIP_SCAN_DIRS = /* @__PURE__ */ new Set([
   ".git",
   ".rwiki",
@@ -31882,8 +31899,11 @@ function emptyRegistry() {
   return {
     version: 1,
     customProjects: [],
+    ignoredWorkspaces: [],
     projectSpaces: {},
-    exportConfigs: {}
+    exportConfigs: {},
+    customPrompts: {},
+    githubWikiSync: {}
   };
 }
 function defaultSpaceExportConfig() {
@@ -31903,8 +31923,8 @@ function emptyProjectSpaces() {
 var registryMutex = Promise.resolve();
 async function withRegistryLock(fn) {
   let release;
-  const next = new Promise((resolve8) => {
-    release = resolve8;
+  const next = new Promise((resolve14) => {
+    release = resolve14;
   });
   const prev = registryMutex;
   registryMutex = prev.then(() => next, () => next);
@@ -31917,6 +31937,20 @@ async function withRegistryLock(fn) {
 }
 function isRecord(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+function sanitizeIgnoredWorkspaces(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const trimmed = item.trim().replace(/[\\/]+$/, "") || (item.trim() ? "/" : "");
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    out.push(trimmed);
+  }
+  out.sort((a, b) => a.localeCompare(b));
+  return out;
 }
 function sanitizeCustomProjects(raw) {
   if (!Array.isArray(raw)) return [];
@@ -32017,6 +32051,39 @@ function sanitizeExportConfigs(raw) {
   }
   return out;
 }
+function sanitizeCustomPrompts(raw) {
+  if (!isRecord(raw)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!k.trim() || typeof v !== "string") continue;
+    const trimmed = v.trim();
+    if (trimmed) {
+      out[k] = trimmed.slice(0, 16384);
+    }
+  }
+  return out;
+}
+function sanitizeGithubWikiSync(raw) {
+  if (!isRecord(raw)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!k.trim() || !isRecord(v)) continue;
+    out[k] = {
+      autoPush: Boolean(v.autoPush),
+      lastPushAt: typeof v.lastPushAt === "string" ? v.lastPushAt : null,
+      lastPushOk: typeof v.lastPushOk === "boolean" ? v.lastPushOk : null,
+      lastPushMessage: typeof v.lastPushMessage === "string" ? v.lastPushMessage.slice(0, 1e3) : null,
+      lastPushPages: typeof v.lastPushPages === "number" && Number.isFinite(v.lastPushPages) ? Math.max(0, Math.round(v.lastPushPages)) : null,
+      autoPublishPages: Boolean(v.autoPublishPages),
+      lastPagesAt: typeof v.lastPagesAt === "string" ? v.lastPagesAt : null,
+      lastPagesOk: typeof v.lastPagesOk === "boolean" ? v.lastPagesOk : null,
+      lastPagesUrl: typeof v.lastPagesUrl === "string" ? v.lastPagesUrl.slice(0, 500) : null,
+      lastPagesMessage: typeof v.lastPagesMessage === "string" ? v.lastPagesMessage.slice(0, 1e3) : null,
+      lastPagesCount: typeof v.lastPagesCount === "number" && Number.isFinite(v.lastPagesCount) ? Math.max(0, Math.round(v.lastPagesCount)) : null
+    };
+  }
+  return out;
+}
 async function readRegistryUnlocked() {
   const filePath = getRegistryFilePath();
   try {
@@ -32025,8 +32092,11 @@ async function readRegistryUnlocked() {
     return {
       version: 1,
       customProjects: sanitizeCustomProjects(parsed.customProjects),
+      ignoredWorkspaces: sanitizeIgnoredWorkspaces(parsed.ignoredWorkspaces),
       projectSpaces: sanitizeProjectSpaces(parsed.projectSpaces),
-      exportConfigs: sanitizeExportConfigs(parsed.exportConfigs)
+      exportConfigs: sanitizeExportConfigs(parsed.exportConfigs),
+      customPrompts: sanitizeCustomPrompts(parsed.customPrompts),
+      githubWikiSync: sanitizeGithubWikiSync(parsed.githubWikiSync)
     };
   } catch {
     return emptyRegistry();
@@ -32041,6 +32111,88 @@ async function writeRegistryUnlocked(data) {
 }
 async function readWorkspaceRegistry() {
   return withRegistryLock(() => readRegistryUnlocked());
+}
+function makeCustomPromptKey(canonicalRoot, language) {
+  const lang = language.trim() || "default";
+  return `${canonicalRoot}::${lang}`;
+}
+async function getCustomGenerationPrompt(rootPath, language) {
+  if (!rootPath.trim()) return null;
+  const canonical = await canonicalizeDir(rootPath);
+  const reg = await readWorkspaceRegistry();
+  const val = reg.customPrompts[makeCustomPromptKey(canonical, language)];
+  return val?.trim() ? val : null;
+}
+async function setCustomGenerationPrompt(rootPath, language, prompt) {
+  if (!rootPath.trim()) return;
+  const canonical = await canonicalizeDir(rootPath);
+  const key = makeCustomPromptKey(canonical, language);
+  const trimmed = prompt.trim().slice(0, 16384);
+  await updateWorkspaceRegistry((data) => {
+    if (trimmed) {
+      data.customPrompts[key] = trimmed;
+    } else {
+      delete data.customPrompts[key];
+    }
+  });
+}
+async function getGithubWikiSyncRecord(rootPath) {
+  if (!rootPath.trim()) {
+    return emptyGithubWikiSyncRecord();
+  }
+  const canonical = await canonicalizeDir(rootPath);
+  const reg = await readWorkspaceRegistry();
+  return reg.githubWikiSync[canonical] ?? emptyGithubWikiSyncRecord();
+}
+async function setGithubWikiAutoPush(rootPath, enabled) {
+  if (!rootPath.trim()) return false;
+  const canonical = await canonicalizeDir(rootPath);
+  await updateWorkspaceRegistry((data) => {
+    const prev = data.githubWikiSync[canonical] ?? emptyGithubWikiSyncRecord();
+    data.githubWikiSync[canonical] = { ...prev, autoPush: Boolean(enabled) };
+  });
+  return Boolean(enabled);
+}
+async function recordGithubWikiPushResult(rootPath, result) {
+  if (!rootPath.trim()) return;
+  const canonical = await canonicalizeDir(rootPath);
+  await updateWorkspaceRegistry((data) => {
+    const prev = data.githubWikiSync[canonical] ?? emptyGithubWikiSyncRecord();
+    data.githubWikiSync[canonical] = {
+      ...prev,
+      lastPushAt: (/* @__PURE__ */ new Date()).toISOString(),
+      lastPushOk: result.ok,
+      lastPushMessage: result.message.slice(0, 1e3),
+      lastPushPages: result.pages
+    };
+  });
+}
+async function setGithubPagesAutoPublish(rootPath, enabled) {
+  if (!rootPath.trim()) return false;
+  const canonical = await canonicalizeDir(rootPath);
+  await updateWorkspaceRegistry((data) => {
+    const prev = data.githubWikiSync[canonical] ?? emptyGithubWikiSyncRecord();
+    data.githubWikiSync[canonical] = {
+      ...prev,
+      autoPublishPages: Boolean(enabled)
+    };
+  });
+  return Boolean(enabled);
+}
+async function recordGithubPagesPublishResult(rootPath, result) {
+  if (!rootPath.trim()) return;
+  const canonical = await canonicalizeDir(rootPath);
+  await updateWorkspaceRegistry((data) => {
+    const prev = data.githubWikiSync[canonical] ?? emptyGithubWikiSyncRecord();
+    data.githubWikiSync[canonical] = {
+      ...prev,
+      lastPagesAt: (/* @__PURE__ */ new Date()).toISOString(),
+      lastPagesOk: result.ok,
+      lastPagesUrl: result.url ? result.url.slice(0, 500) : prev.lastPagesUrl,
+      lastPagesMessage: result.message.slice(0, 1e3),
+      lastPagesCount: result.pages
+    };
+  });
 }
 async function updateWorkspaceRegistry(updater) {
   return withRegistryLock(async () => {
@@ -32096,6 +32248,37 @@ async function removeCustomProject(id) {
     reg.customProjects = reg.customProjects.filter((p) => p.id !== id);
   });
   return { ok: true, customProjects: data.customProjects };
+}
+async function setWorkspaceIgnored(rootPath, ignored) {
+  const rawTrimmed = rootPath.trim();
+  if (!rawTrimmed) {
+    const reg = await readWorkspaceRegistry();
+    return {
+      ok: false,
+      ignored: false,
+      rootPath: "",
+      ignoredWorkspaces: reg.ignoredWorkspaces
+    };
+  }
+  const canonical = await canonicalizeDir(rawTrimmed);
+  const resolved = path4.resolve(rawTrimmed.replace(/^~(?=$|[\\/])/, os3.homedir()));
+  const { data } = await updateWorkspaceRegistry((reg) => {
+    const next = new Set(reg.ignoredWorkspaces);
+    if (ignored) {
+      next.add(canonical);
+    } else {
+      next.delete(canonical);
+      next.delete(resolved);
+      next.delete(rawTrimmed);
+    }
+    reg.ignoredWorkspaces = [...next].sort((a, b) => a.localeCompare(b));
+  });
+  return {
+    ok: true,
+    ignored: Boolean(ignored),
+    rootPath: canonical,
+    ignoredWorkspaces: data.ignoredWorkspaces
+  };
 }
 async function upsertProjectSpaceFolders(projectRootPath, folders) {
   const canonicalProject = await canonicalizeDir(projectRootPath);
@@ -32303,7 +32486,203 @@ async function scanDirectories(options) {
   return { items, errors };
 }
 
+// src/core/agy-accounts.ts
+var SYSTEM_AGY_ACCOUNT_ID = "default";
+var AUTO_AGY_ACCOUNT_ID = "auto";
+var FAKE_SSH_CONNECTION = "127.0.0.1 0 127.0.0.1 0";
+var VALID_ACCOUNT_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+var MAX_JSON_BYTES = 1024 * 1024;
+function getPaseoHomeDir() {
+  const configured = process.env.PASEO_HOME?.trim();
+  return configured ? path5.resolve(configured) : path5.join(os4.homedir(), ".paseo");
+}
+function getAntigravityAccountsDir() {
+  return path5.join(getPaseoHomeDir(), "plugin-data", "antigravity-accounts");
+}
+async function readSafeJsonFile(filePath) {
+  try {
+    const st = await fs5.lstat(filePath);
+    if (st.isSymbolicLink() || !st.isFile() || st.size > MAX_JSON_BYTES) {
+      return null;
+    }
+    const raw = await fs5.readFile(filePath, "utf8");
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+async function verifyProfileHomeDir(accountId) {
+  if (!VALID_ACCOUNT_ID_RE.test(accountId) || accountId === SYSTEM_AGY_ACCOUNT_ID || accountId === AUTO_AGY_ACCOUNT_ID) {
+    return null;
+  }
+  const profilesRoot = path5.join(getAntigravityAccountsDir(), "profiles");
+  try {
+    const rootStat = await fs5.lstat(profilesRoot);
+    if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) return null;
+    const realProfilesRoot = await fs5.realpath(profilesRoot);
+    const profileRoot = path5.join(profilesRoot, accountId);
+    const profStat = await fs5.lstat(profileRoot);
+    if (profStat.isSymbolicLink() || !profStat.isDirectory()) return null;
+    const homeDir = path5.join(profileRoot, "home");
+    const homeStat = await fs5.lstat(homeDir);
+    if (homeStat.isSymbolicLink() || !homeStat.isDirectory()) return null;
+    const realHomeDir = await fs5.realpath(homeDir);
+    if (!isInsideDir(realProfilesRoot, realHomeDir)) return null;
+    return {
+      homeDir: realHomeDir,
+      cliDir: path5.join(realHomeDir, ".gemini", "antigravity-cli")
+    };
+  } catch {
+    return null;
+  }
+}
+function asNonEmptyString(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+async function listAntigravityAccounts() {
+  const dir = getAntigravityAccountsDir();
+  const store = await readSafeJsonFile(path5.join(dir, "accounts.json"));
+  if (!store) {
+    return {
+      installed: false,
+      defaultAccountId: SYSTEM_AGY_ACCOUNT_ID,
+      resolvedDefaultAccountId: SYSTEM_AGY_ACCOUNT_ID,
+      accounts: []
+    };
+  }
+  const statusMap = await readSafeJsonFile(
+    path5.join(dir, "status.json")
+  ) ?? {};
+  const rawDefault = asNonEmptyString(store.defaultAccountId) || SYSTEM_AGY_ACCOUNT_ID;
+  const systemHidden = store.systemHidden === true;
+  const systemStatusEntry = statusMap[SYSTEM_AGY_ACCOUNT_ID];
+  const systemEmail = asNonEmptyString(store.systemEmail) || asNonEmptyString(systemStatusEntry?.quotaEmail);
+  const systemLabel = asNonEmptyString(store.systemLabel) || systemEmail || "System";
+  const systemStatus = asNonEmptyString(systemStatusEntry?.status) || "unknown";
+  const systemPlan = asNonEmptyString(systemStatusEntry?.plan?.name);
+  const byId = /* @__PURE__ */ new Map();
+  const rawProfiles = Array.isArray(store.accounts) ? store.accounts : [];
+  for (const item of rawProfiles) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const entry = item;
+    const id = asNonEmptyString(entry.id);
+    if (!id || !VALID_ACCOUNT_ID_RE.test(id) || id === SYSTEM_AGY_ACCOUNT_ID || id === AUTO_AGY_ACCOUNT_ID) {
+      continue;
+    }
+    const verified = await verifyProfileHomeDir(id);
+    const st = statusMap[id];
+    const email3 = asNonEmptyString(entry.email) || asNonEmptyString(st?.quotaEmail);
+    const label = asNonEmptyString(entry.label) || email3 || id;
+    const status = asNonEmptyString(st?.status) || "unknown";
+    const planName = asNonEmptyString(st?.plan?.name);
+    const unsafe = Boolean(asNonEmptyString(entry.unsafeDetail));
+    byId.set(id, {
+      id,
+      kind: "profile",
+      label,
+      email: email3,
+      planName,
+      status,
+      usable: Boolean(verified) && !unsafe && status !== "signed-out",
+      isDefault: false
+    });
+  }
+  if (!systemHidden || byId.size === 0) {
+    byId.set(SYSTEM_AGY_ACCOUNT_ID, {
+      id: SYSTEM_AGY_ACCOUNT_ID,
+      kind: "system",
+      label: systemLabel,
+      email: systemEmail,
+      planName: systemPlan,
+      status: systemStatus,
+      usable: systemStatus !== "signed-out",
+      isDefault: false
+    });
+  }
+  const ordered = [];
+  const seen = /* @__PURE__ */ new Set();
+  const rawOrder = Array.isArray(store.order) ? store.order : [];
+  for (const idVal of rawOrder) {
+    const id = asNonEmptyString(idVal);
+    const found = id ? byId.get(id) : void 0;
+    if (found && !seen.has(id)) {
+      seen.add(id);
+      ordered.push(found);
+    }
+  }
+  for (const [id, item] of byId) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      ordered.push(item);
+    }
+  }
+  let resolvedDefault = SYSTEM_AGY_ACCOUNT_ID;
+  if (rawDefault === AUTO_AGY_ACCOUNT_ID) {
+    resolvedDefault = ordered.find((a) => a.usable)?.id ?? ordered[0]?.id ?? SYSTEM_AGY_ACCOUNT_ID;
+  } else if (byId.has(rawDefault)) {
+    resolvedDefault = rawDefault;
+  } else if (ordered[0]) {
+    resolvedDefault = ordered[0].id;
+  }
+  const accounts = ordered.map((a) => ({
+    ...a,
+    isDefault: a.id === resolvedDefault
+  }));
+  return {
+    installed: true,
+    defaultAccountId: rawDefault,
+    resolvedDefaultAccountId: resolvedDefault,
+    accounts
+  };
+}
+async function resolveAntigravityAccountEnv(accountId) {
+  const trimmed = accountId.trim();
+  let targetId = trimmed;
+  if (!targetId || targetId === AUTO_AGY_ACCOUNT_ID) {
+    const snapshot = await listAntigravityAccounts();
+    if (!snapshot.installed) {
+      return {};
+    }
+    targetId = snapshot.resolvedDefaultAccountId;
+    if (!targetId || targetId === SYSTEM_AGY_ACCOUNT_ID) {
+      return {};
+    }
+    const verified2 = await verifyProfileHomeDir(targetId);
+    if (!verified2) {
+      return {};
+    }
+    return {
+      HOME: verified2.homeDir,
+      SSH_CONNECTION: process.env.SSH_CONNECTION || FAKE_SSH_CONNECTION,
+      AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1",
+      ANTIGRAVITY_HOME: verified2.cliDir
+    };
+  }
+  if (targetId === SYSTEM_AGY_ACCOUNT_ID) {
+    return {};
+  }
+  const verified = await verifyProfileHomeDir(targetId);
+  if (!verified) {
+    throw new Error(
+      `Antigravity account "${targetId}" is unavailable or its profile home directory does not exist.`
+    );
+  }
+  return {
+    HOME: verified.homeDir,
+    SSH_CONNECTION: process.env.SSH_CONNECTION || FAKE_SSH_CONNECTION,
+    AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1",
+    ANTIGRAVITY_HOME: verified.cliDir
+  };
+}
+
 // src/core/composite-workspace.ts
+import * as crypto4 from "node:crypto";
+import * as fs6 from "node:fs/promises";
+import * as path6 from "node:path";
 var SKIP_MIRROR_DIRS = /* @__PURE__ */ new Set([
   ".git",
   ".rwiki",
@@ -32331,8 +32710,8 @@ var SKIP_MIRROR_DIRS = /* @__PURE__ */ new Set([
 var mirrorSyncLocks = /* @__PURE__ */ new Map();
 async function withMirrorLock(key, fn) {
   let release;
-  const next = new Promise((resolve8) => {
-    release = resolve8;
+  const next = new Promise((resolve14) => {
+    release = resolve14;
   });
   const prev = mirrorSyncLocks.get(key) ?? Promise.resolve();
   const chained = prev.then(() => next, () => next);
@@ -32398,8 +32777,8 @@ async function upsertCompositeSpace(input) {
     usedSourcePaths.add(canonicalSource);
     const gitInfo = await detectGitRepoInfo(canonicalSource);
     let modName = sanitizeModuleName(
-      m.moduleName || path5.basename(canonicalSource),
-      path5.basename(canonicalSource) || "module"
+      m.moduleName || path6.basename(canonicalSource),
+      path6.basename(canonicalSource) || "module"
     );
     if (usedModuleNames.has(modName)) {
       let idx = 2;
@@ -32449,7 +32828,7 @@ async function upsertCompositeSpace(input) {
     const mode = useSharedParent ? "shared-parent" : "composite-mirror";
     const mirrorsBaseDir = getCompositeMirrorsBaseDir();
     const canReuseMirrorRoot = existing?.mode === "composite-mirror" && Boolean(existing.rootPath) && isInsideDir(mirrorsBaseDir, existing.rootPath);
-    const rootPath = useSharedParent ? candidateSharedParent : canReuseMirrorRoot ? existing.rootPath : path5.join(mirrorsBaseDir, makeCompositeSlug(name, compositeId));
+    const rootPath = useSharedParent ? candidateSharedParent : canReuseMirrorRoot ? existing.rootPath : path6.join(mirrorsBaseDir, makeCompositeSlug(name, compositeId));
     const composite = {
       id: compositeId,
       name,
@@ -32506,7 +32885,7 @@ async function removeCompositeSpace(input) {
         removedMirrorRoot,
         "Composite mirror root"
       );
-      await fs5.rm(resolvedTarget, { recursive: true, force: true }).catch(() => {
+      await fs6.rm(resolvedTarget, { recursive: true, force: true }).catch(() => {
       });
     } catch {
     }
@@ -32518,10 +32897,10 @@ function yamlQuote(value) {
 }
 async function syncRwikiConfigModulesAndExclude(dir, modules, excludes, options) {
   const canonicalDir = await canonicalizeDir(dir);
-  const rwikiDir = path5.join(canonicalDir, ".rwiki");
-  const cfgPath = path5.join(rwikiDir, "config.yaml");
+  const rwikiDir = path6.join(canonicalDir, ".rwiki");
+  const cfgPath = path6.join(rwikiDir, "config.yaml");
   try {
-    const rwikiStat = await fs5.lstat(rwikiDir);
+    const rwikiStat = await fs6.lstat(rwikiDir);
     if (rwikiStat.isSymbolicLink() || !rwikiStat.isDirectory()) {
       throw new Error(`Refusing to modify non-directory or symlinked .rwiki: ${rwikiDir}`);
     }
@@ -32533,11 +32912,11 @@ async function syncRwikiConfigModulesAndExclude(dir, modules, excludes, options)
   let existing = "";
   let fileExists = false;
   try {
-    const cfgStat = await fs5.lstat(cfgPath);
+    const cfgStat = await fs6.lstat(cfgPath);
     if (cfgStat.isSymbolicLink() || !cfgStat.isFile()) {
       throw new Error(`Refusing to modify symlinked or non-file config.yaml: ${cfgPath}`);
     }
-    existing = await fs5.readFile(cfgPath, "utf8");
+    existing = await fs6.readFile(cfgPath, "utf8");
     fileExists = true;
   } catch (err) {
     if (err?.code === "ENOENT") {
@@ -32550,7 +32929,7 @@ async function syncRwikiConfigModulesAndExclude(dir, modules, excludes, options)
     return;
   }
   if (!fileExists) {
-    await fs5.mkdir(path5.join(rwikiDir, "knowledge"), { recursive: true });
+    await fs6.mkdir(path6.join(rwikiDir, "knowledge"), { recursive: true });
     existing = [
       "version: 1",
       options?.projectName ? `name: ${yamlQuote(options.projectName)}` : "",
@@ -32597,8 +32976,8 @@ async function syncRwikiConfigModulesAndExclude(dir, modules, excludes, options)
   }
   const nextContent = kept.join("\n") + "\n";
   const tmpPath = `${cfgPath}.tmp-${process.pid}-${crypto4.randomUUID()}`;
-  await fs5.writeFile(tmpPath, nextContent, "utf8");
-  await fs5.rename(tmpPath, cfgPath);
+  await fs6.writeFile(tmpPath, nextContent, "utf8");
+  await fs6.rename(tmpPath, cfgPath);
 }
 async function syncDirIncremental(srcDir, dstDir, mirrorRoot) {
   const { resolvedTarget: safeDstDir } = await assertConfinedNoSymlinkPath(
@@ -32606,12 +32985,12 @@ async function syncDirIncremental(srcDir, dstDir, mirrorRoot) {
     dstDir,
     "Mirror directory"
   );
-  await fs5.mkdir(safeDstDir, { recursive: true });
-  const dstDirStat = await fs5.lstat(safeDstDir);
+  await fs6.mkdir(safeDstDir, { recursive: true });
+  const dstDirStat = await fs6.lstat(safeDstDir);
   if (dstDirStat.isSymbolicLink() || !dstDirStat.isDirectory()) {
     throw new Error(`Mirror target is not a real directory: ${safeDstDir}`);
   }
-  const srcEntries = await fs5.readdir(srcDir, { withFileTypes: true });
+  const srcEntries = await fs6.readdir(srcDir, { withFileTypes: true });
   const keepNames = /* @__PURE__ */ new Set();
   for (const entry of srcEntries) {
     if (entry.isSymbolicLink()) continue;
@@ -32620,17 +32999,17 @@ async function syncDirIncremental(srcDir, dstDir, mirrorRoot) {
       continue;
     }
     keepNames.add(entry.name);
-    const srcPath = path5.join(srcDir, entry.name);
-    const dstPath = path5.join(safeDstDir, entry.name);
+    const srcPath = path6.join(srcDir, entry.name);
+    const dstPath = path6.join(safeDstDir, entry.name);
     if (entry.isDirectory()) {
       await syncDirIncremental(srcPath, dstPath, mirrorRoot);
     } else if (entry.isFile()) {
-      const srcStat = await fs5.lstat(srcPath);
+      const srcStat = await fs6.lstat(srcPath);
       if (srcStat.isSymbolicLink() || !srcStat.isFile()) continue;
       let needsCopy = true;
       let dstIsSymlinkOrDir = false;
       try {
-        const dstStat = await fs5.lstat(dstPath);
+        const dstStat = await fs6.lstat(dstPath);
         if (dstStat.isSymbolicLink() || dstStat.isDirectory()) {
           dstIsSymlinkOrDir = true;
           needsCopy = true;
@@ -32642,28 +33021,28 @@ async function syncDirIncremental(srcDir, dstDir, mirrorRoot) {
       }
       if (needsCopy) {
         if (dstIsSymlinkOrDir) {
-          await fs5.rm(dstPath, { recursive: true, force: true });
+          await fs6.rm(dstPath, { recursive: true, force: true });
         }
         const tmpDst = `${dstPath}.tmp-${process.pid}-${crypto4.randomUUID()}`;
         try {
-          await fs5.copyFile(srcPath, tmpDst);
-          await fs5.utimes(tmpDst, srcStat.atime, srcStat.mtime).catch(() => {
+          await fs6.copyFile(srcPath, tmpDst);
+          await fs6.utimes(tmpDst, srcStat.atime, srcStat.mtime).catch(() => {
           });
-          await fs5.rename(tmpDst, dstPath);
+          await fs6.rename(tmpDst, dstPath);
         } catch (err) {
-          await fs5.rm(tmpDst, { force: true }).catch(() => {
+          await fs6.rm(tmpDst, { force: true }).catch(() => {
           });
           throw err;
         }
       }
     }
   }
-  const dstEntries = await fs5.readdir(safeDstDir, { withFileTypes: true });
+  const dstEntries = await fs6.readdir(safeDstDir, { withFileTypes: true });
   for (const entry of dstEntries) {
     if (!keepNames.has(entry.name)) {
-      const candidate = path5.join(safeDstDir, entry.name);
+      const candidate = path6.join(safeDstDir, entry.name);
       if (isInsideDir(mirrorRoot, candidate)) {
-        await fs5.rm(candidate, { recursive: true, force: true });
+        await fs6.rm(candidate, { recursive: true, force: true });
       }
     }
   }
@@ -32671,14 +33050,14 @@ async function syncDirIncremental(srcDir, dstDir, mirrorRoot) {
 async function syncCompositeMirror(composite) {
   await withMirrorLock(composite.id, async () => {
     const mirrorsBaseDir = getCompositeMirrorsBaseDir();
-    await fs5.mkdir(mirrorsBaseDir, { recursive: true });
+    await fs6.mkdir(mirrorsBaseDir, { recursive: true });
     const { resolvedTarget: safeRoot } = await assertConfinedNoSymlinkPath(
       mirrorsBaseDir,
       composite.rootPath,
       "Composite mirror root"
     );
-    await fs5.mkdir(safeRoot, { recursive: true });
-    const rootStat = await fs5.lstat(safeRoot);
+    await fs6.mkdir(safeRoot, { recursive: true });
+    const rootStat = await fs6.lstat(safeRoot);
     if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
       throw new Error(`Composite mirror root is not a real directory: ${safeRoot}`);
     }
@@ -32688,7 +33067,7 @@ async function syncCompositeMirror(composite) {
     for (const member of enabled) {
       const safeModName = sanitizeModuleName(
         member.moduleName,
-        path5.basename(member.sourcePath) || "module"
+        path6.basename(member.sourcePath) || "module"
       );
       const parts = safeModName.split("/").filter(Boolean);
       if (parts.length === 0) continue;
@@ -32700,20 +33079,20 @@ async function syncCompositeMirror(composite) {
       safeModuleGlobs.push(safeModName);
       const { resolvedTarget: memberDst } = await assertConfinedNoSymlinkPath(
         safeRoot,
-        path5.join(safeRoot, ...parts),
+        path6.join(safeRoot, ...parts),
         `Composite member "${safeModName}"`
       );
       if (await isExistingDirectory(member.sourcePath)) {
         await syncDirIncremental(member.sourcePath, memberDst, safeRoot);
       }
     }
-    const rootEntries = await fs5.readdir(safeRoot, { withFileTypes: true });
+    const rootEntries = await fs6.readdir(safeRoot, { withFileTypes: true });
     for (const entry of rootEntries) {
       if (entry.name === ".rwiki") continue;
       if (!activeTopSegments.has(entry.name)) {
-        const candidate = path5.join(safeRoot, entry.name);
+        const candidate = path6.join(safeRoot, entry.name);
         if (isInsideDir(safeRoot, candidate)) {
-          await fs5.rm(candidate, { recursive: true, force: true });
+          await fs6.rm(candidate, { recursive: true, force: true });
         }
       }
     }
@@ -32732,13 +33111,13 @@ async function prepareCompositeForRun(rootPath, options) {
   const enabled = composite.members.filter((m) => m.enabled);
   if (composite.mode === "shared-parent") {
     const parentRoot = composite.sharedParentRoot || composite.rootPath;
-    const moduleRelPaths = enabled.map((m) => path5.relative(parentRoot, m.sourcePath).replace(/\\/g, "/")).filter((rel) => Boolean(rel && !rel.startsWith("..") && !path5.isAbsolute(rel)));
+    const moduleRelPaths = enabled.map((m) => path6.relative(parentRoot, m.sourcePath).replace(/\\/g, "/")).filter((rel) => Boolean(rel && !rel.startsWith("..") && !path6.isAbsolute(rel)));
     const selectedTopDirs = new Set(
       moduleRelPaths.map((rel) => rel.split("/")[0]).filter(Boolean)
     );
     const excludes = [];
     try {
-      const entries = await fs5.readdir(parentRoot, { withFileTypes: true });
+      const entries = await fs6.readdir(parentRoot, { withFileTypes: true });
       for (const entry of entries) {
         if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
         if (entry.name === ".git" || entry.name === ".rwiki" || entry.name === ".repowiki") {
@@ -32767,16 +33146,16 @@ async function prepareCompositeForRun(rootPath, options) {
 // src/core/export-engine.ts
 import * as crypto6 from "node:crypto";
 import { constants as fsConstants2 } from "node:fs";
-import * as fs7 from "node:fs/promises";
-import * as os5 from "node:os";
-import * as path7 from "node:path";
+import * as fs8 from "node:fs/promises";
+import * as os6 from "node:os";
+import * as path8 from "node:path";
 
 // src/core/rwiki.ts
 import * as crypto5 from "node:crypto";
 import { constants as fsConstants } from "node:fs";
-import * as fs6 from "node:fs/promises";
-import * as os4 from "node:os";
-import * as path6 from "node:path";
+import * as fs7 from "node:fs/promises";
+import * as os5 from "node:os";
+import * as path7 from "node:path";
 var MAX_OUTPUT_CHARS = 24e3;
 function getDefaultSettings() {
   return repowikiSettingsSchema.parse({});
@@ -32786,24 +33165,24 @@ function isWindows() {
 }
 function buildAugmentedEnv(extra) {
   const env = { ...process.env };
-  const sep3 = isWindows() ? ";" : ":";
+  const sep4 = isWindows() ? ";" : ":";
   const pathKey = isWindows() ? Object.keys(env).find((k) => k.toLowerCase() === "path") ?? "Path" : "PATH";
   const current = env[pathKey] ?? "";
-  const home = os4.homedir();
-  const localAppData = process.env.LOCALAPPDATA || path6.join(home, "AppData", "Local");
-  const candidates = isWindows() ? [path6.join(localAppData, "rwiki"), path6.join(home, "go", "bin")] : [
-    path6.join(home, ".local", "bin"),
-    path6.join(home, "go", "bin"),
+  const home = os5.homedir();
+  const localAppData = process.env.LOCALAPPDATA || path7.join(home, "AppData", "Local");
+  const candidates = isWindows() ? [path7.join(localAppData, "rwiki"), path7.join(home, "go", "bin")] : [
+    path7.join(home, ".local", "bin"),
+    path7.join(home, "go", "bin"),
     "/opt/homebrew/bin",
     "/usr/local/bin"
   ];
-  const parts = current ? current.split(sep3) : [];
+  const parts = current ? current.split(sep4) : [];
   for (const dir of candidates) {
     if (dir && !parts.includes(dir)) {
       parts.push(dir);
     }
   }
-  env[pathKey] = parts.join(sep3);
+  env[pathKey] = parts.join(sep4);
   if (extra) {
     for (const [k, v] of Object.entries(extra)) {
       env[k] = v;
@@ -32813,39 +33192,51 @@ function buildAugmentedEnv(extra) {
 }
 async function isExecutableFile(filePath) {
   try {
-    const stat4 = await fs6.stat(filePath);
+    const stat4 = await fs7.stat(filePath);
     if (!stat4.isFile()) return false;
     if (!isWindows()) {
-      await fs6.access(filePath, fsConstants.X_OK);
+      await fs7.access(filePath, fsConstants.X_OK);
     }
     return true;
   } catch {
     return false;
   }
 }
-async function resolveRwikiBinary(overridePath) {
-  const binName = isWindows() ? "rwiki.exe" : "rwiki";
-  const home = os4.homedir();
+var BINARY_CACHE_TTL_MS = 3e4;
+var resolvedBinaryCache = /* @__PURE__ */ new Map();
+function invalidateRwikiBinaryCache() {
+  resolvedBinaryCache.clear();
+}
+async function resolveRwikiBinary(overridePath, options) {
   const trimmedOverride = (overridePath ?? "").trim();
+  const cacheKey = trimmedOverride || "__auto__";
+  if (!options?.bypassCache) {
+    const cached2 = resolvedBinaryCache.get(cacheKey);
+    if (cached2 && cached2.expiresAt > Date.now()) {
+      return cached2.value;
+    }
+  }
+  const binName = isWindows() ? "rwiki.exe" : "rwiki";
+  const home = os5.homedir();
   const candidatePaths = [];
   if (trimmedOverride) {
     candidatePaths.push(trimmedOverride);
   } else {
     const env = buildAugmentedEnv();
     const pathVal = env[isWindows() ? Object.keys(env).find((k) => k.toLowerCase() === "path") ?? "Path" : "PATH"] ?? "";
-    const sep3 = isWindows() ? ";" : ":";
-    for (const dir of pathVal.split(sep3)) {
+    const sep4 = isWindows() ? ";" : ":";
+    for (const dir of pathVal.split(sep4)) {
       if (dir) {
-        candidatePaths.push(path6.join(dir, binName));
+        candidatePaths.push(path7.join(dir, binName));
       }
     }
-    candidatePaths.push(path6.join(home, "go", "bin", binName));
+    candidatePaths.push(path7.join(home, "go", "bin", binName));
     if (isWindows()) {
-      const localAppData = process.env.LOCALAPPDATA || path6.join(home, "AppData", "Local");
-      candidatePaths.push(path6.join(localAppData, "rwiki", binName));
+      const localAppData = process.env.LOCALAPPDATA || path7.join(home, "AppData", "Local");
+      candidatePaths.push(path7.join(localAppData, "rwiki", binName));
     } else {
       candidatePaths.push(
-        path6.join(home, ".local", "bin", binName),
+        path7.join(home, ".local", "bin", binName),
         "/opt/homebrew/bin/rwiki",
         "/usr/local/bin/rwiki"
       );
@@ -32862,19 +33253,29 @@ async function resolveRwikiBinary(overridePath) {
         timeout: 5e3
       });
       const versionLine = stdout.trim().split(/\r?\n/)[0]?.trim() ?? "";
-      return {
+      const found = {
         available: true,
         path: candidate,
         version: versionLine || "rwiki"
       };
+      resolvedBinaryCache.set(cacheKey, {
+        value: found,
+        expiresAt: Date.now() + BINARY_CACHE_TTL_MS
+      });
+      return found;
     } catch {
     }
   }
-  return {
+  const missing = {
     available: false,
     path: trimmedOverride || binName,
     version: ""
   };
+  resolvedBinaryCache.set(cacheKey, {
+    value: missing,
+    expiresAt: Date.now() + 5e3
+  });
+  return missing;
 }
 async function execRwiki(binPath, args, options = {}) {
   try {
@@ -32987,7 +33388,7 @@ var AGENT_CAPABILITIES = {
   omp: { supportsModel: true, supportsReasoning: true },
   claude: { supportsModel: true, supportsReasoning: false },
   opencode: { supportsModel: true, supportsReasoning: false },
-  agy: { supportsModel: false, supportsReasoning: false },
+  agy: { supportsModel: true, supportsReasoning: true },
   cursor: { supportsModel: false, supportsReasoning: false }
 };
 function resolveEffectiveAgentProfile(settings) {
@@ -33010,7 +33411,7 @@ function resolveEffectiveAgentProfile(settings) {
   }
   return null;
 }
-function buildRwikiConfigYaml(settings) {
+function buildRwikiConfigYaml(settings, extraAgentEnv) {
   const profileName = sanitizeProfileName(settings.profileName);
   const lines = [
     "# Managed by codex-plugin-repowiki (API keys are never written to this file).",
@@ -33070,6 +33471,15 @@ function buildRwikiConfigYaml(settings) {
     }
     if (agent.reasoningEffort) {
       lines.push(`    reasoning_effort: ${yamlString(agent.reasoningEffort)}`);
+    }
+    const envEntries = Object.entries(extraAgentEnv ?? {}).filter(
+      ([k, v]) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && v.length > 0
+    );
+    if (envEntries.length > 0) {
+      lines.push("    env:");
+      for (const [k, v] of envEntries) {
+        lines.push(`      ${k}: ${yamlString(v)}`);
+      }
     }
     if (settings.contextTokens > 0) {
       lines.push(`    context_tokens: ${settings.contextTokens}`);
@@ -33144,7 +33554,12 @@ async function syncSettingsToRwikiConfigInternal(settings, configPathOverride) {
   }
   let yamlText;
   try {
-    yamlText = buildRwikiConfigYaml(settings);
+    let extraAgentEnv;
+    const effectiveAgent = resolveEffectiveAgentProfile(settings);
+    if (effectiveAgent?.preset === "agy") {
+      extraAgentEnv = await resolveAntigravityAccountEnv(settings.agyAccount);
+    }
+    yamlText = buildRwikiConfigYaml(settings, extraAgentEnv);
   } catch (err) {
     return {
       ok: false,
@@ -33152,9 +33567,9 @@ async function syncSettingsToRwikiConfigInternal(settings, configPathOverride) {
       message: err instanceof Error ? err.message : String(err)
     };
   }
-  const configDir = path6.dirname(configPath);
+  const configDir = path7.dirname(configPath);
   try {
-    const dirStat = await fs6.lstat(configDir);
+    const dirStat = await fs7.lstat(configDir);
     if (dirStat.isSymbolicLink() || !dirStat.isDirectory()) {
       return {
         ok: false,
@@ -33173,7 +33588,7 @@ async function syncSettingsToRwikiConfigInternal(settings, configPathOverride) {
   }
   let previousContent = null;
   try {
-    const cfgStat = await fs6.lstat(configPath);
+    const cfgStat = await fs7.lstat(configPath);
     if (cfgStat.isSymbolicLink() || !cfgStat.isFile()) {
       return {
         ok: false,
@@ -33181,7 +33596,7 @@ async function syncSettingsToRwikiConfigInternal(settings, configPathOverride) {
         message: `Refusing to overwrite symlinked or non-regular rwiki config: ${configPath}`
       };
     }
-    previousContent = await fs6.readFile(configPath, "utf8");
+    previousContent = await fs7.readFile(configPath, "utf8");
   } catch (err) {
     if (err?.code === "ENOENT") {
       previousContent = null;
@@ -33193,10 +33608,10 @@ async function syncSettingsToRwikiConfigInternal(settings, configPathOverride) {
       };
     }
   }
-  await fs6.mkdir(configDir, { recursive: true });
+  await fs7.mkdir(configDir, { recursive: true });
   const tmpPath = `${configPath}.codex-tmp-${process.pid}-${Date.now()}-${crypto5.randomUUID()}`;
-  await fs6.writeFile(tmpPath, yamlText, { encoding: "utf8", mode: 384 });
-  await fs6.rename(tmpPath, configPath);
+  await fs7.writeFile(tmpPath, yamlText, { encoding: "utf8", mode: 384 });
+  await fs7.rename(tmpPath, configPath);
   if (binPath) {
     const check2 = await execRwiki(binPath, ["--json", "config", "show"], {
       timeoutMs: 8e3,
@@ -33206,13 +33621,13 @@ async function syncSettingsToRwikiConfigInternal(settings, configPathOverride) {
       try {
         if (previousContent !== null) {
           const rbTmp = `${configPath}.codex-rb-${process.pid}-${Date.now()}-${crypto5.randomUUID()}`;
-          await fs6.writeFile(rbTmp, previousContent, {
+          await fs7.writeFile(rbTmp, previousContent, {
             encoding: "utf8",
             mode: 384
           });
-          await fs6.rename(rbTmp, configPath);
+          await fs7.rename(rbTmp, configPath);
         } else {
-          await fs6.unlink(configPath);
+          await fs7.unlink(configPath);
         }
       } catch {
       }
@@ -33231,6 +33646,10 @@ async function syncSettingsToRwikiConfigInternal(settings, configPathOverride) {
 }
 var WikiJobManager = class {
   jobs = /* @__PURE__ */ new Map();
+  onJobSucceeded;
+  setOnJobSucceeded(cb) {
+    this.onJobSucceeded = cb;
+  }
   getJob(rootPath) {
     return this.jobs.get(rootPath)?.snapshot ?? null;
   }
@@ -33269,11 +33688,11 @@ var WikiJobManager = class {
     rec.child = null;
     try {
       child.kill("SIGINT");
-      await new Promise((resolve8) => {
-        const timer = setTimeout(resolve8, 1200);
+      await new Promise((resolve14) => {
+        const timer = setTimeout(resolve14, 1200);
         child.once("exit", () => {
           clearTimeout(timer);
-          resolve8();
+          resolve14();
         });
       });
     } catch {
@@ -33330,6 +33749,14 @@ var WikiJobManager = class {
     const args = ["-C", workRoot];
     const extraEnv = {};
     const redactions = [];
+    let tempPromptFile = null;
+    const cleanupTempPrompt = () => {
+      if (!tempPromptFile) return;
+      const toRemove = tempPromptFile;
+      tempPromptFile = null;
+      void fs7.rm(toRemove, { force: true }).catch(() => {
+      });
+    };
     if (input.action === "init") {
       args.push("init", "--language", input.language || settings.defaultLanguage || "zh-CN");
       if (input.privateMode) {
@@ -33361,10 +33788,10 @@ var WikiJobManager = class {
         }
       }
       if (input.action === "generate" && input.replanCatalog && !input.dryRun && !input.only?.trim()) {
-        const rwikiDir = path6.join(workRoot, ".rwiki");
+        const rwikiDir = path7.join(workRoot, ".rwiki");
         let rwikiExists = false;
         try {
-          const stat4 = await fs6.lstat(rwikiDir);
+          const stat4 = await fs7.lstat(rwikiDir);
           if (stat4.isSymbolicLink() || !stat4.isDirectory()) {
             throw new Error(
               `Refusing to regenerate: .rwiki is a symbolic link or not a directory (${rwikiDir})`
@@ -33377,17 +33804,17 @@ var WikiJobManager = class {
           }
         }
         if (rwikiExists) {
-          const realWorkRoot = await fs6.realpath(workRoot);
-          const realRwikiDir = await fs6.realpath(rwikiDir);
-          const relRwiki = path6.relative(realWorkRoot, realRwikiDir);
-          if (!relRwiki || relRwiki.startsWith("..") || path6.isAbsolute(relRwiki)) {
+          const realWorkRoot = await fs7.realpath(workRoot);
+          const realRwikiDir = await fs7.realpath(rwikiDir);
+          const relRwiki = path7.relative(realWorkRoot, realRwikiDir);
+          if (!relRwiki || relRwiki.startsWith("..") || path7.isAbsolute(relRwiki)) {
             throw new Error(
               `Refusing to regenerate: .rwiki resolves outside workspace (${realRwikiDir})`
             );
           }
-          const knowledgeDir = path6.join(realRwikiDir, "knowledge");
+          const knowledgeDir = path7.join(realRwikiDir, "knowledge");
           try {
-            const kStat = await fs6.lstat(knowledgeDir);
+            const kStat = await fs7.lstat(knowledgeDir);
             if (kStat.isSymbolicLink()) {
               throw new Error(
                 `Refusing to regenerate: .rwiki/knowledge is a symbolic link (${knowledgeDir})`
@@ -33398,9 +33825,9 @@ var WikiJobManager = class {
               throw err;
             }
           }
-          const txnDir = path6.join(realRwikiDir, ".txn");
+          const txnDir = path7.join(realRwikiDir, ".txn");
           try {
-            const tStat = await fs6.lstat(txnDir);
+            const tStat = await fs7.lstat(txnDir);
             if (tStat.isSymbolicLink()) {
               throw new Error(
                 `Refusing to regenerate: .rwiki/.txn is a symbolic link (${txnDir})`
@@ -33411,10 +33838,10 @@ var WikiJobManager = class {
               throw err;
             }
           }
-          await fs6.rm(knowledgeDir, { recursive: true, force: true });
-          await fs6.mkdir(knowledgeDir, { recursive: true });
-          await fs6.writeFile(path6.join(knowledgeDir, ".gitkeep"), "", "utf8");
-          await fs6.rm(txnDir, { recursive: true, force: true });
+          await fs7.rm(knowledgeDir, { recursive: true, force: true });
+          await fs7.mkdir(knowledgeDir, { recursive: true });
+          await fs7.writeFile(path7.join(knowledgeDir, ".gitkeep"), "", "utf8");
+          await fs7.rm(txnDir, { recursive: true, force: true });
         }
       }
       args.push(
@@ -33481,11 +33908,32 @@ var WikiJobManager = class {
           }
         }
       } else if (settings.executorMode === "agent" || settings.executorMode === "codex") {
-        if (settings.syncToRwikiConfig) {
-          args.push("--executor", profileName);
-        } else {
-          const agent = resolveEffectiveAgentProfile(settings);
-          if (!agent) {
+        const agent = resolveEffectiveAgentProfile(settings);
+        if (!agent) {
+          const failed = {
+            jobId: `cfg-${Date.now()}`,
+            rootPath: input.rootPath,
+            action: input.action,
+            status: "failed",
+            startedAt: (/* @__PURE__ */ new Date()).toISOString(),
+            finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+            exitCode: 2,
+            summary: "\u65E0\u6CD5\u89E3\u6790\u5F53\u524D Codex / Agent \u6267\u884C\u5668\u914D\u7F6E",
+            outputTail: "\u8BF7\u5728 Provider \u8BBE\u7F6E\u4E2D\u9009\u62E9 codex / omp / antigravity / claude / opencode / cursor\uFF0C\u6216\u5207\u6362\u5230 Direct API \u6A21\u5F0F\u3002"
+          };
+          this.jobs.set(key, {
+            snapshot: failed,
+            child: null,
+            redactions: []
+          });
+          return failed;
+        }
+        let agyAccountEnv = {};
+        if (agent.preset === "agy") {
+          try {
+            agyAccountEnv = await resolveAntigravityAccountEnv(settings.agyAccount);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
             const failed = {
               jobId: `cfg-${Date.now()}`,
               rootPath: input.rootPath,
@@ -33494,8 +33942,8 @@ var WikiJobManager = class {
               startedAt: (/* @__PURE__ */ new Date()).toISOString(),
               finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
               exitCode: 2,
-              summary: "\u65E0\u6CD5\u89E3\u6790\u5F53\u524D Codex / Agent \u6267\u884C\u5668\u914D\u7F6E",
-              outputTail: "\u8BF7\u5728 Provider \u8BBE\u7F6E\u4E2D\u9009\u62E9 codex / omp / antigravity / claude / opencode / cursor\uFF0C\u6216\u5207\u6362\u5230 Direct API \u6A21\u5F0F\u3002"
+              summary: msg,
+              outputTail: msg
             };
             this.jobs.set(key, {
               snapshot: failed,
@@ -33504,6 +33952,32 @@ var WikiJobManager = class {
             });
             return failed;
           }
+        }
+        if (settings.syncToRwikiConfig) {
+          if (agent.preset === "agy") {
+            const syncRes = await syncSettingsToRwikiConfig(settings);
+            if (!syncRes.ok) {
+              const failed = {
+                jobId: `cfg-${Date.now()}`,
+                rootPath: input.rootPath,
+                action: input.action,
+                status: "failed",
+                startedAt: (/* @__PURE__ */ new Date()).toISOString(),
+                finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+                exitCode: 2,
+                summary: syncRes.message,
+                outputTail: syncRes.message
+              };
+              this.jobs.set(key, {
+                snapshot: failed,
+                child: null,
+                redactions: []
+              });
+              return failed;
+            }
+          }
+          args.push("--executor", profileName);
+        } else {
           args.push("--executor", `agent:${agent.preset}`);
           if (agent.model) {
             args.push("--model", agent.model);
@@ -33511,7 +33985,19 @@ var WikiJobManager = class {
           if (agent.reasoningEffort) {
             args.push("--reasoning-effort", agent.reasoningEffort);
           }
+          Object.assign(extraEnv, agyAccountEnv);
         }
+      }
+      if ((input.action === "generate" || input.action === "update") && input.customPrompt?.trim()) {
+        tempPromptFile = path7.join(
+          os5.tmpdir(),
+          `rwiki-prompt-${process.pid}-${crypto5.randomUUID()}.txt`
+        );
+        await fs7.writeFile(tempPromptFile, input.customPrompt.trim(), {
+          encoding: "utf8",
+          mode: 384
+        });
+        args.push("--prompt-file", tempPromptFile);
       }
     }
     const jobId = `wiki-${input.action}-${Date.now()}`;
@@ -33533,11 +34019,18 @@ var WikiJobManager = class {
       language: input.language || ""
     };
     this.jobs.set(key, record2);
-    const child = spawnProcess(bin.path, args, {
-      cwd: workRoot,
-      env: buildAugmentedEnv(extraEnv),
-      stdio: "pipe"
-    });
+    const child = (() => {
+      try {
+        return spawnProcess(bin.path, args, {
+          cwd: workRoot,
+          env: buildAugmentedEnv(extraEnv),
+          stdio: "pipe"
+        });
+      } catch (err) {
+        cleanupTempPrompt();
+        throw err;
+      }
+    })();
     record2.child = child;
     const appendOutput = (chunk) => {
       const text = redactSecrets(chunk.toString(), record2.redactions);
@@ -33550,6 +34043,7 @@ var WikiJobManager = class {
     child.stdout.on("data", appendOutput);
     child.stderr.on("data", appendOutput);
     child.on("error", (err) => {
+      cleanupTempPrompt();
       const safeMsg = redactSecrets(err.message, record2.redactions);
       appendOutput(`
 [process error] ${safeMsg}
@@ -33566,6 +34060,7 @@ var WikiJobManager = class {
       record2.child = null;
     });
     child.on("close", (code) => {
+      cleanupTempPrompt();
       record2.child = null;
       if (record2.snapshot.status === "cancelled") {
         return;
@@ -33579,17 +34074,31 @@ var WikiJobManager = class {
         exitCode,
         summary: ok ? `rwiki ${input.action} completed` : summarizeRwikiFailure(record2.snapshot.outputTail, input.action, exitCode)
       };
+      if (ok && this.onJobSucceeded) {
+        void Promise.resolve(
+          this.onJobSucceeded({
+            rootPath: input.rootPath,
+            effectiveRoot: workRoot,
+            action: input.action,
+            language: input.language || ""
+          })
+        ).catch((err) => {
+          console.error(
+            `[codex-plugin-repowiki] post-job hook error: ${err instanceof Error ? err.message : String(err)}`
+          );
+        });
+      }
     });
     if (input.action === "init" || input.action === "verify") {
-      await new Promise((resolve8) => {
-        const timer = setTimeout(resolve8, 15e3);
+      await new Promise((resolve14) => {
+        const timer = setTimeout(resolve14, 15e3);
         child.once("close", () => {
           clearTimeout(timer);
-          resolve8();
+          resolve14();
         });
         child.once("error", () => {
           clearTimeout(timer);
-          resolve8();
+          resolve14();
         });
       });
     }
@@ -33658,17 +34167,17 @@ function getReleaseTargetSuffix() {
   };
 }
 function getDefaultInstallDir() {
-  const home = os4.homedir();
+  const home = os5.homedir();
   if (isWindows()) {
-    const localAppData = process.env.LOCALAPPDATA || path6.join(home, "AppData", "Local");
-    return path6.join(localAppData, "rwiki");
+    const localAppData = process.env.LOCALAPPDATA || path7.join(home, "AppData", "Local");
+    return path7.join(localAppData, "rwiki");
   }
-  return path6.join(home, ".local", "bin");
+  return path7.join(home, ".local", "bin");
 }
 async function findBinaryInDir(dir, binName) {
-  const entries = await fs6.readdir(dir, { withFileTypes: true });
+  const entries = await fs7.readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
-    const full = path6.join(dir, entry.name);
+    const full = path7.join(dir, entry.name);
     if (entry.isFile() && entry.name === binName) {
       return full;
     }
@@ -33688,7 +34197,7 @@ async function fetchWithTimeout(url2, headers, timeoutMs) {
     clearTimeout(timer);
   }
 }
-var FALLBACK_RWIKI_RELEASE_TAG = "v0.2.0";
+var FALLBACK_RWIKI_RELEASE_TAG = "v0.3.0";
 var SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
 function parseChecksumForAsset(checksumText, assetName) {
   for (const rawLine of checksumText.split(/\r?\n/)) {
@@ -33774,10 +34283,10 @@ async function installFromGithubRelease() {
   const baseDownload = `https://github.com/edynasty/RepoWiki/releases/download/${encodeURIComponent(tag)}`;
   const assetUrl = `${baseDownload}/${assetName}`;
   const checksumsUrl = `${baseDownload}/checksums.txt`;
-  const tmpDir = await fs6.mkdtemp(path6.join(os4.tmpdir(), "rwiki-install-"));
+  const tmpDir = await fs7.mkdtemp(path7.join(os5.tmpdir(), "rwiki-install-"));
   try {
-    const archivePath = path6.resolve(tmpDir, assetName);
-    if (path6.dirname(archivePath) !== path6.resolve(tmpDir)) {
+    const archivePath = path7.resolve(tmpDir, assetName);
+    if (path7.dirname(archivePath) !== path7.resolve(tmpDir)) {
       throw new Error(`\u975E\u6CD5\u7684\u5B89\u88C5\u5305\u6587\u4EF6\u540D: ${assetName}`);
     }
     const dlResp = await fetchWithTimeout(
@@ -33789,7 +34298,7 @@ async function installFromGithubRelease() {
       throw new Error(`\u4E0B\u8F7D ${assetName} \u5931\u8D25 (HTTP ${dlResp.status})`);
     }
     const archiveBuf = Buffer.from(await dlResp.arrayBuffer());
-    await fs6.writeFile(archivePath, archiveBuf);
+    await fs7.writeFile(archivePath, archiveBuf);
     const sumResp = await fetchWithTimeout(
       checksumsUrl,
       { "User-Agent": "codex-plugin-repowiki" },
@@ -33805,8 +34314,8 @@ async function installFromGithubRelease() {
     if (!verifyResult.ok) {
       throw new Error(verifyResult.error);
     }
-    const extractDir = path6.join(tmpDir, "extract");
-    await fs6.mkdir(extractDir, { recursive: true });
+    const extractDir = path7.join(tmpDir, "extract");
+    await fs7.mkdir(extractDir, { recursive: true });
     if (target.isZip) {
       await execCommand(
         "powershell",
@@ -33834,29 +34343,29 @@ async function installFromGithubRelease() {
     if (!extractedBin) {
       throw new Error(`\u89E3\u538B\u540E\u672A\u627E\u5230 ${binName}`);
     }
-    const binStat = await fs6.lstat(extractedBin);
+    const binStat = await fs7.lstat(extractedBin);
     if (binStat.isSymbolicLink() || !binStat.isFile()) {
       throw new Error(`\u89E3\u538B\u51FA\u7684 ${binName} \u4E0D\u662F\u666E\u901A\u6587\u4EF6\u6216\u4E3A\u7B26\u53F7\u94FE\u63A5\uFF0C\u5DF2\u62D2\u7EDD\u5B89\u88C5`);
     }
-    const realExtractDir = await fs6.realpath(extractDir);
-    const realExtractedBin = await fs6.realpath(extractedBin);
-    const relBin = path6.relative(realExtractDir, realExtractedBin);
-    if (!relBin || relBin.startsWith("..") || path6.isAbsolute(relBin)) {
+    const realExtractDir = await fs7.realpath(extractDir);
+    const realExtractedBin = await fs7.realpath(extractedBin);
+    const relBin = path7.relative(realExtractDir, realExtractedBin);
+    if (!relBin || relBin.startsWith("..") || path7.isAbsolute(relBin)) {
       throw new Error(`\u89E3\u538B\u51FA\u7684 ${binName} \u89E3\u6790\u5230\u89E3\u538B\u76EE\u5F55\u4E4B\u5916\uFF0C\u5DF2\u62D2\u7EDD\u5B89\u88C5`);
     }
     const installDir = getDefaultInstallDir();
-    await fs6.mkdir(installDir, { recursive: true });
-    const installDirStat = await fs6.lstat(installDir);
+    await fs7.mkdir(installDir, { recursive: true });
+    const installDirStat = await fs7.lstat(installDir);
     if (installDirStat.isSymbolicLink() || !installDirStat.isDirectory()) {
       throw new Error(`\u5B89\u88C5\u76EE\u5F55\u4E0D\u662F\u6709\u6548\u76EE\u5F55\u6216\u4E3A\u7B26\u53F7\u94FE\u63A5: ${installDir}`);
     }
-    const finalPath = path6.join(installDir, binName);
-    const stagingPath = path6.join(installDir, `.${binName}.tmp-${process.pid}-${Date.now()}`);
-    await fs6.copyFile(realExtractedBin, stagingPath);
+    const finalPath = path7.join(installDir, binName);
+    const stagingPath = path7.join(installDir, `.${binName}.tmp-${process.pid}-${Date.now()}`);
+    await fs7.copyFile(realExtractedBin, stagingPath);
     if (!isWindows()) {
-      await fs6.chmod(stagingPath, 493);
+      await fs7.chmod(stagingPath, 493);
     }
-    await fs6.rename(stagingPath, finalPath);
+    await fs7.rename(stagingPath, finalPath);
     const { stdout } = await execCommand(finalPath, ["version"], {
       env: buildAugmentedEnv(),
       timeout: 8e3
@@ -33869,7 +34378,7 @@ async function installFromGithubRelease() {
       message: `\u5DF2\u4ECE GitHub Release (${tag}) \u5B89\u88C5 ${version2} \u81F3 ${finalPath}`
     };
   } finally {
-    await fs6.rm(tmpDir, { recursive: true, force: true }).catch(() => {
+    await fs7.rm(tmpDir, { recursive: true, force: true }).catch(() => {
     });
   }
 }
@@ -33894,9 +34403,11 @@ async function installViaGo() {
   };
 }
 async function installRwikiBinary(method = "release") {
+  invalidateRwikiBinaryCache();
   if (method === "release") {
     try {
       const res = await installFromGithubRelease();
+      invalidateRwikiBinaryCache();
       return { ...res, method: "github-release" };
     } catch (err) {
       return {
@@ -33910,6 +34421,7 @@ async function installRwikiBinary(method = "release") {
   }
   try {
     const res = await installViaGo();
+    invalidateRwikiBinaryCache();
     return { ...res, method: "go-install" };
   } catch (err) {
     return {
@@ -33925,19 +34437,19 @@ async function installRwikiBinary(method = "release") {
 // src/core/export-engine.ts
 var EXPORT_MARKER_NAME = "rwiki-export.json";
 function isInsideDir2(parentDir, candidateDir) {
-  const normParent = path7.resolve(parentDir);
-  const normCandidate = path7.resolve(candidateDir);
+  const normParent = path8.resolve(parentDir);
+  const normCandidate = path8.resolve(candidateDir);
   if (normCandidate === normParent) return true;
-  const rel = path7.relative(normParent, normCandidate);
-  return Boolean(rel && !rel.startsWith("..") && !path7.isAbsolute(rel));
+  const rel = path8.relative(normParent, normCandidate);
+  return Boolean(rel && !rel.startsWith("..") && !path8.isAbsolute(rel));
 }
 function resolveExportTargetDir(baseRoot, rawTargetDir, options) {
   const trimmed = rawTargetDir.trim() || "docs/wiki";
-  const expanded = trimmed.replace(/^~(?=$|[\\/])/, os5.homedir());
-  let resolved = path7.isAbsolute(expanded) ? path7.resolve(expanded) : path7.resolve(baseRoot, expanded);
+  const expanded = trimmed.replace(/^~(?=$|[\\/])/, os6.homedir());
+  let resolved = path8.isAbsolute(expanded) ? path8.resolve(expanded) : path8.resolve(baseRoot, expanded);
   if (options?.splitByLanguage && options.language) {
     const safeLang = options.language.replace(/[^A-Za-z0-9._-]/g, "_");
-    resolved = path7.join(resolved, safeLang);
+    resolved = path8.join(resolved, safeLang);
   }
   return resolved;
 }
@@ -33946,7 +34458,7 @@ async function validateExportTargetDir(resolvedTargetDir, forbiddenRoots) {
   for (const root of forbiddenRoots) {
     if (!root) continue;
     const canonicalRoot = await canonicalizeDir(root);
-    const rwikiDir = path7.join(canonicalRoot, ".rwiki");
+    const rwikiDir = path8.join(canonicalRoot, ".rwiki");
     if (isInsideDir2(rwikiDir, canonicalTarget)) {
       return `\u5BFC\u51FA\u76EE\u5F55\u4E0D\u80FD\u4F4D\u4E8E .rwiki/ \u5185\u90E8 (${resolvedTargetDir})\uFF0C\u8BF7\u6307\u5B9A\u9879\u76EE\u5185\u5176\u4ED6\u76EE\u5F55\uFF08\u5982 docs/wiki\uFF09\u6216\u5916\u90E8\u7EDD\u5BF9\u8DEF\u5F84`;
     }
@@ -33964,14 +34476,14 @@ async function listRelativeFiles(dir, prefix = "") {
   const result = [];
   let entries;
   try {
-    entries = await fs7.readdir(dir, { withFileTypes: true });
+    entries = await fs8.readdir(dir, { withFileTypes: true });
   } catch {
     return result;
   }
   for (const entry of entries) {
     if (entry.isSymbolicLink()) continue;
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-    const full = path7.join(dir, entry.name);
+    const full = path8.join(dir, entry.name);
     if (entry.isDirectory()) {
       result.push(...await listRelativeFiles(full, rel));
     } else if (entry.isFile()) {
@@ -34006,13 +34518,13 @@ function isSafeRelativeMarkerPath(raw) {
 }
 async function readExistingExportMarker(targetDir) {
   const ownedMap = /* @__PURE__ */ new Map();
-  const markerPath = path7.join(targetDir, EXPORT_MARKER_NAME);
+  const markerPath = path8.join(targetDir, EXPORT_MARKER_NAME);
   try {
-    const st = await fs7.lstat(markerPath);
+    const st = await fs8.lstat(markerPath);
     if (!st.isFile() || st.isSymbolicLink()) {
       return { valid: false, marker: null, ownedMap };
     }
-    const text = await fs7.readFile(markerPath, "utf8");
+    const text = await fs8.readFile(markerPath, "utf8");
     const parsed = JSON.parse(text);
     if (!isValidExportMarker(parsed)) {
       return { valid: false, marker: null, ownedMap };
@@ -34041,14 +34553,14 @@ async function findExportConflicts(targetDir, plannedRelPaths) {
   for (const rawRel of plannedRelPaths) {
     const safeRel = isSafeRelativeMarkerPath(rawRel);
     if (!safeRel) {
-      conflicts.push(path7.resolve(targetDir, rawRel));
+      conflicts.push(path8.resolve(targetDir, rawRel));
       continue;
     }
     const rel = safeRel;
-    const fullPath = path7.join(targetDir, ...rel.split("/"));
+    const fullPath = path8.join(targetDir, ...rel.split("/"));
     let st;
     try {
-      st = await fs7.lstat(fullPath);
+      st = await fs8.lstat(fullPath);
     } catch {
       continue;
     }
@@ -34069,7 +34581,7 @@ async function findExportConflicts(targetDir, plannedRelPaths) {
       continue;
     }
     try {
-      const existingBuf = await fs7.readFile(fullPath);
+      const existingBuf = await fs8.readFile(fullPath);
       const actualSha = crypto6.createHash("sha256").update(existingBuf).digest("hex").toLowerCase();
       if (actualSha !== stamp.sha256) {
         conflicts.push(fullPath);
@@ -34121,35 +34633,35 @@ function isErrnoCode(err, code) {
   return err?.code === code;
 }
 function commonAncestorDir(a, b) {
-  const pa = path7.resolve(a);
-  const pb = path7.resolve(b);
-  const rootA = path7.parse(pa).root;
-  const rootB = path7.parse(pb).root;
+  const pa = path8.resolve(a);
+  const pb = path8.resolve(b);
+  const rootA = path8.parse(pa).root;
+  const rootB = path8.parse(pb).root;
   if (rootA !== rootB) return rootB;
-  const partsA = pa.slice(rootA.length).split(path7.sep).filter(Boolean);
-  const partsB = pb.slice(rootB.length).split(path7.sep).filter(Boolean);
+  const partsA = pa.slice(rootA.length).split(path8.sep).filter(Boolean);
+  const partsB = pb.slice(rootB.length).split(path8.sep).filter(Boolean);
   const shared2 = [];
   const len = Math.min(partsA.length, partsB.length);
   for (let i = 0; i < len; i++) {
     if (partsA[i] !== partsB[i]) break;
     shared2.push(partsA[i]);
   }
-  return path7.join(rootB, ...shared2);
+  return path8.join(rootB, ...shared2);
 }
 async function checkSegmentsForSymlinks(startDir, targetPath) {
-  const normStart = path7.resolve(startDir);
-  const normEnd = path7.resolve(targetPath);
-  const rel = path7.relative(normStart, normEnd);
-  if (!rel || rel.startsWith("..") || path7.isAbsolute(rel)) {
+  const normStart = path8.resolve(startDir);
+  const normEnd = path8.resolve(targetPath);
+  const rel = path8.relative(normStart, normEnd);
+  if (!rel || rel.startsWith("..") || path8.isAbsolute(rel)) {
     return null;
   }
-  const segments = rel.split(path7.sep).filter(Boolean);
+  const segments = rel.split(path8.sep).filter(Boolean);
   let cur = normStart;
   for (const seg of segments) {
-    cur = path7.join(cur, seg);
+    cur = path8.join(cur, seg);
     const isDarwinRootAlias = process.platform === "darwin" && DARWIN_SYSTEM_SYMLINK_ROOTS.has(cur);
     try {
-      const st = await fs7.lstat(cur);
+      const st = await fs8.lstat(cur);
       if (st.isSymbolicLink() && !isDarwinRootAlias) {
         return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u5BFC\u51FA\u8DEF\u5F84\u5305\u542B\u7B26\u53F7\u94FE\u63A5\u76EE\u5F55 (${cur})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
       }
@@ -34164,17 +34676,17 @@ async function checkSegmentsForSymlinks(startDir, targetPath) {
   return null;
 }
 async function assertSafeTargetDirRoot(resolvedDir, opts) {
-  const normTarget = path7.resolve(resolvedDir);
+  const normTarget = path8.resolve(resolvedDir);
   const walkStartFor = (dest) => {
     if (opts?.baseRoot) {
-      const normBase = path7.resolve(opts.baseRoot);
+      const normBase = path8.resolve(opts.baseRoot);
       if (isInsideDir2(normBase, dest)) return normBase;
       return commonAncestorDir(normBase, dest);
     }
-    return path7.parse(dest).root;
+    return path8.parse(dest).root;
   };
   if (opts?.selectedBaseDir) {
-    const normSelected = path7.resolve(opts.selectedBaseDir);
+    const normSelected = path8.resolve(opts.selectedBaseDir);
     if (normSelected !== normTarget) {
       const selSegErr = await checkSegmentsForSymlinks(
         walkStartFor(normSelected),
@@ -34182,7 +34694,7 @@ async function assertSafeTargetDirRoot(resolvedDir, opts) {
       );
       if (selSegErr) return selSegErr;
       try {
-        const st = await fs7.lstat(normSelected);
+        const st = await fs8.lstat(normSelected);
         if (st.isSymbolicLink()) {
           return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u6240\u9009\u5BFC\u51FA\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${normSelected})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
         }
@@ -34203,7 +34715,7 @@ async function assertSafeTargetDirRoot(resolvedDir, opts) {
   if (targetSegErr) return targetSegErr;
   let targetExists = false;
   try {
-    const st = await fs7.lstat(normTarget);
+    const st = await fs8.lstat(normTarget);
     targetExists = true;
     if (st.isSymbolicLink()) {
       return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u5BFC\u51FA\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${normTarget})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
@@ -34217,10 +34729,10 @@ async function assertSafeTargetDirRoot(resolvedDir, opts) {
     }
   }
   if (!targetExists) {
-    let cur = path7.dirname(normTarget);
+    let cur = path8.dirname(normTarget);
     while (true) {
       try {
-        const st = await fs7.lstat(cur);
+        const st = await fs8.lstat(cur);
         const isDarwinRootAlias = process.platform === "darwin" && DARWIN_SYSTEM_SYMLINK_ROOTS.has(cur);
         if (st.isSymbolicLink() && !isDarwinRootAlias) {
           return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u5BFC\u51FA\u76EE\u5F55\u7684\u7236\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${cur})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
@@ -34234,13 +34746,13 @@ async function assertSafeTargetDirRoot(resolvedDir, opts) {
           return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u5BFC\u51FA\u7236\u76EE\u5F55 (${cur})`;
         }
       }
-      const parent = path7.dirname(cur);
+      const parent = path8.dirname(cur);
       if (parent === cur) break;
       cur = parent;
     }
   }
   if (opts?.selectedBaseDir) {
-    const normSelected = path7.resolve(opts.selectedBaseDir);
+    const normSelected = path8.resolve(opts.selectedBaseDir);
     if (normSelected !== normTarget) {
       const canonicalSelected = await canonicalizeDir(normSelected);
       const canonicalTarget = await canonicalizeDir(normTarget);
@@ -34254,7 +34766,7 @@ async function assertSafeTargetDirRoot(resolvedDir, opts) {
 async function assertSafeExportPaths(targetDir, plannedRelPaths, rootOpts) {
   const rootErr = await assertSafeTargetDirRoot(targetDir, rootOpts);
   if (rootErr) return rootErr;
-  const normTarget = path7.resolve(targetDir);
+  const normTarget = path8.resolve(targetDir);
   const canonicalTarget = await canonicalizeDir(normTarget);
   for (const rawRel of plannedRelPaths) {
     const safeRel = isSafeRelativeMarkerPath(rawRel);
@@ -34264,10 +34776,10 @@ async function assertSafeExportPaths(targetDir, plannedRelPaths, rootOpts) {
     const parts = safeRel.split("/");
     let cur = normTarget;
     for (let i = 0; i < parts.length - 1; i++) {
-      cur = path7.join(cur, parts[i]);
+      cur = path8.join(cur, parts[i]);
       let exists = false;
       try {
-        const st = await fs7.lstat(cur);
+        const st = await fs8.lstat(cur);
         exists = true;
         if (st.isSymbolicLink()) {
           return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${cur})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
@@ -34289,9 +34801,9 @@ async function assertSafeExportPaths(targetDir, plannedRelPaths, rootOpts) {
         break;
       }
     }
-    const fullPath = path7.join(normTarget, ...parts);
+    const fullPath = path8.join(normTarget, ...parts);
     try {
-      const st = await fs7.lstat(fullPath);
+      const st = await fs8.lstat(fullPath);
       if (st.isSymbolicLink()) {
         return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u6587\u4EF6\u662F\u7B26\u53F7\u94FE\u63A5 (${fullPath})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u8986\u76D6\u76EE\u6807`;
       }
@@ -34313,10 +34825,10 @@ async function assertSafeExportPaths(targetDir, plannedRelPaths, rootOpts) {
 async function ensureSafeTargetRootExists(targetDir, rootOpts) {
   const rootErr = await assertSafeTargetDirRoot(targetDir, rootOpts);
   if (rootErr) throw new Error(rootErr);
-  await fs7.mkdir(targetDir, { recursive: true });
+  await fs8.mkdir(targetDir, { recursive: true });
   const postErr = await assertSafeTargetDirRoot(targetDir, rootOpts);
   if (postErr) throw new Error(postErr);
-  return fs7.realpath(targetDir);
+  return fs8.realpath(targetDir);
 }
 async function writeFileNoFollow(targetDir, rel, data, opts) {
   const safeRel = isSafeRelativeMarkerPath(rel);
@@ -34331,7 +34843,7 @@ async function writeFileNoFollow(targetDir, rel, data, opts) {
   if (safetyErr) {
     throw new Error(safetyErr);
   }
-  const normTarget = path7.resolve(targetDir);
+  const normTarget = path8.resolve(targetDir);
   const canonicalTarget = await ensureSafeTargetRootExists(
     normTarget,
     opts.rootOpts
@@ -34339,9 +34851,9 @@ async function writeFileNoFollow(targetDir, rel, data, opts) {
   const parts = safeRel.split("/");
   let cur = normTarget;
   for (let i = 0; i < parts.length - 1; i++) {
-    cur = path7.join(cur, parts[i]);
+    cur = path8.join(cur, parts[i]);
     try {
-      const st = await fs7.lstat(cur);
+      const st = await fs8.lstat(cur);
       if (st.isSymbolicLink()) {
         throw new Error(`\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${cur})`);
       }
@@ -34350,24 +34862,24 @@ async function writeFileNoFollow(targetDir, rel, data, opts) {
       }
     } catch (err) {
       if (isErrnoCode(err, "ENOENT")) {
-        await fs7.mkdir(cur);
+        await fs8.mkdir(cur);
       } else {
         throw err;
       }
     }
-    const realCur = await fs7.realpath(cur);
+    const realCur = await fs8.realpath(cur);
     if (realCur === canonicalTarget || !isInsideDir2(canonicalTarget, realCur)) {
       throw new Error(
         `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u76EE\u5F55\u89E3\u6790\u5230\u5BFC\u51FA\u76EE\u5F55\u4E4B\u5916 (${cur} -> ${realCur})`
       );
     }
   }
-  const dstPath = path7.join(normTarget, ...parts);
+  const dstPath = path8.join(normTarget, ...parts);
   const noFollow = fsConstants2.O_NOFOLLOW ?? 0;
   const flags = fsConstants2.O_WRONLY | fsConstants2.O_CREAT | (opts.exclusive ? fsConstants2.O_EXCL : fsConstants2.O_TRUNC) | noFollow;
   let handle = null;
   try {
-    handle = await fs7.open(dstPath, flags, 420);
+    handle = await fs8.open(dstPath, flags, 420);
     const fdStat = await handle.stat();
     if (!fdStat.isFile()) {
       throw new Error(`\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u8DEF\u5F84\u4E0D\u662F\u666E\u901A\u6587\u4EF6 (${dstPath})`);
@@ -34408,8 +34920,8 @@ async function copyStagedFilesSafely(stageDir, targetDir, relPaths, opts) {
   }
   await ensureSafeTargetRootExists(targetDir, opts.rootOpts);
   for (const rel of relPaths) {
-    const src = path7.join(stageDir, ...rel.split("/"));
-    const data = await fs7.readFile(src);
+    const src = path8.join(stageDir, ...rel.split("/"));
+    const data = await fs8.readFile(src);
     await writeFileNoFollow(targetDir, rel, data, opts);
   }
 }
@@ -34450,8 +34962,8 @@ async function runWikiExport(params) {
         ]
       };
     }
-    const tmpStageDir2 = await fs7.mkdtemp(
-      path7.join(os5.tmpdir(), "rwiki-whole-export-")
+    const tmpStageDir2 = await fs8.mkdtemp(
+      path8.join(os6.tmpdir(), "rwiki-whole-export-")
     );
     try {
       const stageRes = await execRwiki(
@@ -34563,15 +35075,15 @@ async function runWikiExport(params) {
       let exportedCount = 0;
       try {
         if (format === "json") {
-          const jsonRaw = await fs7.readFile(
-            path7.join(tmpStageDir2, "knowledge.json"),
+          const jsonRaw = await fs8.readFile(
+            path8.join(tmpStageDir2, "knowledge.json"),
             "utf8"
           );
           const parsed = JSON.parse(jsonRaw);
           exportedCount = Array.isArray(parsed.entries) ? parsed.entries.length : 0;
         } else {
-          const markerRaw = await fs7.readFile(
-            path7.join(tmpStageDir2, EXPORT_MARKER_NAME),
+          const markerRaw = await fs8.readFile(
+            path8.join(tmpStageDir2, EXPORT_MARKER_NAME),
             "utf8"
           );
           const marker = JSON.parse(markerRaw);
@@ -34599,7 +35111,7 @@ async function runWikiExport(params) {
         ]
       };
     } finally {
-      await fs7.rm(tmpStageDir2, { recursive: true, force: true }).catch(() => {
+      await fs8.rm(tmpStageDir2, { recursive: true, force: true }).catch(() => {
       });
     }
   }
@@ -34623,8 +35135,8 @@ async function runWikiExport(params) {
       results: []
     };
   }
-  const tmpStageDir = await fs7.mkdtemp(
-    path7.join(os5.tmpdir(), "rwiki-mod-export-")
+  const tmpStageDir = await fs8.mkdtemp(
+    path8.join(os6.tmpdir(), "rwiki-mod-export-")
   );
   try {
     const stageRes = await execRwiki(
@@ -34646,8 +35158,8 @@ async function runWikiExport(params) {
     }
     let stageMarker = {};
     try {
-      const rawMarker = await fs7.readFile(
-        path7.join(tmpStageDir, EXPORT_MARKER_NAME),
+      const rawMarker = await fs8.readFile(
+        path8.join(tmpStageDir, EXPORT_MARKER_NAME),
         "utf8"
       );
       stageMarker = JSON.parse(rawMarker);
@@ -34657,8 +35169,8 @@ async function runWikiExport(params) {
     let stageKnowledge = stageMarker;
     if (format === "json") {
       try {
-        const rawKnowledge = await fs7.readFile(
-          path7.join(tmpStageDir, "knowledge.json"),
+        const rawKnowledge = await fs8.readFile(
+          path8.join(tmpStageDir, "knowledge.json"),
           "utf8"
         );
         stageKnowledge = JSON.parse(rawKnowledge);
@@ -34671,7 +35183,7 @@ async function runWikiExport(params) {
     for (const rel of mdFiles) {
       mdContents.set(
         rel,
-        await fs7.readFile(path7.join(tmpStageDir, rel), "utf8")
+        await fs8.readFile(path8.join(tmpStageDir, rel), "utf8")
       );
     }
     const plans = [];
@@ -34931,15 +35443,4447 @@ async function runWikiExport(params) {
       results
     };
   } finally {
-    await fs7.rm(tmpStageDir, { recursive: true, force: true }).catch(() => {
+    await fs8.rm(tmpStageDir, { recursive: true, force: true }).catch(() => {
     });
   }
 }
 
-// src/core/lang-workspace.ts
+// src/core/github-pages-sync.ts
+import { execFile as execFile3 } from "node:child_process";
+import * as crypto8 from "node:crypto";
+import * as fs10 from "node:fs/promises";
+import * as os8 from "node:os";
+import * as path10 from "node:path";
+import { promisify as promisify2 } from "node:util";
+
+// src/core/github-wiki-sync.ts
+import { execFile as execFile2 } from "node:child_process";
 import * as crypto7 from "node:crypto";
-import * as fs8 from "node:fs/promises";
-import * as path8 from "node:path";
+import * as fs9 from "node:fs/promises";
+import * as os7 from "node:os";
+import * as path9 from "node:path";
+import { promisify } from "node:util";
+var execFileAsync = promisify(execFile2);
+var GITHUB_WIKI_WORKFLOW_REL_PATH = ".github/workflows/sync-wiki.yml";
+async function runGit(cwd, args, timeoutMs = 5e3) {
+  try {
+    const { stdout } = await execFileAsync("git", args, {
+      cwd,
+      timeout: timeoutMs,
+      maxBuffer: 512 * 1024,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }
+    });
+    return stdout.trim();
+  } catch {
+    return "";
+  }
+}
+async function runGitDetailed(cwd, args, timeoutMs = 2e4) {
+  try {
+    const { stdout, stderr } = await execFileAsync("git", args, {
+      cwd,
+      timeout: timeoutMs,
+      maxBuffer: 2 * 1024 * 1024,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }
+    });
+    return { ok: true, stdout: stdout.trim(), stderr: stderr.trim() };
+  } catch (err) {
+    const e = err;
+    return {
+      ok: false,
+      stdout: (e.stdout ?? "").toString().trim(),
+      stderr: (e.stderr ?? e.message ?? "").toString().trim()
+    };
+  }
+}
+function deriveGithubWikiGitUrl(remoteUrl) {
+  const raw = remoteUrl.trim();
+  if (!raw) return null;
+  const parsed = parseGithubRemoteUrl(raw);
+  if (!parsed) return null;
+  if (/^git@/i.test(raw) || /^ssh:\/\//i.test(raw)) {
+    return raw.replace(/\.git\/?$/i, "").replace(/\/+$/, "") + ".wiki.git";
+  }
+  return `https://${parsed.host}/${parsed.ownerRepo}.wiki.git`;
+}
+var wikiInitProbeCache = /* @__PURE__ */ new Map();
+var WIKI_PROBE_TTL_MS = 6e4;
+async function probeGithubWikiRepoInitialized(cwd, wikiGitUrl, forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh) {
+    const cached2 = wikiInitProbeCache.get(wikiGitUrl);
+    if (cached2 && now - cached2.checkedAt < WIKI_PROBE_TTL_MS) {
+      return cached2.initialized;
+    }
+  }
+  const res = await runGitDetailed(cwd, ["ls-remote", "--", wikiGitUrl], 8e3);
+  if (res.ok) {
+    wikiInitProbeCache.set(wikiGitUrl, { initialized: true, checkedAt: now });
+    return true;
+  }
+  const combined = `${res.stderr}
+${res.stdout}`.toLowerCase();
+  if (combined.includes("repository not found") || combined.includes("not found") || combined.includes("does not appear to be a git repository")) {
+    wikiInitProbeCache.set(wikiGitUrl, { initialized: false, checkedAt: now });
+    return false;
+  }
+  return null;
+}
+function parseGithubRemoteUrl(remoteUrl) {
+  const raw = remoteUrl.trim();
+  if (!raw || raw.startsWith("-")) return null;
+  const isSafeOwnerRepo = (ownerRepo) => {
+    const parts = ownerRepo.split("/");
+    if (parts.length !== 2) return false;
+    const [owner, repo] = parts;
+    if (!owner || !repo) return false;
+    if (owner === "." || owner === ".." || repo === "." || repo === ".." || owner.startsWith("-") || repo.startsWith("-")) {
+      return false;
+    }
+    return true;
+  };
+  const httpsMatch = raw.match(
+    /^https?:\/\/(?:[A-Za-z0-9._:@%-]+@)?([^/]+)\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?\/?$/i
+  );
+  if (httpsMatch) {
+    const host = httpsMatch[1].toLowerCase();
+    const ownerRepo = httpsMatch[2];
+    if ((host === "github.com" || host.endsWith(".github.com")) && isSafeOwnerRepo(ownerRepo)) {
+      return {
+        host,
+        ownerRepo,
+        wikiUrl: `https://${host}/${ownerRepo}/wiki`
+      };
+    }
+    return null;
+  }
+  const scpMatch = raw.match(
+    /^(?:[A-Za-z0-9._][A-Za-z0-9._-]*@)?([A-Za-z0-9.-]+):([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?\/?$/
+  );
+  if (scpMatch) {
+    const host = scpMatch[1].toLowerCase();
+    const ownerRepo = scpMatch[2];
+    if ((host === "github.com" || host.endsWith(".github.com")) && isSafeOwnerRepo(ownerRepo)) {
+      return {
+        host,
+        ownerRepo,
+        wikiUrl: `https://${host}/${ownerRepo}/wiki`
+      };
+    }
+    return null;
+  }
+  const sshUrlMatch = raw.match(
+    /^ssh:\/\/(?:[A-Za-z0-9._][A-Za-z0-9._-]*@)?([^/:]+)(?::\d+)?\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?\/?$/i
+  );
+  if (sshUrlMatch) {
+    const host = sshUrlMatch[1].toLowerCase();
+    const ownerRepo = sshUrlMatch[2];
+    if ((host === "github.com" || host.endsWith(".github.com")) && isSafeOwnerRepo(ownerRepo)) {
+      return {
+        host,
+        ownerRepo,
+        wikiUrl: `https://${host}/${ownerRepo}/wiki`
+      };
+    }
+  }
+  return null;
+}
+function sanitizeBranchName(name) {
+  const cleaned = name.trim();
+  if (!cleaned || cleaned === "HEAD") return "";
+  if (!/^[A-Za-z0-9._/-]+$/.test(cleaned)) return "";
+  if (cleaned.startsWith("-") || cleaned.includes("..") || cleaned.startsWith("/") || cleaned.endsWith("/")) {
+    return "";
+  }
+  return cleaned;
+}
+function buildGithubWikiSyncWorkflowYaml(branches) {
+  const normalized = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const b of branches) {
+    const safe = sanitizeBranchName(b);
+    if (safe && !seen.has(safe)) {
+      seen.add(safe);
+      normalized.push(safe);
+    }
+  }
+  if (normalized.length === 0) {
+    normalized.push("main", "master");
+  }
+  const branchLines = normalized.map((b) => `      - ${JSON.stringify(b)}`).join("\n");
+  return `name: Sync RepoWiki to GitHub Wiki
+
+"on":
+  push:
+    branches:
+${branchLines}
+    paths:
+      - ".rwiki/knowledge/**"
+      - ".rwiki/config.yaml"
+      - ".github/workflows/sync-wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-github-wiki
+  cancel-in-progress: false
+
+jobs:
+  sync-wiki:
+    name: Sync .rwiki/knowledge to GitHub Wiki
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check knowledge directory
+        id: check
+        run: |
+          if [ ! -d ".rwiki/knowledge" ] || [ -z "$(find .rwiki/knowledge -type f -name '*.md' -print -quit)" ]; then
+            echo "No Markdown entries found in .rwiki/knowledge; skipping wiki sync."
+            echo "has_entries=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_entries=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Clone GitHub Wiki repository
+        if: steps.check.outputs.has_entries == 'true'
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          WIKI_URL="https://x-access-token:\${GH_TOKEN}@\${GITHUB_SERVER_URL#https://}/\${GITHUB_REPOSITORY}.wiki.git"
+          if ! git clone --depth 1 "$WIKI_URL" _wiki_repo 2>clone_err.log; then
+            echo "::error::Failed to clone GitHub Wiki repository (\${GITHUB_REPOSITORY}.wiki.git)."
+            echo "Please ensure GitHub Wiki is enabled in Settings -> Features -> Wikis and at least one initial page has been created in the GitHub web UI."
+            sed 's/x-access-token:[^@]*@/x-access-token:***@/g' clone_err.log >&2
+            exit 1
+          fi
+          rm -f clone_err.log
+
+      - name: Render RepoWiki entries for GitHub Wiki
+        if: steps.check.outputs.has_entries == 'true'
+        env:
+          REPO_SLUG: \${{ github.repository }}
+          SERVER_URL: \${{ github.server_url }}
+          REF_NAME: \${{ github.ref_name }}
+          COMMIT_SHA: \${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import pathlib
+          import re
+          import urllib.parse
+
+          REPO_ROOT = pathlib.Path(".").resolve()
+          KNOWLEDGE_DIR = REPO_ROOT / ".rwiki" / "knowledge"
+          WIKI_DIR = REPO_ROOT / "_wiki_repo"
+          MANIFEST_NAME = ".rwiki-wiki-manifest.json"
+
+          REPO_SLUG = os.environ.get("REPO_SLUG", "").strip()
+          SERVER_URL = os.environ.get("SERVER_URL", "https://github.com").rstrip("/")
+          REF_NAME = os.environ.get("REF_NAME", "main").strip() or "main"
+          COMMIT_SHA = os.environ.get("COMMIT_SHA", "").strip()
+          SHORT_SHA = COMMIT_SHA[:7] if COMMIT_SHA else "local"
+
+          KIND_ORDER = [
+              "overview",
+              "architecture",
+              "module",
+              "interface",
+              "workflow",
+              "invariant",
+              "decision",
+              "testing",
+              "troubleshooting",
+              "lesson",
+          ]
+
+          def unquote_yaml(val: str) -> str:
+              s = val.strip()
+              if len(s) >= 2 and s[0] == "'" and s[-1] == "'":
+                  return s[1:-1].replace("''", "'")
+              if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
+                  try:
+                      return json.loads(s)
+                  except Exception:
+                      return s[1:-1]
+              return s
+
+          def parse_entry(md_path: pathlib.Path) -> dict:
+              raw = md_path.read_text(encoding="utf-8")
+              rel_id = md_path.relative_to(KNOWLEDGE_DIR).as_posix()
+              if rel_id.endswith(".md"):
+                  rel_id = rel_id[:-3]
+
+              meta = {
+                  "id": rel_id,
+                  "kind": "",
+                  "title": "",
+                  "summary": "",
+                  "related": [],
+              }
+              body = raw
+              if raw.startswith("---\\n"):
+                  end_idx = raw.find("\\n---\\n", 4)
+                  if end_idx != -1:
+                      header = raw[4:end_idx]
+                      body = raw[end_idx + 5 :]
+                      current_list = None
+                      lines = header.splitlines()
+                      i = 0
+                      while i < len(lines):
+                          line = lines[i]
+                          if current_list and re.match(r"^\\s+-\\s+", line):
+                              item = re.sub(r"^\\s+-\\s+", "", line).strip()
+                              if item:
+                                  meta[current_list].append(unquote_yaml(item))
+                              i += 1
+                              continue
+                          m = re.match(r"^([A-Za-z0-9_-]+):\\s*(.*)$", line)
+                          if m:
+                              key, val = m.group(1), m.group(2).strip()
+                              current_list = None
+                              if key in ("id", "kind", "title", "summary"):
+                                  if val in ("|", ">", "|-", ">-"):
+                                      block = []
+                                      i += 1
+                                      while i < len(lines) and (lines[i].startswith("  ") or lines[i] == ""):
+                                          block.append(lines[i][2:] if lines[i].startswith("  ") else "")
+                                          i += 1
+                                      meta[key] = " ".join(x.strip() for x in block if x.strip()) if val.startswith(">") else "\\n".join(block).strip()
+                                      continue
+                                  elif val:
+                                      meta[key] = unquote_yaml(val)
+                              elif key == "related":
+                                  if val.startswith("[") and val.endswith("]"):
+                                      inner = val[1:-1].strip()
+                                      if inner:
+                                          meta["related"] = [unquote_yaml(p) for p in inner.split(",") if p.strip()]
+                                  elif not val:
+                                      current_list = "related"
+                          i += 1
+
+              body = body.lstrip("\\n")
+              if not meta["title"]:
+                  h1 = re.search(r"^#\\s+(.+)$", body, re.MULTILINE)
+                  meta["title"] = h1.group(1).strip() if h1 else rel_id
+              if not meta["id"]:
+                  meta["id"] = rel_id
+              meta["body"] = body
+              return meta
+
+          def page_slug(entry_id: str) -> str:
+              if entry_id == "overview":
+                  return "Home"
+              return entry_id.replace("/", "--")
+
+          CITATION_RE = re.compile(r"\`([A-Za-z0-9_./-]+\\.[A-Za-z0-9_+-]+):(\\d+)(?:-(\\d+))?\`")
+
+          def linkify_citations(body: str) -> str:
+              if not REPO_SLUG:
+                  return body
+              out_lines = []
+              in_fence = False
+              for line in body.splitlines(keepends=True):
+                  stripped = line.lstrip()
+                  if stripped.startswith("\`\`\`") or stripped.startswith("~~~"):
+                      in_fence = not in_fence
+                      out_lines.append(line)
+                      continue
+                  if in_fence:
+                      out_lines.append(line)
+                      continue
+
+                  def repl(match: re.Match) -> str:
+                      rel_path, start, end = match.group(1), match.group(2), match.group(3)
+                      candidate = (REPO_ROOT / rel_path).resolve()
+                      try:
+                          candidate.relative_to(REPO_ROOT)
+                      except ValueError:
+                          return match.group(0)
+                      if not candidate.is_file():
+                          return match.group(0)
+                      encoded_path = "/".join(urllib.parse.quote(seg) for seg in rel_path.split("/"))
+                      anchor = f"#L{start}-L{end}" if end else f"#L{start}"
+                      url = f"{SERVER_URL}/{REPO_SLUG}/blob/{urllib.parse.quote(REF_NAME, safe='/')}/{encoded_path}{anchor}"
+                      return f"[\`{rel_path}:{start}{('-' + end) if end else ''}\`]({url})"
+
+                  out_lines.append(CITATION_RE.sub(repl, line))
+              return "".join(out_lines)
+
+          def sort_key(entry: dict):
+              eid = entry["id"]
+              if eid == "overview":
+                  return (0, 0, eid)
+              if eid == "architecture":
+                  return (1, 0, eid)
+              kind_rank = KIND_ORDER.index(entry["kind"]) if entry["kind"] in KIND_ORDER else len(KIND_ORDER)
+              return (2, kind_rank, eid)
+
+          entries = [parse_entry(p) for p in sorted(KNOWLEDGE_DIR.rglob("*.md"))]
+          entries_by_id = {e["id"]: e for e in entries}
+
+          top_level = []
+          children_map: dict[str, list[dict]] = {}
+          orphan_nested = []
+          for e in sorted(entries, key=sort_key):
+              eid = e["id"]
+              if "/" in eid:
+                  parent_id = eid.split("/", 1)[0]
+                  if parent_id in entries_by_id:
+                      children_map.setdefault(parent_id, []).append(e)
+                  else:
+                      orphan_nested.append(e)
+              else:
+                  top_level.append(e)
+
+          for k in children_map:
+              children_map[k].sort(key=lambda x: x["id"])
+
+          def render_catalog_tree(include_home: bool = True) -> str:
+              lines = []
+              for e in top_level:
+                  if not include_home and e["id"] == "overview":
+                      continue
+                  slug = page_slug(e["id"])
+                  lines.append(f"- [{e['title']}]({slug})")
+                  for child in children_map.get(e["id"], []):
+                      cslug = page_slug(child["id"])
+                      lines.append(f"  - [{child['title']}]({cslug})")
+              if orphan_nested:
+                  grouped: dict[str, list[dict]] = {}
+                  for e in orphan_nested:
+                      prefix = e["id"].split("/", 1)[0]
+                      grouped.setdefault(prefix, []).append(e)
+                  for prefix in sorted(grouped):
+                      lines.append(f"- **{prefix}**")
+                      for child in sorted(grouped[prefix], key=lambda x: x["id"]):
+                          lines.append(f"  - [{child['title']}]({page_slug(child['id'])})")
+              return "\\n".join(lines)
+
+          def render_entry_page(e: dict) -> str:
+              parts = []
+              body = linkify_citations(e["body"]).strip()
+              if not re.match(r"^#\\s+", body):
+                  parts.append(f"# {e['title']}")
+              if e["summary"]:
+                  parts.append(f"> {e['summary']}")
+              if body:
+                  parts.append(body)
+
+              rel_links = []
+              for rid in e.get("related", []):
+                  if rid in entries_by_id and rid != e["id"]:
+                      target = entries_by_id[rid]
+                      rel_links.append(f"- [{target['title']}]({page_slug(rid)})")
+              if rel_links:
+                  parts.append("## Related Pages\\n\\n" + "\\n".join(rel_links))
+              return "\\n\\n".join(parts).rstrip() + "\\n"
+
+          generated_files: set[str] = set()
+
+          overview_entry = entries_by_id.get("overview")
+          for e in entries:
+              if e["id"] == "overview":
+                  continue
+              fname = f"{page_slug(e['id'])}.md"
+              (WIKI_DIR / fname).write_text(render_entry_page(e), encoding="utf-8")
+              generated_files.add(fname)
+
+          home_parts = []
+          if overview_entry:
+              home_parts.append(render_entry_page(overview_entry).rstrip())
+              home_parts.append("---\\n\\n## Wiki Catalog\\n\\n" + render_catalog_tree(include_home=False))
+          else:
+              repo_title = REPO_SLUG.split("/")[-1] if REPO_SLUG else REPO_ROOT.name
+              home_parts.append(f"# {repo_title} Wiki\\n\\n## Wiki Catalog\\n\\n" + render_catalog_tree(include_home=True))
+          (WIKI_DIR / "Home.md").write_text("\\n\\n".join(home_parts).rstrip() + "\\n", encoding="utf-8")
+          generated_files.add("Home.md")
+
+          sidebar_lines = ["### Navigation", "", render_catalog_tree(include_home=True)]
+          (WIKI_DIR / "_Sidebar.md").write_text("\\n".join(sidebar_lines).rstrip() + "\\n", encoding="utf-8")
+          generated_files.add("_Sidebar.md")
+
+          now_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+          footer = f"_Auto-synced from \`.rwiki/knowledge/\` (\`{SHORT_SHA}\`) on {now_utc} by RepoWiki._\\n"
+          (WIKI_DIR / "_Footer.md").write_text(footer, encoding="utf-8")
+          generated_files.add("_Footer.md")
+
+          manifest_path = WIKI_DIR / MANIFEST_NAME
+          previous_files: list[str] = []
+          if manifest_path.is_file():
+              try:
+                  previous_files = json.loads(manifest_path.read_text(encoding="utf-8")).get("files", [])
+              except Exception:
+                  previous_files = []
+
+          for old_name in previous_files:
+              if old_name not in generated_files and "/" not in old_name and ".." not in old_name:
+                  old_path = WIKI_DIR / old_name
+                  if old_path.is_file():
+                      old_path.unlink()
+
+          manifest_path.write_text(
+              json.dumps({"managedBy": "RepoWiki", "files": sorted(generated_files)}, indent=2) + "\\n",
+              encoding="utf-8",
+          )
+          print(f"Rendered {len(generated_files)} GitHub Wiki files from {len(entries)} knowledge entries.")
+          PY
+
+      - name: Commit and push to GitHub Wiki
+        if: steps.check.outputs.has_entries == 'true'
+        working-directory: _wiki_repo
+        run: |
+          set -eu
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "GitHub Wiki is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "docs(wiki): sync RepoWiki (\${GITHUB_SHA::7})"
+          git push
+`;
+}
+async function inspectGithubWikiSync(rootPath, options) {
+  const emptyRecord = await getGithubWikiSyncRecord(rootPath);
+  if (!rootPath.trim() || !await isExistingDirectory(rootPath)) {
+    return {
+      isGitRepo: false,
+      remoteUrl: "",
+      isGithubRemote: false,
+      ownerRepo: "",
+      wikiUrl: "",
+      defaultBranch: "main",
+      workflowRelPath: GITHUB_WIKI_WORKFLOW_REL_PATH,
+      workflowExists: false,
+      workflowTracked: false,
+      workflowDirty: false,
+      uncommittedKnowledgeCount: 0,
+      wikiRepoInitialized: null,
+      hasKnowledge: false,
+      autoPushEnabled: emptyRecord.autoPush,
+      lastPushAt: emptyRecord.lastPushAt,
+      lastPushOk: emptyRecord.lastPushOk,
+      lastPushMessage: emptyRecord.lastPushMessage,
+      lastPushPages: emptyRecord.lastPushPages
+    };
+  }
+  const [
+    insideTree,
+    remoteUrl,
+    originHead,
+    curBranch,
+    workflowLs,
+    workflowPorcelain,
+    knowledgePorcelain
+  ] = await Promise.all([
+    runGit(rootPath, ["rev-parse", "--is-inside-work-tree"]),
+    runGit(rootPath, ["remote", "get-url", "origin"]),
+    runGit(rootPath, ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]),
+    runGit(rootPath, ["rev-parse", "--abbrev-ref", "HEAD"]),
+    runGit(rootPath, ["ls-files", "--", GITHUB_WIKI_WORKFLOW_REL_PATH]),
+    runGit(rootPath, [
+      "status",
+      "--porcelain",
+      "--",
+      GITHUB_WIKI_WORKFLOW_REL_PATH
+    ]),
+    runGit(rootPath, [
+      "status",
+      "--porcelain",
+      "-uall",
+      "--",
+      ".rwiki/knowledge"
+    ])
+  ]);
+  const isGitRepo = insideTree === "true";
+  const parsed = parseGithubRemoteUrl(remoteUrl);
+  const originBranch = originHead.replace(/^origin\//, "");
+  const defaultBranch = sanitizeBranchName(originBranch) || sanitizeBranchName(curBranch) || "main";
+  const workflowPath = path9.join(rootPath, GITHUB_WIKI_WORKFLOW_REL_PATH);
+  let workflowExists = false;
+  try {
+    const st = await fs9.lstat(workflowPath);
+    workflowExists = !st.isSymbolicLink() && st.isFile();
+  } catch {
+    workflowExists = false;
+  }
+  const workflowTracked = Boolean(workflowLs.trim());
+  const workflowDirty = Boolean(workflowPorcelain.trim());
+  const uncommittedKnowledgeCount = knowledgePorcelain ? knowledgePorcelain.split("\n").map((l) => l.trim()).filter((l) => l && !l.endsWith(".gitkeep")).length : 0;
+  let hasKnowledge = false;
+  try {
+    const kDir = path9.join(rootPath, ".rwiki", "knowledge");
+    const st = await fs9.lstat(kDir);
+    if (!st.isSymbolicLink() && st.isDirectory()) {
+      const items = await fs9.readdir(kDir);
+      hasKnowledge = items.some((n) => n !== ".gitkeep");
+    }
+  } catch {
+    hasKnowledge = false;
+  }
+  let wikiRepoInitialized = null;
+  const wikiGitUrl = deriveGithubWikiGitUrl(remoteUrl);
+  if (isGitRepo && wikiGitUrl) {
+    wikiRepoInitialized = await probeGithubWikiRepoInitialized(
+      rootPath,
+      wikiGitUrl,
+      Boolean(options?.probeRemote)
+    );
+  }
+  return {
+    isGitRepo,
+    remoteUrl,
+    isGithubRemote: Boolean(parsed),
+    ownerRepo: parsed?.ownerRepo ?? "",
+    wikiUrl: parsed?.wikiUrl ?? "",
+    defaultBranch,
+    workflowRelPath: GITHUB_WIKI_WORKFLOW_REL_PATH,
+    workflowExists,
+    workflowTracked,
+    workflowDirty,
+    uncommittedKnowledgeCount,
+    wikiRepoInitialized,
+    hasKnowledge,
+    autoPushEnabled: emptyRecord.autoPush,
+    lastPushAt: emptyRecord.lastPushAt,
+    lastPushOk: emptyRecord.lastPushOk,
+    lastPushMessage: emptyRecord.lastPushMessage,
+    lastPushPages: emptyRecord.lastPushPages
+  };
+}
+function parseEntryFrontmatter(raw, fallbackId) {
+  const normalized = raw.replace(/\r\n/g, "\n");
+  let title = "";
+  let summary = "";
+  let kind = "";
+  let body = normalized;
+  if (normalized.startsWith("---\n")) {
+    const endIdx = normalized.indexOf("\n---\n", 4);
+    if (endIdx !== -1) {
+      const fm = normalized.slice(4, endIdx);
+      for (const line of fm.split("\n")) {
+        const m = line.match(/^([A-Za-z_]+):\s*(.*)$/);
+        if (!m) continue;
+        const k = m[1].trim();
+        const v = m[2].trim().replace(/^["']|["']$/g, "");
+        if (k === "title") title = v;
+        else if (k === "summary") summary = v;
+        else if (k === "kind") kind = v;
+      }
+      body = normalized.slice(endIdx + 5).replace(/^\n+/, "");
+    }
+  }
+  if (!title) {
+    const h1 = body.match(/^#\s+(.+)$/m);
+    if (h1) title = h1[1].trim();
+  }
+  if (!title) title = fallbackId;
+  return { title, summary, kind, body };
+}
+function entryIdToWikiPageName(entryId) {
+  return entryId.replace(/^\/+|\/+$/g, "").replace(/\//g, "--").replace(/[^A-Za-z0-9._\u4e00-\u9fff-]/g, "-");
+}
+function rewriteBodyForGithubWiki(body, ownerRepo, branch, knownFileSet) {
+  const lines = body.split("\n");
+  const out = [];
+  let inFence = false;
+  const citeRe = /`([A-Za-z0-9_./-]+\.[A-Za-z0-9]+):(\d+)(?:-(\d+))?`/g;
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) {
+      inFence = !inFence;
+      out.push(line);
+      continue;
+    }
+    if (inFence) {
+      out.push(line);
+      continue;
+    }
+    out.push(
+      line.replace(citeRe, (match, filePath, start, end) => {
+        if (!knownFileSet.has(filePath)) return match;
+        const anchor = end ? `#L${start}-L${end}` : `#L${start}`;
+        const url2 = `https://github.com/${ownerRepo}/blob/${encodeURIComponent(branch)}/${filePath}${anchor}`;
+        return `[\`${filePath}:${start}${end ? `-${end}` : ""}\`](${url2})`;
+      })
+    );
+  }
+  return out.join("\n");
+}
+async function renderKnowledgeToGithubWikiDir(rootPath, wikiDir, ownerRepo, branch, repoName, headSha) {
+  const rwikiDir = path9.join(rootPath, ".rwiki");
+  const rwikiStat = await fs9.lstat(rwikiDir);
+  if (rwikiStat.isSymbolicLink() || !rwikiStat.isDirectory()) {
+    throw new Error(".rwiki is a symbolic link or not a regular directory");
+  }
+  const knowledgeDir = path9.join(rwikiDir, "knowledge");
+  const knowledgeStat = await fs9.lstat(knowledgeDir);
+  if (knowledgeStat.isSymbolicLink() || !knowledgeStat.isDirectory()) {
+    throw new Error(".rwiki/knowledge is a symbolic link or not a regular directory");
+  }
+  const trackedOut = await runGit(rootPath, ["ls-files"]);
+  const knownFiles = new Set(
+    trackedOut.split("\n").map((s) => s.trim()).filter(Boolean)
+  );
+  const entries = [];
+  const walk = async (dir, prefix, depth) => {
+    if (depth > 5) return;
+    let items;
+    try {
+      items = await fs9.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const item of items) {
+      if (item.isSymbolicLink()) continue;
+      const full = path9.join(dir, item.name);
+      if (item.isDirectory()) {
+        await walk(full, prefix ? `${prefix}/${item.name}` : item.name, depth + 1);
+      } else if (item.isFile() && item.name.endsWith(".md")) {
+        const st = await fs9.lstat(full).catch(() => null);
+        if (!st || st.isSymbolicLink() || !st.isFile() || st.size > 4 * 1024 * 1024) {
+          continue;
+        }
+        const rel = prefix ? `${prefix}/${item.name}` : item.name;
+        const id = rel.replace(/\.md$/i, "");
+        const raw = await fs9.readFile(full, "utf8");
+        const parsed = parseEntryFrontmatter(raw, id);
+        entries.push({
+          id,
+          pageName: entryIdToWikiPageName(id),
+          title: parsed.title,
+          summary: parsed.summary,
+          kind: parsed.kind,
+          body: rewriteBodyForGithubWiki(parsed.body, ownerRepo, branch, knownFiles),
+          relPath: rel
+        });
+      }
+    }
+  };
+  await walk(knowledgeDir, "", 0);
+  entries.sort((a, b) => a.id.localeCompare(b.id));
+  const manifestPath = path9.join(wikiDir, ".repowiki-managed.json");
+  let prevManaged = [];
+  try {
+    const raw = await fs9.readFile(manifestPath, "utf8");
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      prevManaged = parsed.filter((x) => typeof x === "string");
+    }
+  } catch {
+    prevManaged = [];
+  }
+  const nextFiles = /* @__PURE__ */ new Map();
+  const overview = entries.find((e) => e.id === "overview") ?? entries.find((e) => e.id === "architecture") ?? entries[0];
+  const topEntries = entries.filter((e) => !e.id.includes("/"));
+  const grouped = /* @__PURE__ */ new Map();
+  for (const e of entries) {
+    if (e.id.includes("/")) {
+      const grp = e.id.split("/")[0];
+      const list = grouped.get(grp) ?? [];
+      list.push(e);
+      grouped.set(grp, list);
+    }
+  }
+  const homeLines = [];
+  if (overview) {
+    if (!overview.body.trimStart().startsWith("# ")) {
+      homeLines.push(`# ${overview.title}`, "");
+    }
+    homeLines.push(overview.body.trim(), "", "---", "");
+  } else {
+    homeLines.push(`# ${repoName} Wiki`, "");
+  }
+  homeLines.push("## \u76EE\u5F55\u5BFC\u822A", "");
+  for (const e of topEntries) {
+    const children = grouped.get(e.id) ?? [];
+    homeLines.push(
+      `- **[[${e.title}|${e.pageName}]]**${e.summary ? ` \u2014 ${e.summary}` : ""}`
+    );
+    for (const child of children) {
+      homeLines.push(
+        `  - [[${child.title}|${child.pageName}]]${child.summary ? ` \u2014 ${child.summary}` : ""}`
+      );
+    }
+  }
+  for (const [grp, children] of grouped.entries()) {
+    if (topEntries.some((t) => t.id === grp)) continue;
+    homeLines.push(`- **${grp}**`);
+    for (const child of children) {
+      homeLines.push(
+        `  - [[${child.title}|${child.pageName}]]${child.summary ? ` \u2014 ${child.summary}` : ""}`
+      );
+    }
+  }
+  homeLines.push("");
+  nextFiles.set("Home.md", homeLines.join("\n"));
+  const sideLines = [`### ${repoName}`, "", `- [[\u9996\u9875|Home]]`];
+  for (const e of topEntries) {
+    sideLines.push(`- [[${e.title}|${e.pageName}]]`);
+    const children = grouped.get(e.id) ?? [];
+    for (const child of children) {
+      sideLines.push(`  - [[${child.title}|${child.pageName}]]`);
+    }
+  }
+  for (const [grp, children] of grouped.entries()) {
+    if (topEntries.some((t) => t.id === grp)) continue;
+    sideLines.push(`- **${grp}**`);
+    for (const child of children) {
+      sideLines.push(`  - [[${child.title}|${child.pageName}]]`);
+    }
+  }
+  sideLines.push("");
+  nextFiles.set("_Sidebar.md", sideLines.join("\n"));
+  const shaShort = headSha ? headSha.slice(0, 7) : "local";
+  nextFiles.set(
+    "_Footer.md",
+    `Synced from [\`${ownerRepo}\`](https://github.com/${ownerRepo}) (\`${branch}\` @ \`${shaShort}\`) by RepoWiki \xB7 ${entries.length} pages.
+`
+  );
+  for (const e of entries) {
+    const pageFile = `${e.pageName}.md`;
+    const parts = [];
+    if (!e.body.trimStart().startsWith("# ")) {
+      parts.push(`# ${e.title}`, "");
+    }
+    if (e.summary && !e.body.includes(e.summary)) {
+      parts.push(`> ${e.summary}`, "");
+    }
+    parts.push(e.body.trim(), "");
+    nextFiles.set(pageFile, parts.join("\n"));
+  }
+  for (const oldFile of prevManaged) {
+    if (!nextFiles.has(oldFile) && !oldFile.includes("/") && !oldFile.includes("\\") && oldFile.endsWith(".md")) {
+      await fs9.rm(path9.join(wikiDir, oldFile), { force: true }).catch(() => {
+      });
+    }
+  }
+  for (const [fileName, content] of nextFiles.entries()) {
+    await fs9.writeFile(path9.join(wikiDir, fileName), content, "utf8");
+  }
+  await fs9.writeFile(
+    manifestPath,
+    JSON.stringify(Array.from(nextFiles.keys()).sort(), null, 2) + "\n",
+    "utf8"
+  );
+  return { pages: entries.length };
+}
+var pushLocks = /* @__PURE__ */ new Map();
+function pushGithubWikiNow(rootPath) {
+  const key = path9.resolve(rootPath);
+  const prev = pushLocks.get(key) ?? Promise.resolve();
+  const next = prev.catch(() => void 0).then(() => pushGithubWikiNowInternal(rootPath));
+  pushLocks.set(key, next);
+  return next;
+}
+async function pushGithubWikiNowInternal(rootPath) {
+  const status = await inspectGithubWikiSync(rootPath, { probeRemote: true });
+  if (!status.isGitRepo || !status.isGithubRemote) {
+    const msg = "\u5F53\u524D\u76EE\u5F55\u4E0D\u662F GitHub \u4ED3\u5E93\uFF0C\u65E0\u6CD5\u63A8\u9001\u5230 GitHub Wiki\u3002";
+    return {
+      ok: false,
+      changed: false,
+      pages: 0,
+      wikiUrl: status.wikiUrl,
+      wikiNotInitialized: false,
+      message: msg
+    };
+  }
+  if (!status.hasKnowledge) {
+    const msg = "\u5F53\u524D\u4ED3\u5E93\u5C1A\u65E0 .rwiki/knowledge \u77E5\u8BC6\u6761\u76EE\uFF0C\u8BF7\u5148\u751F\u6210 Wiki\u3002";
+    return {
+      ok: false,
+      changed: false,
+      pages: 0,
+      wikiUrl: status.wikiUrl,
+      wikiNotInitialized: false,
+      message: msg
+    };
+  }
+  const wikiGitUrl = deriveGithubWikiGitUrl(status.remoteUrl);
+  if (!wikiGitUrl) {
+    return {
+      ok: false,
+      changed: false,
+      pages: 0,
+      wikiUrl: status.wikiUrl,
+      wikiNotInitialized: false,
+      message: "\u65E0\u6CD5\u89E3\u6790 GitHub Wiki \u8FDC\u7AEF\u5730\u5740\u3002"
+    };
+  }
+  if (status.wikiRepoInitialized === false) {
+    const msg = `GitHub Wiki \u4ED3\u5E93\u5C1A\u672A\u521D\u59CB\u5316\uFF1A\u8BF7\u5148\u5728\u6D4F\u89C8\u5668\u6253\u5F00 ${status.wikiUrl} \u70B9\u51FB\u4E00\u6B21\u300CCreate the first page\u300D\u4FDD\u5B58\u9996\u9875\u540E\uFF0C\u5373\u53EF\u4E00\u952E\u6216\u81EA\u52A8\u63A8\u9001\u3002`;
+    await recordGithubWikiPushResult(rootPath, {
+      ok: false,
+      message: msg,
+      pages: 0
+    });
+    return {
+      ok: false,
+      changed: false,
+      pages: 0,
+      wikiUrl: status.wikiUrl,
+      wikiNotInitialized: true,
+      message: msg
+    };
+  }
+  const tmpDir = await fs9.mkdtemp(path9.join(os7.tmpdir(), "rwiki-gh-wiki-"));
+  try {
+    const cloneRes = await runGitDetailed(
+      tmpDir,
+      ["clone", "--depth", "1", "--", wikiGitUrl, "."],
+      3e4
+    );
+    if (!cloneRes.ok) {
+      const lower = `${cloneRes.stderr}
+${cloneRes.stdout}`.toLowerCase();
+      const notInit = lower.includes("repository not found") || lower.includes("not found");
+      if (notInit) {
+        wikiInitProbeCache.set(wikiGitUrl, {
+          initialized: false,
+          checkedAt: Date.now()
+        });
+      }
+      const msg2 = notInit ? `GitHub Wiki \u4ED3\u5E93\u5C1A\u672A\u521D\u59CB\u5316\uFF1A\u8BF7\u5148\u6253\u5F00 ${status.wikiUrl} \u70B9\u51FB\u4E00\u6B21\u300CCreate the first page\u300D\u4FDD\u5B58\u9996\u9875\u540E\u518D\u91CD\u8BD5\u3002` : `\u514B\u9686 GitHub Wiki \u5931\u8D25\uFF1A${cloneRes.stderr || cloneRes.stdout || "unknown error"}`;
+      await recordGithubWikiPushResult(rootPath, {
+        ok: false,
+        message: msg2,
+        pages: 0
+      });
+      return {
+        ok: false,
+        changed: false,
+        pages: 0,
+        wikiUrl: status.wikiUrl,
+        wikiNotInitialized: notInit,
+        message: msg2
+      };
+    }
+    wikiInitProbeCache.set(wikiGitUrl, {
+      initialized: true,
+      checkedAt: Date.now()
+    });
+    const headSha = await runGit(rootPath, ["rev-parse", "HEAD"]);
+    const repoName = status.ownerRepo.split("/")[1] || path9.basename(rootPath);
+    const { pages } = await renderKnowledgeToGithubWikiDir(
+      rootPath,
+      tmpDir,
+      status.ownerRepo,
+      status.defaultBranch,
+      repoName,
+      headSha
+    );
+    const diffCheck = await runGitDetailed(tmpDir, ["status", "--porcelain"]);
+    if (!diffCheck.stdout.trim()) {
+      const msg2 = `GitHub Wiki \u5DF2\u662F\u6700\u65B0\uFF08\u5171 ${pages} \u7BC7\uFF0C\u65E0\u5185\u5BB9\u53D8\u66F4\uFF09`;
+      await recordGithubWikiPushResult(rootPath, {
+        ok: true,
+        message: msg2,
+        pages
+      });
+      return {
+        ok: true,
+        changed: false,
+        pages,
+        wikiUrl: status.wikiUrl,
+        wikiNotInitialized: false,
+        message: msg2
+      };
+    }
+    const userName = await runGit(rootPath, ["config", "user.name"]) || "RepoWiki Bot";
+    const userEmail = await runGit(rootPath, ["config", "user.email"]) || "repowiki@users.noreply.github.com";
+    await runGitDetailed(tmpDir, ["config", "--", "user.name", userName]);
+    await runGitDetailed(tmpDir, ["config", "--", "user.email", userEmail]);
+    await runGitDetailed(tmpDir, ["add", "-A"]);
+    const commitMsg = `docs(wiki): sync ${pages} RepoWiki pages (${headSha ? headSha.slice(0, 7) : "local"})`;
+    const commitRes = await runGitDetailed(tmpDir, ["commit", "-m", commitMsg]);
+    if (!commitRes.ok) {
+      const msg2 = `\u63D0\u4EA4 Wiki \u53D8\u66F4\u5931\u8D25\uFF1A${commitRes.stderr || commitRes.stdout}`;
+      await recordGithubWikiPushResult(rootPath, {
+        ok: false,
+        message: msg2,
+        pages
+      });
+      return {
+        ok: false,
+        changed: false,
+        pages,
+        wikiUrl: status.wikiUrl,
+        wikiNotInitialized: false,
+        message: msg2
+      };
+    }
+    const pushRes = await runGitDetailed(tmpDir, ["push", "origin", "HEAD"], 45e3);
+    if (!pushRes.ok) {
+      const msg2 = `\u63A8\u9001\u5230 GitHub Wiki \u5931\u8D25\uFF1A${pushRes.stderr || pushRes.stdout}`;
+      await recordGithubWikiPushResult(rootPath, {
+        ok: false,
+        message: msg2,
+        pages
+      });
+      return {
+        ok: false,
+        changed: false,
+        pages,
+        wikiUrl: status.wikiUrl,
+        wikiNotInitialized: false,
+        message: msg2
+      };
+    }
+    const msg = `\u5DF2\u63A8\u9001 ${pages} \u7BC7 Wiki \u5230 GitHub Wiki\uFF08${status.ownerRepo}\uFF09`;
+    await recordGithubWikiPushResult(rootPath, {
+      ok: true,
+      message: msg,
+      pages
+    });
+    return {
+      ok: true,
+      changed: true,
+      pages,
+      wikiUrl: status.wikiUrl,
+      wikiNotInitialized: false,
+      message: msg
+    };
+  } finally {
+    await fs9.rm(tmpDir, { recursive: true, force: true }).catch(() => {
+    });
+  }
+}
+async function installGithubWikiSyncWorkflow(rootPath, requestedBranches) {
+  const status = await inspectGithubWikiSync(rootPath);
+  if (!await isExistingDirectory(rootPath)) {
+    return {
+      ok: false,
+      workflowPath: "",
+      workflowRelPath: GITHUB_WIKI_WORKFLOW_REL_PATH,
+      branches: [],
+      wikiUrl: "",
+      message: `\u76EE\u5F55\u4E0D\u5B58\u5728\uFF1A${rootPath}`
+    };
+  }
+  const branches = requestedBranches && requestedBranches.length > 0 ? requestedBranches : Array.from(new Set([status.defaultBranch, "main", "master"].filter(Boolean)));
+  const workflowsDir = path9.join(rootPath, ".github", "workflows");
+  const workflowPath = path9.join(workflowsDir, "sync-wiki.yml");
+  await assertConfinedNoSymlinkPath(
+    rootPath,
+    path9.join(rootPath, ".github"),
+    ".github directory"
+  );
+  await assertConfinedNoSymlinkPath(
+    rootPath,
+    workflowsDir,
+    ".github/workflows directory"
+  );
+  await assertConfinedNoSymlinkPath(
+    rootPath,
+    workflowPath,
+    "GitHub Actions workflow file"
+  );
+  await fs9.mkdir(workflowsDir, { recursive: true });
+  const content = buildGithubWikiSyncWorkflowYaml(branches);
+  const tmpPath = `${workflowPath}.tmp-${process.pid}-${crypto7.randomUUID()}`;
+  await fs9.writeFile(tmpPath, content, { encoding: "utf8", mode: 420 });
+  await fs9.rename(tmpPath, workflowPath);
+  return {
+    ok: true,
+    workflowPath,
+    workflowRelPath: GITHUB_WIKI_WORKFLOW_REL_PATH,
+    branches,
+    wikiUrl: status.wikiUrl,
+    message: `\u5DF2\u751F\u6210 ${GITHUB_WIKI_WORKFLOW_REL_PATH}\uFF08\u76D1\u542C\u5206\u652F\uFF1A${branches.join(", ")}\uFF09`
+  };
+}
+
+// src/core/github-pages-sync.ts
+var execFileAsync2 = promisify2(execFile3);
+var GITHUB_PAGES_WORKFLOW_REL_PATH = ".github/workflows/deploy-wiki-pages.yml";
+var DEFAULT_PAGES_BRANCH = "gh-pages";
+var KIND_ORDER = [
+  "overview",
+  "architecture",
+  "module",
+  "interface",
+  "workflow",
+  "invariant",
+  "decision",
+  "testing",
+  "troubleshooting",
+  "lesson"
+];
+var KIND_LABELS_ZH = {
+  overview: "\u603B\u89C8",
+  architecture: "\u67B6\u6784",
+  module: "\u6A21\u5757",
+  interface: "\u63A5\u53E3",
+  workflow: "\u6D41\u7A0B",
+  invariant: "\u7EA6\u675F",
+  decision: "\u51B3\u7B56",
+  testing: "\u6D4B\u8BD5",
+  troubleshooting: "\u6392\u969C",
+  lesson: "\u7ECF\u9A8C"
+};
+var RESERVED_SLUGS = /* @__PURE__ */ new Set(["index", "404", "assets"]);
+async function runCmd(bin, cwd, args, timeoutMs = 15e3) {
+  try {
+    const { stdout, stderr } = await execFileAsync2(bin, args, {
+      cwd,
+      timeout: timeoutMs,
+      maxBuffer: 4 * 1024 * 1024,
+      env: buildAugmentedEnv({ GIT_TERMINAL_PROMPT: "0", GH_PROMPT_DISABLED: "1" })
+    });
+    return {
+      ok: true,
+      stdout: stdout.trim(),
+      stderr: stderr.trim(),
+      code: 0
+    };
+  } catch (err) {
+    const e = err;
+    return {
+      ok: false,
+      stdout: (e.stdout ?? "").toString().trim(),
+      stderr: (e.stderr ?? e.message ?? "").toString().trim(),
+      code: typeof e.code === "number" ? e.code : null
+    };
+  }
+}
+function deriveExpectedPagesUrl(ownerRepo, host = "github.com") {
+  const parts = ownerRepo.split("/").filter(Boolean);
+  if (parts.length !== 2) return "";
+  const [owner, repo] = parts;
+  if (host === "github.com") {
+    if (repo.toLowerCase() === `${owner.toLowerCase()}.github.io`) {
+      return `https://${owner.toLowerCase()}.github.io/`;
+    }
+    return `https://${owner.toLowerCase()}.github.io/${repo}/`;
+  }
+  return `https://${host}/pages/${owner}/${repo}/`;
+}
+function sanitizeBranchName2(name) {
+  const cleaned = name.trim();
+  if (!cleaned || cleaned === "HEAD") return "";
+  if (!/^[A-Za-z0-9._/-]+$/.test(cleaned)) return "";
+  if (cleaned.startsWith("-") || cleaned.includes("..") || cleaned.startsWith("/") || cleaned.endsWith("/")) {
+    return "";
+  }
+  return cleaned;
+}
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function sanitizeHref(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return "#";
+  if (trimmed.startsWith("#") || trimmed.startsWith("/") || trimmed.startsWith("./") || trimmed.startsWith("../")) {
+    return trimmed;
+  }
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("mailto:")) {
+    return trimmed;
+  }
+  if (/^[a-z0-9_.-]+\.html(?:#[^\s]*)?$/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+    return "#";
+  }
+  return trimmed;
+}
+function unquoteYaml(val) {
+  const s = val.trim();
+  if (s.length >= 2 && s[0] === "'" && s[s.length - 1] === "'") {
+    return s.slice(1, -1).replace(/''/g, "'");
+  }
+  if (s.length >= 2 && s[0] === '"' && s[s.length - 1] === '"') {
+    try {
+      const parsed = JSON.parse(s);
+      return typeof parsed === "string" ? parsed : s.slice(1, -1);
+    } catch {
+      return s.slice(1, -1);
+    }
+  }
+  return s;
+}
+function parseEntryMarkdown(raw, relId, relPath) {
+  const normalized = raw.replace(/\r\n/g, "\n");
+  let id = relId;
+  let kind = "";
+  let title = "";
+  let summary = "";
+  let originAt = "";
+  let originCommit = "";
+  const tags = [];
+  const related = [];
+  let body = normalized;
+  if (normalized.startsWith("---\n")) {
+    const endIdx = normalized.indexOf("\n---\n", 4);
+    if (endIdx !== -1) {
+      const header = normalized.slice(4, endIdx);
+      body = normalized.slice(endIdx + 5).replace(/^\n+/, "");
+      const lines = header.split("\n");
+      let currentList = null;
+      let inOrigin = false;
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        if (currentList && /^\s+-\s+/.test(line)) {
+          const item = unquoteYaml(line.replace(/^\s+-\s+/, ""));
+          if (item) {
+            if (currentList === "tags") tags.push(item);
+            else related.push(item);
+          }
+          i += 1;
+          continue;
+        }
+        if (inOrigin && /^\s+[A-Za-z0-9_-]+:\s*/.test(line)) {
+          const om = line.match(/^\s+([A-Za-z0-9_-]+):\s*(.*)$/);
+          if (om) {
+            const ok = om[1];
+            const ov = unquoteYaml(om[2]);
+            if (ok === "at") originAt = ov;
+            else if (ok === "commit") originCommit = ov;
+          }
+          i += 1;
+          continue;
+        }
+        const m = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+        if (m) {
+          const key = m[1];
+          const val = m[2].trim();
+          currentList = null;
+          inOrigin = false;
+          if (key === "id" || key === "kind" || key === "title" || key === "summary") {
+            if (val === "|" || val === ">" || val === "|-" || val === ">-") {
+              const block = [];
+              i += 1;
+              while (i < lines.length && (lines[i].startsWith("  ") || lines[i] === "")) {
+                block.push(lines[i].startsWith("  ") ? lines[i].slice(2) : "");
+                i += 1;
+              }
+              const joined = val.startsWith(">") ? block.map((x) => x.trim()).filter(Boolean).join(" ") : block.join("\n").trim();
+              if (key === "id" && joined) id = joined;
+              else if (key === "kind") kind = joined;
+              else if (key === "title") title = joined;
+              else if (key === "summary") summary = joined;
+              continue;
+            } else if (val) {
+              const u = unquoteYaml(val);
+              if (key === "id") id = u;
+              else if (key === "kind") kind = u;
+              else if (key === "title") title = u;
+              else if (key === "summary") summary = u;
+            }
+          } else if (key === "tags" || key === "related") {
+            if (val.startsWith("[") && val.endsWith("]")) {
+              const inner = val.slice(1, -1).trim();
+              if (inner) {
+                for (const part of inner.split(",")) {
+                  const u = unquoteYaml(part);
+                  if (u) {
+                    if (key === "tags") tags.push(u);
+                    else related.push(u);
+                  }
+                }
+              }
+            } else if (!val) {
+              currentList = key;
+            }
+          } else if (key === "origin" && !val) {
+            inOrigin = true;
+          }
+        }
+        i += 1;
+      }
+    }
+  }
+  if (!title) {
+    const h1 = body.match(/^#\s+(.+)$/m);
+    if (h1) title = h1[1].trim();
+  }
+  if (!title) title = relId;
+  if (!id) id = relId;
+  return {
+    id,
+    slug: "",
+    href: "",
+    kind: kind || "module",
+    title,
+    summary,
+    tags,
+    related,
+    originAt,
+    originCommit,
+    body,
+    relPath
+  };
+}
+function slugifyEntryId(entryId) {
+  const base = entryId.replace(/^\/+|\/+$/g, "").replace(/\//g, "--").replace(/[^A-Za-z0-9._\u4e00-\u9fff-]/g, "-").replace(/-{3,}/g, "--");
+  if (!base || RESERVED_SLUGS.has(base.toLowerCase())) {
+    return `doc-${base || "entry"}`;
+  }
+  return base;
+}
+function slugifyHeading(text, used) {
+  const plain = text.replace(/`([^`]+)`/g, "$1").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_~]/g, "").trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]+/gu, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  const base = plain || "section";
+  let candidate = base;
+  let n = 2;
+  while (used.has(candidate)) {
+    candidate = `${base}-${n}`;
+    n += 1;
+  }
+  used.add(candidate);
+  return candidate;
+}
+function stripMarkdownToPlainText(md) {
+  return md.replace(/```[\s\S]*?```/g, " ").replace(/~~~[\s\S]*?~~~/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/^#{1,6}\s+/gm, "").replace(/^>\s?/gm, "").replace(/[*_~|]/g, " ").replace(/\s+/g, " ").trim();
+}
+function resolveWikiHref(rawTarget, ctx) {
+  const [rawPath, rawHash] = rawTarget.split("#");
+  const hash2 = rawHash ? `#${rawHash}` : "";
+  const cleaned = rawPath.trim().replace(/^\.\/+/, "").replace(/\.md$/i, "");
+  if (!cleaned) return null;
+  if (ctx.entriesById.has(cleaned)) {
+    return `${ctx.entriesById.get(cleaned).href}${hash2}`;
+  }
+  const curDir = ctx.currentEntryId.includes("/") ? ctx.currentEntryId.slice(0, ctx.currentEntryId.lastIndexOf("/")) : "";
+  if (curDir) {
+    const joined = path10.posix.normalize(path10.posix.join(curDir, cleaned));
+    if (ctx.entriesById.has(joined)) {
+      return `${ctx.entriesById.get(joined).href}${hash2}`;
+    }
+  }
+  return null;
+}
+function renderInline(text, ctx) {
+  const tokens = [];
+  const placeholder = (html) => {
+    const idx = tokens.length;
+    tokens.push(html);
+    return `\0TOK${idx}\0`;
+  };
+  let s = text.replace(/`([^`\n]+)`/g, (_m, code) => {
+    const trimmed = code.trim();
+    const cite = trimmed.match(/^([A-Za-z0-9_./-]+\.[A-Za-z0-9_+-]+):(\d+)(?:-(\d+))?$/);
+    if (cite && ctx.ownerRepo && ctx.knownFiles.has(cite[1])) {
+      const filePath = cite[1];
+      const start = cite[2];
+      const end = cite[3];
+      const encodedPath = filePath.split("/").map((seg) => encodeURIComponent(seg)).join("/");
+      const encodedBranch = ctx.branch.split("/").map((seg) => encodeURIComponent(seg)).join("/");
+      const anchor = end ? `#L${start}-L${end}` : `#L${start}`;
+      const url2 = `https://github.com/${ctx.ownerRepo}/blob/${encodedBranch}/${encodedPath}${anchor}`;
+      return placeholder(
+        `<a class="cite-link" href="${escapeHtml(url2)}" target="_blank" rel="noopener noreferrer" title="\u5728 GitHub \u67E5\u770B\u6E90\u7801 ${escapeHtml(trimmed)}"><code>${escapeHtml(trimmed)}</code></a>`
+      );
+    }
+    if (ctx.entriesById.has(trimmed) && trimmed !== ctx.currentEntryId) {
+      const target = ctx.entriesById.get(trimmed);
+      return placeholder(
+        `<a class="wiki-ref" href="${escapeHtml(target.href)}" title="${escapeHtml(target.title)}"><code>${escapeHtml(trimmed)}</code></a>`
+      );
+    }
+    return placeholder(`<code>${escapeHtml(code)}</code>`);
+  });
+  s = escapeHtml(s);
+  s = s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, p1, p2) => {
+    const label = p2 ? p1.trim() : p1.trim();
+    const targetId = (p2 ?? p1).trim();
+    const entry = ctx.entriesById.get(targetId);
+    if (entry) {
+      return placeholder(
+        `<a href="${escapeHtml(entry.href)}">${escapeHtml(label)}</a>`
+      );
+    }
+    return escapeHtml(label);
+  });
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/g, (_m, alt, url2, title) => {
+    const safeUrl = sanitizeHref(url2.replace(/&amp;/g, "&"));
+    const titleAttr = title ? ` title="${title}"` : "";
+    return placeholder(
+      `<img src="${escapeHtml(safeUrl)}" alt="${alt}" loading="lazy"${titleAttr} />`
+    );
+  });
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/g, (_m, label, url2, title) => {
+    const rawUrl = url2.replace(/&amp;/g, "&");
+    const wikiResolved = resolveWikiHref(rawUrl, ctx);
+    const finalHref = wikiResolved ?? sanitizeHref(rawUrl);
+    const isExternal = /^https?:\/\//i.test(finalHref);
+    const extra = isExternal ? ' target="_blank" rel="noopener noreferrer"' : "";
+    const titleAttr = title ? ` title="${title}"` : "";
+    return placeholder(
+      `<a href="${escapeHtml(finalHref)}"${titleAttr}${extra}>${label}</a>`
+    );
+  });
+  s = s.replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>");
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/__([^_\n]+)__/g, "<strong>$1</strong>");
+  s = s.replace(/(^|[^\w])\*([^*\n]+)\*(?!\w)/g, "$1<em>$2</em>");
+  s = s.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
+  let guard = 0;
+  while (s.includes("\0TOK") && guard < 10) {
+    s = s.replace(/\u0000TOK(\d+)\u0000/g, (_m, idx) => tokens[Number(idx)] ?? "");
+    guard += 1;
+  }
+  return s;
+}
+function splitTableCells(line) {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const cells = [];
+  let cur = "";
+  let inCode = false;
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i];
+    if (ch === "\\" && i + 1 < trimmed.length && trimmed[i + 1] === "|") {
+      cur += "|";
+      i += 1;
+      continue;
+    }
+    if (ch === "`") {
+      inCode = !inCode;
+      cur += ch;
+      continue;
+    }
+    if (ch === "|" && !inCode) {
+      cells.push(cur.trim());
+      cur = "";
+      continue;
+    }
+    cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+function isTableSeparator(line) {
+  const trimmed = line.trim();
+  if (!trimmed.includes("|") || !trimmed.includes("-")) return false;
+  const cells = splitTableCells(trimmed);
+  return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c.trim()));
+}
+function parseTableAlignments(line) {
+  return splitTableCells(line).map((c) => {
+    const t = c.trim();
+    if (t.startsWith(":") && t.endsWith(":")) return "center";
+    if (t.endsWith(":")) return "right";
+    if (t.startsWith(":")) return "left";
+    return "";
+  });
+}
+function renderMarkdownToHtml(markdown, ctx) {
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  const headings = [];
+  const usedIds = /* @__PURE__ */ new Set();
+  let hasMermaid = false;
+  let i = 0;
+  const isBlockStart = (idx) => {
+    if (idx >= lines.length) return true;
+    const l = lines[idx];
+    if (!l.trim()) return true;
+    if (/^\s*(?:```|~~~)/.test(l)) return true;
+    if (/^#{1,6}\s+/.test(l)) return true;
+    if (/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(l)) return true;
+    if (/^\s*>\s?/.test(l)) return true;
+    if (/^\s*(?:[-*+]|\d+\.)\s+/.test(l)) return true;
+    if (l.includes("|") && idx + 1 < lines.length && isTableSeparator(lines[idx + 1])) {
+      return true;
+    }
+    return false;
+  };
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+    const fenceMatch = line.match(/^(\s*)(`{3,}|~{3,})\s*([^\s`~]*)/);
+    if (fenceMatch) {
+      const fenceChar = fenceMatch[2][0];
+      const fenceLen = fenceMatch[2].length;
+      const lang = (fenceMatch[3] || "").toLowerCase();
+      const codeLines = [];
+      i += 1;
+      const closeRe = new RegExp(`^\\s*${fenceChar}{${fenceLen},}\\s*$`);
+      while (i < lines.length && !closeRe.test(lines[i])) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      const rawCode = codeLines.join("\n");
+      if (lang === "mermaid") {
+        hasMermaid = true;
+        out.push(
+          `<div class="mermaid-card"><div class="mermaid-header"><span>Mermaid \u67B6\u6784\u56FE</span></div><pre class="mermaid">${escapeHtml(rawCode)}</pre></div>`
+        );
+      } else {
+        const langLabel = lang || "text";
+        out.push(
+          `<div class="code-block"><div class="code-header"><span class="code-lang">${escapeHtml(langLabel)}</span><button type="button" class="copy-btn" data-copy-code aria-label="\u590D\u5236\u4EE3\u7801">\u590D\u5236</button></div><pre><code class="language-${escapeHtml(langLabel)}">${escapeHtml(rawCode)}</code></pre></div>`
+        );
+      }
+      continue;
+    }
+    const headingMatch = line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const rawText = headingMatch[2].trim();
+      const id = slugifyHeading(rawText, usedIds);
+      const plainText = rawText.replace(/`([^`]+)`/g, "$1").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_~]/g, "").trim();
+      if (level >= 2 && level <= 3) {
+        headings.push({ id, text: plainText, level });
+      }
+      out.push(
+        `<h${level} id="${escapeHtml(id)}"><a class="heading-anchor" href="#${escapeHtml(id)}" aria-hidden="true">#</a>${renderInline(rawText, ctx)}</h${level}>`
+      );
+      i += 1;
+      continue;
+    }
+    if (/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)) {
+      out.push("<hr />");
+      i += 1;
+      continue;
+    }
+    if (line.includes("|") && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+      const headers = splitTableCells(line);
+      const aligns = parseTableAlignments(lines[i + 1]);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes("|")) {
+        rows.push(splitTableCells(lines[i]));
+        i += 1;
+      }
+      const thead = headers.map((cell, col) => {
+        const al = aligns[col] ? ` style="text-align:${aligns[col]}"` : "";
+        return `<th${al}>${renderInline(cell, ctx)}</th>`;
+      }).join("");
+      const tbody = rows.map((row) => {
+        const cols = headers.map((_, col) => {
+          const al = aligns[col] ? ` style="text-align:${aligns[col]}"` : "";
+          return `<td${al}>${renderInline(row[col] ?? "", ctx)}</td>`;
+        }).join("");
+        return `<tr>${cols}</tr>`;
+      }).join("");
+      out.push(
+        `<div class="table-wrap"><table><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>`
+      );
+      continue;
+    }
+    if (/^\s*>\s?/.test(line)) {
+      const qLines = [];
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+        qLines.push(lines[i].replace(/^\s*>\s?/, ""));
+        i += 1;
+      }
+      const alertMatch = qLines[0]?.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i);
+      if (alertMatch) {
+        const alertType = alertMatch[1].toLowerCase();
+        const alertLabels = {
+          note: "\u8BF4\u660E",
+          tip: "\u63D0\u793A",
+          important: "\u91CD\u8981",
+          warning: "\u6CE8\u610F",
+          caution: "\u8B66\u793A"
+        };
+        const inner = renderMarkdownToHtml(qLines.slice(1).join("\n"), ctx);
+        if (inner.hasMermaid) hasMermaid = true;
+        out.push(
+          `<div class="callout callout-${alertType}"><div class="callout-title">${alertLabels[alertType] ?? alertMatch[1]}</div><div class="callout-body">${inner.html}</div></div>`
+        );
+      } else {
+        const inner = renderMarkdownToHtml(qLines.join("\n"), ctx);
+        if (inner.hasMermaid) hasMermaid = true;
+        out.push(`<blockquote>${inner.html}</blockquote>`);
+      }
+      continue;
+    }
+    const listStart = line.match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
+    if (listStart) {
+      const listHtml = parseListBlock(lines, i, ctx);
+      out.push(listHtml.html);
+      i = listHtml.nextIndex;
+      continue;
+    }
+    const pLines = [line.trim()];
+    i += 1;
+    while (i < lines.length && !isBlockStart(i)) {
+      pLines.push(lines[i].trim());
+      i += 1;
+    }
+    out.push(`<p>${renderInline(pLines.join(" "), ctx)}</p>`);
+  }
+  return { html: out.join("\n"), headings, hasMermaid };
+}
+function parseListBlock(lines, startIdx, ctx) {
+  const firstMatch = lines[startIdx].match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
+  if (!firstMatch) return { html: "", nextIndex: startIdx };
+  const baseIndent = firstMatch[1].length;
+  const isOrdered = /^\d+\.$/.test(firstMatch[2]);
+  const tag = isOrdered ? "ol" : "ul";
+  const items = [];
+  let i = startIdx;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      if (i + 1 < lines.length && lines[i + 1].match(/^(\s*)([-*+]|\d+\.)\s+/) && (lines[i + 1].match(/^(\s*)/)?.[1].length ?? 0) === baseIndent) {
+        i += 1;
+        continue;
+      }
+      break;
+    }
+    const m = line.match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
+    if (!m) break;
+    const indent = m[1].length;
+    const itemOrdered = /^\d+\.$/.test(m[2]);
+    if (indent < baseIndent) break;
+    if (indent > baseIndent) {
+      const nested = parseListBlock(lines, i, ctx);
+      if (items.length > 0) {
+        items[items.length - 1] = items[items.length - 1].replace(
+          /<\/li>$/,
+          `${nested.html}</li>`
+        );
+      } else {
+        items.push(`<li>${nested.html}</li>`);
+      }
+      i = nested.nextIndex;
+      continue;
+    }
+    if (itemOrdered !== isOrdered) break;
+    let itemText = m[3];
+    i += 1;
+    while (i < lines.length && lines[i].trim() && !/^(\s*)([-*+]|\d+\.)\s+/.test(lines[i]) && !/^\s*(?:```|~~~|#|>)/.test(lines[i]) && (lines[i].match(/^(\s*)/)?.[1].length ?? 0) > baseIndent) {
+      itemText += " " + lines[i].trim();
+      i += 1;
+    }
+    const taskMatch = itemText.match(/^\[([ xX])\]\s+(.*)$/);
+    if (taskMatch) {
+      const checked = taskMatch[1].toLowerCase() === "x";
+      items.push(
+        `<li class="task-item"><input type="checkbox" disabled${checked ? " checked" : ""} /> <span>${renderInline(taskMatch[2], ctx)}</span></li>`
+      );
+    } else {
+      items.push(`<li>${renderInline(itemText, ctx)}</li>`);
+    }
+  }
+  return { html: `<${tag}>${items.join("")}</${tag}>`, nextIndex: i };
+}
+function sortEntries(entries) {
+  return [...entries].sort((a, b) => {
+    const rank = (e) => {
+      if (e.id === "overview") return [0, 0, e.id];
+      if (e.id === "architecture") return [1, 0, e.id];
+      const kr = KIND_ORDER.indexOf(e.kind);
+      return [2, kr === -1 ? KIND_ORDER.length : kr, e.id];
+    };
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra[0] !== rb[0]) return ra[0] - rb[0];
+    if (ra[1] !== rb[1]) return ra[1] - rb[1];
+    return ra[2].localeCompare(rb[2]);
+  });
+}
+function buildNavTree(entries) {
+  const sorted = sortEntries(entries);
+  const byId = /* @__PURE__ */ new Map();
+  for (const e of sorted) byId.set(e.id, e);
+  const rootNodes = [];
+  const nodeMap = /* @__PURE__ */ new Map();
+  const ensureNode = (key) => {
+    const existing = nodeMap.get(key);
+    if (existing) return existing;
+    const entry = byId.get(key) ?? null;
+    const seg = key.includes("/") ? key.slice(key.lastIndexOf("/") + 1) : key;
+    const node = {
+      key,
+      label: entry?.title ?? seg,
+      entry,
+      children: []
+    };
+    nodeMap.set(key, node);
+    if (key.includes("/")) {
+      const parentKey = key.slice(0, key.lastIndexOf("/"));
+      const parent = ensureNode(parentKey);
+      parent.children.push(node);
+    } else {
+      rootNodes.push(node);
+    }
+    return node;
+  };
+  for (const e of sorted) {
+    const node = ensureNode(e.id);
+    node.entry = e;
+    node.label = e.title;
+  }
+  const sortTree = (nodes) => {
+    nodes.sort((a, b) => {
+      if (a.entry && b.entry) {
+        return sortEntries([a.entry, b.entry])[0] === a.entry ? -1 : 1;
+      }
+      return a.key.localeCompare(b.key);
+    });
+    for (const n of nodes) {
+      if (n.children.length > 0) sortTree(n.children);
+    }
+  };
+  sortTree(rootNodes);
+  return rootNodes;
+}
+function flattenNavEntries(nodes) {
+  const result = [];
+  const visit = (list) => {
+    for (const n of list) {
+      if (n.entry) result.push(n.entry);
+      if (n.children.length > 0) visit(n.children);
+    }
+  };
+  visit(nodes);
+  return result;
+}
+function nodeContainsEntry(node, targetId) {
+  if (node.entry?.id === targetId) return true;
+  return node.children.some((c) => nodeContainsEntry(c, targetId));
+}
+function renderNavHtml(nodes, activeId, depth = 0) {
+  const parts = [];
+  for (const node of nodes) {
+    const isActive = node.entry?.id === activeId;
+    const hasChildren = node.children.length > 0;
+    const isBranchActive = nodeContainsEntry(node, activeId);
+    if (hasChildren) {
+      const openAttr = isBranchActive || depth === 0 ? " open" : "";
+      const summaryContent = node.entry ? `<a class="nav-link${isActive ? " is-active" : ""}" href="${escapeHtml(node.entry.href)}"${isActive ? ' aria-current="page"' : ""}>${escapeHtml(node.label)}</a>` : `<span class="nav-group-label">${escapeHtml(node.label)}</span>`;
+      parts.push(
+        `<details class="nav-group" data-nav-key="${escapeHtml(node.key)}"${openAttr}><summary class="nav-summary"><span class="nav-chevron" aria-hidden="true"></span>${summaryContent}</summary><div class="nav-children">${renderNavHtml(node.children, activeId, depth + 1)}</div></details>`
+      );
+    } else if (node.entry) {
+      parts.push(
+        `<a class="nav-link nav-leaf${isActive ? " is-active" : ""}" href="${escapeHtml(node.entry.href)}"${isActive ? ' aria-current="page"' : ""}>${escapeHtml(node.label)}</a>`
+      );
+    }
+  }
+  return parts.join("");
+}
+function buildStaticCss() {
+  return `/* RepoWiki Static Site \u2014 Modern CSS with light-dark(), color-scheme & scroll-snap drawer */
+:root {
+  --bg-light: #ffffff;
+  --bg-dark: #0b1120;
+  --surface-light: #f8fafc;
+  --surface-dark: #111827;
+  --surface-elev-light: #f1f5f9;
+  --surface-elev-dark: #1e293b;
+  --fg-light: #0f172a;
+  --fg-dark: #f1f5f9;
+  --fg-muted-light: #475569;
+  --fg-muted-dark: #94a3b8;
+  --border-light: #e2e8f0;
+  --border-dark: #1e293b;
+  --accent-light: #2563eb;
+  --accent-dark: #60a5fa;
+  --accent-soft-light: #eff6ff;
+  --accent-soft-dark: #172554;
+  --code-bg-light: #f8fafc;
+  --code-bg-dark: #0f172a;
+  --code-inline-light: #f1f5f9;
+  --code-inline-dark: #1e293b;
+  --cite-bg-light: #ecfdf5;
+  --cite-bg-dark: #064e3b;
+  --cite-fg-light: #047857;
+  --cite-fg-dark: #6ee7b7;
+  --scroll-track-light: #f1f5f9;
+  --scroll-track-dark: #0f172a;
+  --scroll-thumb-light: #94a3b8;
+  --scroll-thumb-dark: #475569;
+
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-elev: var(--surface-elev-light);
+  --fg: var(--fg-light);
+  --fg-muted: var(--fg-muted-light);
+  --border: var(--border-light);
+  --accent: var(--accent-light);
+  --accent-soft: var(--accent-soft-light);
+  --code-bg: var(--code-bg-light);
+  --code-inline: var(--code-inline-light);
+  --cite-bg: var(--cite-bg-light);
+  --cite-fg: var(--cite-fg-light);
+  --scroll-track: var(--scroll-track-light);
+  --scroll-thumb: var(--scroll-thumb-light);
+
+  color-scheme: light dark;
+  --header-h: 56px;
+  --sidebar-w: 276px;
+  --toc-w: 224px;
+  --radius: 10px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-elev: var(--surface-elev-dark);
+    --fg: var(--fg-dark);
+    --fg-muted: var(--fg-muted-dark);
+    --border: var(--border-dark);
+    --accent: var(--accent-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --code-bg: var(--code-bg-dark);
+    --code-inline: var(--code-inline-dark);
+    --cite-bg: var(--cite-bg-dark);
+    --cite-fg: var(--cite-fg-dark);
+    --scroll-track: var(--scroll-track-dark);
+    --scroll-thumb: var(--scroll-thumb-dark);
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+  --bg: var(--bg-dark);
+  --surface: var(--surface-dark);
+  --surface-elev: var(--surface-elev-dark);
+  --fg: var(--fg-dark);
+  --fg-muted: var(--fg-muted-dark);
+  --border: var(--border-dark);
+  --accent: var(--accent-dark);
+  --accent-soft: var(--accent-soft-dark);
+  --code-bg: var(--code-bg-dark);
+  --code-inline: var(--code-inline-dark);
+  --cite-bg: var(--cite-bg-dark);
+  --cite-fg: var(--cite-fg-dark);
+  --scroll-track: var(--scroll-track-dark);
+  --scroll-thumb: var(--scroll-thumb-dark);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-elev: var(--surface-elev-light);
+  --fg: var(--fg-light);
+  --fg-muted: var(--fg-muted-light);
+  --border: var(--border-light);
+  --accent: var(--accent-light);
+  --accent-soft: var(--accent-soft-light);
+  --code-bg: var(--code-bg-light);
+  --code-inline: var(--code-inline-light);
+  --cite-bg: var(--cite-bg-light);
+  --cite-fg: var(--cite-fg-light);
+  --scroll-track: var(--scroll-track-light);
+  --scroll-thumb: var(--scroll-thumb-light);
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-elev: light-dark(var(--surface-elev-light), var(--surface-elev-dark));
+    --fg: light-dark(var(--fg-light), var(--fg-dark));
+    --fg-muted: light-dark(var(--fg-muted-light), var(--fg-muted-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+    --code-bg: light-dark(var(--code-bg-light), var(--code-bg-dark));
+    --code-inline: light-dark(var(--code-inline-light), var(--code-inline-dark));
+    --cite-bg: light-dark(var(--cite-bg-light), var(--cite-bg-dark));
+    --cite-fg: light-dark(var(--cite-fg-light), var(--cite-fg-dark));
+    --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+    --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+  }
+}
+
+html {
+  accent-color: var(--accent);
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  scroll-padding-top: calc(var(--header-h) + 20px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--fg);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Theme toggle icon visibility driven purely by CSS + meta */
+.theme-toggle .icon-to-light { display: none; }
+.theme-toggle .icon-to-dark { display: inline-flex; }
+@media (prefers-color-scheme: dark) {
+  .theme-toggle .icon-to-light { display: inline-flex; }
+  .theme-toggle .icon-to-dark { display: none; }
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .icon-to-light { display: inline-flex; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .icon-to-dark { display: none; }
+:root:has(> head > meta[name="color-scheme"][content="light"]) .theme-toggle .icon-to-light { display: none; }
+:root:has(> head > meta[name="color-scheme"][content="light"]) .theme-toggle .icon-to-dark { display: inline-flex; }
+
+/* Header */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-left, .header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--fg);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--accent);
+  background: var(--surface-elev);
+}
+
+.search-trigger {
+  min-width: 200px;
+  justify-content: space-between;
+  color: var(--fg-muted);
+}
+
+.kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg-muted);
+}
+
+.menu-btn {
+  display: none;
+  width: 34px;
+  padding: 0;
+}
+
+/* Main 3-column Shell */
+.layout-shell {
+  max-width: 1460px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--toc-w);
+  align-items: start;
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--header-h);
+  height: calc(100vh - var(--header-h));
+  overflow-y: auto;
+  padding: 16px 14px 32px;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  scrollbar-width: thin;
+}
+
+.sidebar-filter {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  margin-bottom: 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.sidebar-filter:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.nav-tree { display: flex; flex-direction: column; gap: 2px; }
+.nav-group { margin: 1px 0; }
+.nav-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  border-radius: 7px;
+  user-select: none;
+}
+.nav-summary::-webkit-details-marker { display: none; }
+.nav-chevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-muted);
+}
+.nav-chevron::before {
+  content: "\u25B8";
+  font-size: 11px;
+  transition: transform 0.15s ease;
+}
+.nav-group[open] > .nav-summary > .nav-chevron::before {
+  transform: rotate(90deg);
+}
+.nav-children {
+  margin-left: 11px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.nav-link, .nav-group-label {
+  display: block;
+  flex: 1;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+  text-decoration: none;
+  word-break: break-word;
+}
+.nav-group-label { font-weight: 600; color: var(--fg); }
+.nav-link:hover { color: var(--fg); background: var(--surface-elev); }
+.nav-link.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+/* Article Content */
+.content-wrap {
+  min-width: 0;
+  padding: 32px 44px 64px;
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.doc-meta-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.kind-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 11.5px;
+}
+
+.doc-title {
+  margin: 0 0 14px;
+  font-size: clamp(1.65rem, 2.4vw, 2.1rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+
+.doc-summary {
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  color: var(--fg-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.prose h1, .prose h2, .prose h3, .prose h4 {
+  color: var(--fg);
+  font-weight: 700;
+  line-height: 1.35;
+  margin-top: 1.9em;
+  margin-bottom: 0.7em;
+  position: relative;
+}
+.prose h2 {
+  font-size: 1.38rem;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--border);
+}
+.prose h3 { font-size: 1.12rem; }
+.prose h4 { font-size: 1rem; }
+
+.heading-anchor {
+  position: absolute;
+  left: -1.1em;
+  color: var(--accent);
+  text-decoration: none;
+  opacity: 0;
+  font-weight: 500;
+  transition: opacity 0.15s ease;
+}
+.prose h1:hover .heading-anchor,
+.prose h2:hover .heading-anchor,
+.prose h3:hover .heading-anchor,
+.prose h4:hover .heading-anchor,
+.heading-anchor:focus { opacity: 1; }
+
+.prose p { margin: 0 0 1em; }
+.prose ul, .prose ol { margin: 0 0 1.1em; padding-left: 1.55em; }
+.prose li { margin: 0.3em 0; }
+.prose li.task-item { list-style: none; margin-left: -1.2em; }
+.prose hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
+
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.prose a:hover { text-decoration-color: var(--accent); }
+
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.87em;
+  padding: 0.14em 0.38em;
+  border-radius: 5px;
+  background: var(--code-inline);
+  word-break: break-word;
+}
+
+.prose a.cite-link {
+  text-decoration: none;
+}
+.prose a.cite-link code {
+  background: var(--cite-bg);
+  color: var(--cite-fg);
+  border: 1px solid color-mix(in srgb, var(--cite-fg) 22%, transparent);
+}
+.prose a.cite-link:hover code {
+  border-color: var(--cite-fg);
+}
+
+.prose a.wiki-ref { text-decoration: none; }
+.prose a.wiki-ref code {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.code-block, .mermaid-card {
+  margin: 1.25em 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  overflow: hidden;
+}
+
+.code-header, .mermaid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.code-lang { font-family: var(--font-mono); text-transform: lowercase; }
+
+.copy-btn {
+  padding: 2px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.copy-btn:hover { color: var(--fg); border-color: var(--accent); }
+
+.code-block pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  line-height: 1.55;
+  font-size: 13px;
+}
+.code-block pre code {
+  padding: 0;
+  background: transparent;
+  word-break: normal;
+}
+
+.mermaid-card pre.mermaid {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  white-space: pre;
+}
+.mermaid-card .mermaid-rendered {
+  padding: 16px;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+}
+.mermaid-card svg { max-width: 100%; height: auto; }
+
+.table-wrap {
+  margin: 1.25em 0;
+  overflow-x: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.prose th, .prose td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.prose thead th {
+  background: var(--surface);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.prose tbody tr:last-child td { border-bottom: 0; }
+.prose tbody tr:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+
+.prose blockquote {
+  margin: 1.2em 0;
+  padding: 10px 16px;
+  border-left: 3px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-muted);
+  border-radius: 0 8px 8px 0;
+}
+.prose blockquote > :last-child { margin-bottom: 0; }
+
+.callout {
+  margin: 1.2em 0;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  background: var(--surface);
+}
+.callout-title { font-weight: 700; font-size: 13px; margin-bottom: 6px; color: var(--accent); }
+.callout-warning, .callout-caution { border-left-color: #d97706; }
+.callout-warning .callout-title, .callout-caution .callout-title { color: #d97706; }
+.callout-tip { border-left-color: #059669; }
+.callout-tip .callout-title { color: #059669; }
+.callout-body > :last-child { margin-bottom: 0; }
+
+.prose img { max-width: 100%; height: auto; border-radius: 8px; }
+
+/* Tags, Related, Prev/Next, Footer */
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 28px;
+}
+.tag-chip {
+  font-size: 11.5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-muted);
+}
+
+.related-box {
+  margin-top: 28px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.related-box h3 { margin: 0 0 10px; font-size: 13.5px; color: var(--fg); }
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+.related-card {
+  display: block;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  text-decoration: none;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 500;
+}
+.related-card:hover { border-color: var(--accent); color: var(--accent); }
+
+.pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+.pager-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--fg);
+  background: var(--surface);
+}
+.pager-card:hover { border-color: var(--accent); }
+.pager-card.next { text-align: right; }
+.pager-label { font-size: 11.5px; color: var(--fg-muted); }
+.pager-title { font-size: 13.5px; font-weight: 600; color: var(--accent); }
+
+.site-footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--fg-muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.site-footer a { color: var(--fg-muted); }
+
+/* Right TOC */
+.toc {
+  position: sticky;
+  top: var(--header-h);
+  max-height: calc(100vh - var(--header-h));
+  overflow-y: auto;
+  padding: 24px 16px 32px 12px;
+  font-size: 12.5px;
+  scrollbar-width: thin;
+}
+.toc-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+  margin: 0 0 10px;
+}
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--border);
+}
+.toc-item a {
+  display: block;
+  padding: 4px 0 4px 12px;
+  color: var(--fg-muted);
+  text-decoration: none;
+  line-height: 1.4;
+  border-left: 2px solid transparent;
+  margin-left: -1px;
+}
+.toc-item.lvl-3 a { padding-left: 22px; font-size: 12px; }
+.toc-item a:hover, .toc-item a.is-active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+}
+
+/* Search Modal Dialog (closedby="any" + Safari fallback) */
+dialog.SearchDialog {
+  width: min(640px, calc(100vw - 24px));
+  max-height: min(76vh, 620px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  margin-top: min(10vh, 72px);
+}
+dialog.SearchDialog::backdrop {
+  background: rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(3px);
+}
+.search-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(76vh, 620px);
+}
+.search-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.search-input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+.search-results {
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.search-hit {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: var(--fg);
+  border: 1px solid transparent;
+}
+.search-hit:hover, .search-hit.is-selected {
+  background: var(--surface);
+  border-color: var(--accent);
+}
+.search-hit-title { font-weight: 600; font-size: 14px; color: var(--accent); }
+.search-hit-meta { font-size: 11.5px; color: var(--fg-muted); margin-top: 2px; }
+.search-hit-snippet { font-size: 12.5px; color: var(--fg-muted); margin-top: 4px; line-height: 1.45; }
+.search-empty { padding: 24px 16px; text-align: center; color: var(--fg-muted); font-size: 13.5px; }
+
+/* Mobile Navigation Drawer (<dialog> + scroll-snap + scroll-driven backdrop) */
+.Drawer {
+  --drawer-width: min(20em, 80dvw, 100dvw - 24px);
+  --drawer-backdrop: 0;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+.Drawer::backdrop {
+  background: #000;
+  opacity: calc(var(--drawer-backdrop) / 2);
+}
+.Drawer-scroller {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--drawer-width) 100%;
+  overflow-x: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .Drawer-scroller { scroll-behavior: smooth; }
+}
+.Drawer-scroller::after {
+  content: "";
+  scroll-snap-align: end;
+  scroll-initial-target: nearest;
+}
+.Drawer-sheet {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100svh;
+  background: var(--surface);
+  color: var(--fg);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  scroll-snap-align: start;
+  padding: 14px;
+}
+.Drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+}
+
+@supports (animation-timeline: scroll()) {
+  .Drawer {
+    timeline-scope: --drawer-fade;
+    animation: fade-drawer-backdrop linear both;
+    animation-timeline: --drawer-fade;
+  }
+  .Drawer-scroller {
+    scroll-timeline: --drawer-fade x;
+  }
+  @property --drawer-backdrop {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+  @keyframes fade-drawer-backdrop {
+    0% { --drawer-backdrop: 1; }
+    100% { --drawer-backdrop: 0; }
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  .sidebar, .toc { scrollbar-width: auto; }
+  .sidebar::-webkit-scrollbar, .toc::-webkit-scrollbar { width: 8px; height: 8px; }
+  .sidebar::-webkit-scrollbar-thumb, .toc::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 4px; }
+  .sidebar::-webkit-scrollbar-track, .toc::-webkit-scrollbar-track { background: var(--scroll-track); }
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1180px) {
+  .layout-shell { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+  .toc { display: none; }
+}
+@media (max-width: 860px) {
+  .layout-shell { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { display: none; }
+  .menu-btn { display: inline-flex; }
+  .content-wrap { padding: 20px 18px 48px; }
+  .search-trigger { min-width: auto; }
+  .search-trigger .search-label, .search-trigger .kbd { display: none; }
+  .pager { grid-template-columns: minmax(0, 1fr); }
+}
+`;
+}
+function buildStaticAppJs() {
+  return `(() => {
+  const THEME_KEY = "rwiki-color-scheme";
+  const metaScheme = document.querySelector('meta[name="color-scheme"]');
+  const darkMql = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function getStoredScheme() {
+    try {
+      const v = localStorage.getItem(THEME_KEY);
+      return v === "light" || v === "dark" ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function getResolvedScheme() {
+    const stored = getStoredScheme();
+    if (stored) return stored;
+    return darkMql.matches ? "dark" : "light";
+  }
+
+  function applySchemeMeta(stored) {
+    if (!metaScheme) return;
+    metaScheme.content = stored ?? "light dark";
+  }
+
+  // Two-state toggle following modern dark-mode-toggle semantics:
+  // Target = opposite of currently rendered scheme; if target matches OS default, remove stored override.
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      const currentRendered = getResolvedScheme();
+      const target = currentRendered === "dark" ? "light" : "dark";
+      const systemScheme = darkMql.matches ? "dark" : "light";
+      let nextStored = null;
+      if (target !== systemScheme) {
+        nextStored = target;
+        try { localStorage.setItem(THEME_KEY, target); } catch {}
+      } else {
+        try { localStorage.removeItem(THEME_KEY); } catch {}
+      }
+      applySchemeMeta(nextStored);
+      void renderMermaidDiagrams();
+    });
+  }
+
+  window.addEventListener("storage", (event) => {
+    if (event.key !== THEME_KEY) return;
+    applySchemeMeta(getStoredScheme());
+    void renderMermaidDiagrams();
+  });
+
+  // React to OS theme changes (never clears explicit stored preference)
+  darkMql.addEventListener("change", () => {
+    if (!getStoredScheme()) {
+      void renderMermaidDiagrams();
+    }
+  });
+
+  // Sidebar quick filter
+  const filterInput = document.getElementById("sidebar-filter");
+  if (filterInput) {
+    filterInput.addEventListener("input", () => {
+      const q = filterInput.value.trim().toLowerCase();
+      const nav = document.getElementById("desktop-nav");
+      if (!nav) return;
+      const links = nav.querySelectorAll("a.nav-link");
+      links.forEach((a) => {
+        const match = !q || (a.textContent || "").toLowerCase().includes(q);
+        a.style.display = match ? "" : "none";
+      });
+      const groups = nav.querySelectorAll("details.nav-group");
+      groups.forEach((g) => {
+        if (!q) {
+          g.style.display = "";
+          return;
+        }
+        const anyVisible = Array.from(g.querySelectorAll("a.nav-link")).some(
+          (a) => a.style.display !== "none",
+        );
+        g.style.display = anyVisible ? "" : "none";
+        if (anyVisible) g.open = true;
+      });
+    });
+  }
+
+  // Copy code buttons
+  document.querySelectorAll("[data-copy-code]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const block = btn.closest(".code-block");
+      const code = block?.querySelector("pre code")?.textContent ?? "";
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        const orig = btn.textContent;
+        btn.textContent = "\u5DF2\u590D\u5236";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      } catch {
+        btn.textContent = "\u590D\u5236\u5931\u8D25";
+        setTimeout(() => { btn.textContent = "\u590D\u5236"; }, 1600);
+      }
+    });
+  });
+
+  // TOC active scroll-spy
+  const tocLinks = Array.from(document.querySelectorAll(".toc-item a"));
+  if (tocLinks.length > 0 && "IntersectionObserver" in window) {
+    const headingEls = tocLinks
+      .map((a) => document.getElementById((a.getAttribute("href") || "").slice(1)))
+      .filter(Boolean);
+    const linkById = new Map(
+      tocLinks.map((a) => [(a.getAttribute("href") || "").slice(1), a]),
+    );
+    const tocObserver = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          const activeId = visible[0].target.id;
+          tocLinks.forEach((a) => a.classList.remove("is-active"));
+          linkById.get(activeId)?.classList.add("is-active");
+        }
+      },
+      { rootMargin: "-64px 0px -72% 0px", threshold: 0 },
+    );
+    headingEls.forEach((el) => tocObserver.observe(el));
+  }
+
+  // Search Modal Dialog (closedby="any" + Safari fallback + keyboard nav)
+  const searchDialog = document.getElementById("search-dialog");
+  const searchOpenBtn = document.getElementById("search-open");
+  const searchCloseBtn = document.getElementById("search-close");
+  const searchInput = document.getElementById("search-input");
+  const searchResults = document.getElementById("search-results");
+  let selectedIdx = 0;
+
+  function openSearch() {
+    if (!searchDialog) return;
+    if (!searchDialog.open) searchDialog.showModal();
+    if (searchInput) {
+      searchInput.focus();
+      searchInput.select();
+    }
+    renderSearchResults(searchInput?.value ?? "");
+  }
+
+  if (searchOpenBtn) searchOpenBtn.addEventListener("click", openSearch);
+  if (searchCloseBtn) searchCloseBtn.addEventListener("click", () => searchDialog?.close());
+
+  // Mandatory light-dismiss fallback for browsers without closedby (Safari)
+  if (searchDialog && !("closedBy" in HTMLDialogElement.prototype)) {
+    searchDialog.addEventListener("click", (event) => {
+      if (event.target !== searchDialog) return;
+      const rect = searchDialog.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) searchDialog.close();
+    });
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      openSearch();
+      return;
+    }
+    if (
+      event.key === "/" &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !(document.activeElement instanceof HTMLInputElement) &&
+      !(document.activeElement instanceof HTMLTextAreaElement)
+    ) {
+      event.preventDefault();
+      openSearch();
+    }
+  });
+
+  function scoreDoc(doc, terms) {
+    const title = (doc.title || "").toLowerCase();
+    const summary = (doc.summary || "").toLowerCase();
+    const tags = (doc.tags || []).join(" ").toLowerCase();
+    const headings = (doc.headings || []).join(" ").toLowerCase();
+    const text = (doc.text || "").toLowerCase();
+    let score = 0;
+    for (const t of terms) {
+      let matched = false;
+      if (title.includes(t)) { score += 12; matched = true; }
+      if (headings.includes(t)) { score += 6; matched = true; }
+      if (tags.includes(t)) { score += 5; matched = true; }
+      if (summary.includes(t)) { score += 4; matched = true; }
+      if (text.includes(t)) { score += 2; matched = true; }
+      if (!matched) return 0;
+    }
+    return score;
+  }
+
+  function buildSnippet(doc, firstTerm) {
+    const source = doc.summary || doc.text || "";
+    if (!firstTerm) return source.slice(0, 140);
+    const lower = (doc.text || "").toLowerCase();
+    const pos = lower.indexOf(firstTerm);
+    if (pos === -1) return source.slice(0, 140);
+    const start = Math.max(0, pos - 40);
+    const end = Math.min(doc.text.length, pos + 110);
+    return (start > 0 ? "\u2026" : "") + doc.text.slice(start, end) + (end < doc.text.length ? "\u2026" : "");
+  }
+
+  function renderSearchResults(query) {
+    if (!searchResults) return;
+    const docs = Array.isArray(window.__RWIKI_SEARCH_INDEX__)
+      ? window.__RWIKI_SEARCH_INDEX__
+      : [];
+    const q = query.trim().toLowerCase();
+    const terms = q ? q.split(/\\s+/).filter(Boolean) : [];
+    const hits = terms.length === 0
+      ? docs.slice(0, 10)
+      : docs
+          .map((d) => ({ doc: d, score: scoreDoc(d, terms) }))
+          .filter((x) => x.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 16)
+          .map((x) => x.doc);
+
+    selectedIdx = 0;
+    if (hits.length === 0) {
+      searchResults.innerHTML = '<div class="search-empty">\u672A\u627E\u5230\u5339\u914D\u7684\u6587\u6863\u6761\u76EE</div>';
+      return;
+    }
+    searchResults.innerHTML = "";
+    hits.forEach((doc, idx) => {
+      const a = document.createElement("a");
+      a.className = "search-hit" + (idx === 0 ? " is-selected" : "");
+      a.href = doc.href;
+      const tEl = document.createElement("div");
+      tEl.className = "search-hit-title";
+      tEl.textContent = doc.title;
+      const mEl = document.createElement("div");
+      mEl.className = "search-hit-meta";
+      mEl.textContent = doc.id + (doc.kind ? " \xB7 " + doc.kind : "");
+      const sEl = document.createElement("div");
+      sEl.className = "search-hit-snippet";
+      sEl.textContent = buildSnippet(doc, terms[0] || "");
+      a.append(tEl, mEl, sEl);
+      searchResults.appendChild(a);
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", () => renderSearchResults(searchInput.value));
+    searchInput.addEventListener("keydown", (event) => {
+      const links = Array.from(searchResults?.querySelectorAll(".search-hit") ?? []);
+      if (links.length === 0) return;
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        selectedIdx = (selectedIdx + 1) % links.length;
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        selectedIdx = (selectedIdx - 1 + links.length) % links.length;
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        links[selectedIdx]?.click();
+        return;
+      } else {
+        return;
+      }
+      links.forEach((el, idx) => el.classList.toggle("is-selected", idx === selectedIdx));
+      links[selectedIdx]?.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  // Mobile Navigation Drawer (<dialog> + scroll-snap + IntersectionObserver + fallbacks)
+  const drawer = document.getElementById("mobile-drawer");
+  const drawerOpenBtn = document.getElementById("drawer-open");
+  const drawerCloseBtn = document.getElementById("drawer-close");
+  const scroller = drawer?.querySelector(".Drawer-scroller");
+  const sheet = drawer?.querySelector(".Drawer-sheet");
+
+  if (drawer && drawerOpenBtn && drawerCloseBtn && scroller && sheet) {
+    async function openDrawer() {
+      drawer.showModal();
+      if (!CSS.supports("scroll-initial-target", "nearest")) {
+        scroller.scrollTo({ left: scroller.offsetWidth, behavior: "instant" });
+        await new Promise((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(r)),
+        );
+      }
+      scroller.scrollTo({ left: 0, behavior: "auto" });
+    }
+
+    function closeDrawer() {
+      scroller.scrollTo({ left: scroller.offsetWidth, behavior: "auto" });
+    }
+
+    if (!CSS.supports("animation-timeline: scroll()")) {
+      scroller.addEventListener("scroll", () => {
+        const w = sheet.offsetWidth || 1;
+        const ratio = Math.max(0, Math.min(1, 1 - scroller.scrollLeft / w));
+        drawer.style.setProperty("--drawer-backdrop", String(ratio));
+      });
+    }
+
+    const visibleThreshold = Math.min(0.05, 1 / Math.max(window.innerWidth, 320));
+    const drawerObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        if (entry.intersectionRatio < visibleThreshold && drawer.open) {
+          drawer.close();
+          drawerOpenBtn.setAttribute("aria-expanded", "false");
+        }
+        if (entry.intersectionRatio === 1) {
+          drawerOpenBtn.setAttribute("aria-expanded", "true");
+        }
+      },
+      { root: drawer, threshold: [visibleThreshold, 1] },
+    );
+    drawerObserver.observe(sheet);
+
+    drawerOpenBtn.addEventListener("click", openDrawer);
+    drawerCloseBtn.addEventListener("click", closeDrawer);
+    drawer.addEventListener("click", (event) => {
+      if (!sheet.contains(event.target)) closeDrawer();
+    });
+    drawer.addEventListener("cancel", (event) => {
+      if (event.cancelable) {
+        event.preventDefault();
+        closeDrawer();
+      }
+    });
+  }
+
+  // Progressive Mermaid rendering (gracefully keeps code block if offline)
+  let mermaidModPromise = null;
+  let mermaidRenderSeq = 0;
+
+  async function renderMermaidDiagrams() {
+    const blocks = Array.from(document.querySelectorAll(".mermaid-card"));
+    if (blocks.length === 0) return;
+
+    // Cache original source on first pass
+    for (const card of blocks) {
+      if (!card.dataset.mermaidSrc) {
+        const pre = card.querySelector("pre.mermaid");
+        if (pre) card.dataset.mermaidSrc = pre.textContent ?? "";
+      }
+    }
+
+    try {
+      if (!mermaidModPromise) {
+        mermaidModPromise = import(
+          "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+        );
+      }
+      const mod = await mermaidModPromise;
+      const mermaid = mod.default ?? mod;
+      const theme = getResolvedScheme() === "dark" ? "dark" : "default";
+      mermaid.initialize({
+        startOnLoad: false,
+        theme,
+        securityLevel: "strict",
+        fontFamily: "inherit",
+      });
+      for (const card of blocks) {
+        const src = card.dataset.mermaidSrc;
+        if (!src) continue;
+        try {
+          mermaidRenderSeq += 1;
+          const { svg } = await mermaid.render("rwiki-mmd-" + mermaidRenderSeq, src);
+          const existingPre = card.querySelector("pre.mermaid");
+          let container = card.querySelector(".mermaid-rendered");
+          if (!container) {
+            container = document.createElement("div");
+            container.className = "mermaid-rendered";
+            card.appendChild(container);
+          }
+          container.innerHTML = svg;
+          if (existingPre) existingPre.style.display = "none";
+        } catch {
+          // Leave clean code block fallback visible for this diagram
+        }
+      }
+    } catch {
+      // Offline or diagram syntax edge case: leave clean styled code fallback visible
+    }
+  }
+
+  void renderMermaidDiagrams();
+})();
+`;
+}
+function renderHtmlPage(params) {
+  const {
+    entry,
+    repoName,
+    ownerRepo,
+    branch,
+    shortSha,
+    syncedAt,
+    totalPages,
+    navHtml,
+    bodyHtml,
+    headings,
+    relatedEntries,
+    prevEntry,
+    nextEntry
+  } = params;
+  const repoHref = ownerRepo ? `https://github.com/${ownerRepo}` : "";
+  const kindLabel = KIND_LABELS_ZH[entry.kind] ?? entry.kind;
+  const pageTitle = `${entry.title} \xB7 ${repoName} Wiki`;
+  const tocHtml = headings.length > 0 ? `<aside class="toc" aria-label="\u672C\u9875\u76EE\u5F55"><div class="toc-title">\u672C\u9875\u76EE\u5F55</div><ul class="toc-list">${headings.map(
+    (h) => `<li class="toc-item lvl-${h.level}"><a href="#${escapeHtml(h.id)}">${escapeHtml(h.text)}</a></li>`
+  ).join("")}</ul></aside>` : `<aside class="toc" aria-hidden="true"></aside>`;
+  const tagsHtml = entry.tags.length > 0 ? `<div class="tag-row">${entry.tags.map((t) => `<span class="tag-chip">#${escapeHtml(t)}</span>`).join("")}</div>` : "";
+  const relatedHtml = relatedEntries.length > 0 ? `<section class="related-box"><h3>\u76F8\u5173\u6587\u6863</h3><div class="related-grid">${relatedEntries.map(
+    (r) => `<a class="related-card" href="${escapeHtml(r.href)}">${escapeHtml(r.title)}</a>`
+  ).join("")}</div></section>` : "";
+  const pagerHtml = prevEntry || nextEntry ? `<nav class="pager" aria-label="\u76F8\u90BB\u9875\u9762">${prevEntry ? `<a class="pager-card prev" href="${escapeHtml(prevEntry.href)}"><span class="pager-label">\u2190 \u4E0A\u4E00\u7BC7</span><span class="pager-title">${escapeHtml(prevEntry.title)}</span></a>` : "<div></div>"}${nextEntry ? `<a class="pager-card next" href="${escapeHtml(nextEntry.href)}"><span class="pager-label">\u4E0B\u4E00\u7BC7 \u2192</span><span class="pager-title">${escapeHtml(nextEntry.title)}</span></a>` : "<div></div>"}</nav>` : "";
+  const summaryHtml = entry.summary ? `<p class="doc-summary">${escapeHtml(entry.summary)}</p>` : "";
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const s = localStorage.getItem("rwiki-color-scheme");
+      if (s === "light" || s === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch {}
+  </script>
+  <title>${escapeHtml(pageTitle)}</title>
+  <meta name="description" content="${escapeHtml(entry.summary || pageTitle)}" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" id="drawer-open" class="icon-btn menu-btn" aria-label="\u6253\u5F00\u6587\u6863\u5BFC\u822A" aria-expanded="false" aria-controls="mobile-drawer">\u2630</button>
+      <a class="brand" href="index.html">
+        <span>${escapeHtml(repoName)}</span>
+        <span class="brand-badge">Wiki \xB7 ${totalPages}</span>
+      </a>
+    </div>
+    <div class="header-right">
+      <button type="button" id="search-open" class="icon-btn search-trigger" aria-label="\u641C\u7D22 Wiki \u6587\u6863">
+        <span class="search-label">\u641C\u7D22\u6587\u6863...</span>
+        <span class="kbd">\u2318K</span>
+      </button>
+      ${repoHref ? `<a class="icon-btn" href="${escapeHtml(repoHref)}" target="_blank" rel="noopener noreferrer" aria-label="\u6253\u5F00 GitHub \u4ED3\u5E93">GitHub \u2197</a>` : ""}
+      <button type="button" id="theme-toggle" class="icon-btn theme-toggle" title="\u5207\u6362\u6D45\u8272/\u6DF1\u8272\u4E3B\u9898">
+        <span class="icon-to-dark" aria-hidden="true">\u263E</span>
+        <span class="icon-to-dark sr-only">\u5207\u6362\u5230\u6DF1\u8272\u4E3B\u9898</span>
+        <span class="icon-to-light" aria-hidden="true">\u2600</span>
+        <span class="icon-to-light sr-only">\u5207\u6362\u5230\u6D45\u8272\u4E3B\u9898</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout-shell">
+    <aside class="sidebar" aria-label="\u6587\u6863\u76EE\u5F55">
+      <input id="sidebar-filter" class="sidebar-filter" type="search" placeholder="\u7B5B\u9009\u76EE\u5F55..." aria-label="\u7B5B\u9009\u4FA7\u8FB9\u680F\u76EE\u5F55" />
+      <nav id="desktop-nav" class="nav-tree">${navHtml}</nav>
+    </aside>
+
+    <main class="content-wrap">
+      <article>
+        <div class="doc-meta-top">
+          <span class="kind-pill">${escapeHtml(kindLabel)}</span>
+          <span>${escapeHtml(entry.id)}</span>
+          ${entry.originAt ? `<span>\xB7 \u66F4\u65B0\u4E8E ${escapeHtml(entry.originAt.slice(0, 10))}</span>` : ""}
+        </div>
+        <h1 class="doc-title">${escapeHtml(entry.title)}</h1>
+        ${summaryHtml}
+        <div class="prose">
+${bodyHtml}
+        </div>
+        ${tagsHtml}
+        ${relatedHtml}
+        ${pagerHtml}
+      </article>
+      <footer class="site-footer">
+        <span>\u7531 RepoWiki \u81EA\u52A8\u751F\u6210 \xB7 ${repoHref ? `<a href="${escapeHtml(repoHref)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ownerRepo)}</a>` : escapeHtml(repoName)} (${escapeHtml(branch)} @ <code>${escapeHtml(shortSha)}</code>)</span>
+        <span>\u53D1\u5E03\u65F6\u95F4\uFF1A${escapeHtml(syncedAt)}</span>
+      </footer>
+    </main>
+
+    ${tocHtml}
+  </div>
+
+  <dialog id="mobile-drawer" class="Drawer" aria-label="\u79FB\u52A8\u7AEF\u6587\u6863\u5BFC\u822A">
+    <div class="Drawer-scroller">
+      <nav class="Drawer-sheet">
+        <div class="Drawer-head">
+          <span>${escapeHtml(repoName)} Wiki</span>
+          <button type="button" id="drawer-close" class="icon-btn" aria-label="\u5173\u95ED\u5BFC\u822A" autofocus>\u2715</button>
+        </div>
+        <div class="nav-tree">${navHtml}</div>
+      </nav>
+    </div>
+  </dialog>
+
+  <dialog id="search-dialog" class="SearchDialog" closedby="any" aria-label="\u5168\u6587\u641C\u7D22 Wiki">
+    <div class="search-shell">
+      <div class="search-head">
+        <input id="search-input" class="search-input" type="search" placeholder="\u641C\u7D22\u6807\u9898\u3001\u6807\u7B7E\u3001\u6B63\u6587\u5173\u952E\u8BCD..." autocomplete="off" />
+        <button type="button" id="search-close" class="icon-btn" aria-label="\u5173\u95ED\u641C\u7D22">Esc</button>
+      </div>
+      <div id="search-results" class="search-results" role="region" aria-live="polite"></div>
+    </div>
+  </dialog>
+
+  <script defer src="assets/search-index.js"></script>
+  <script defer src="assets/app.js"></script>
+</body>
+</html>
+`;
+}
+function render404Page(repoName) {
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>404 \xB7 ${escapeHtml(repoName)} Wiki</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <main class="content-wrap" style="text-align:center;padding-top:18vh;">
+    <h1 class="doc-title">\u9875\u9762\u672A\u627E\u5230 (404)</h1>
+    <p style="color:var(--fg-muted);margin-bottom:24px;">\u8BE5\u6587\u6863\u53EF\u80FD\u5DF2\u79FB\u52A8\u6216\u91CD\u547D\u540D\u3002</p>
+    <a class="icon-btn" href="index.html">\u8FD4\u56DE ${escapeHtml(repoName)} Wiki \u9996\u9875</a>
+  </main>
+</body>
+</html>
+`;
+}
+async function renderKnowledgeToStaticSite(options) {
+  const { rootPath, outDir, ownerRepo, branch, repoName, headSha } = options;
+  const rwikiDir = path10.join(rootPath, ".rwiki");
+  const rwikiStat = await fs10.lstat(rwikiDir);
+  if (rwikiStat.isSymbolicLink() || !rwikiStat.isDirectory()) {
+    throw new Error(".rwiki is a symbolic link or not a regular directory");
+  }
+  const knowledgeDir = path10.join(rwikiDir, "knowledge");
+  const knowledgeStat = await fs10.lstat(knowledgeDir);
+  if (knowledgeStat.isSymbolicLink() || !knowledgeStat.isDirectory()) {
+    throw new Error(".rwiki/knowledge is a symbolic link or not a regular directory");
+  }
+  const lsFilesRes = await runCmd("git", rootPath, ["ls-files"], 8e3);
+  const knownFiles = new Set(
+    lsFilesRes.ok ? lsFilesRes.stdout.split("\n").map((s) => s.trim()).filter(Boolean) : []
+  );
+  const entries = [];
+  const walk = async (dir, prefix, depth) => {
+    if (depth > 6) return;
+    let items;
+    try {
+      items = await fs10.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const item of items) {
+      if (item.isSymbolicLink()) continue;
+      const full = path10.join(dir, item.name);
+      if (item.isDirectory()) {
+        await walk(full, prefix ? `${prefix}/${item.name}` : item.name, depth + 1);
+      } else if (item.isFile() && item.name.endsWith(".md")) {
+        const st = await fs10.lstat(full).catch(() => null);
+        if (!st || st.isSymbolicLink() || !st.isFile() || st.size > 4 * 1024 * 1024) {
+          continue;
+        }
+        const rel = prefix ? `${prefix}/${item.name}` : item.name;
+        const relId = rel.replace(/\.md$/i, "");
+        const raw = await fs10.readFile(full, "utf8");
+        entries.push(parseEntryMarkdown(raw, relId, rel));
+      }
+    }
+  };
+  await walk(knowledgeDir, "", 0);
+  if (entries.length === 0) {
+    throw new Error("\u672A\u5728 .rwiki/knowledge \u4E2D\u627E\u5230\u4EFB\u4F55 Markdown \u6587\u6863\u3002");
+  }
+  const sortedEntries = sortEntries(entries);
+  const homeEntry = sortedEntries.find((e) => e.id === "overview") ?? sortedEntries.find((e) => e.id === "architecture") ?? sortedEntries[0];
+  const usedSlugs = /* @__PURE__ */ new Set(["index", "404"]);
+  for (const e of sortedEntries) {
+    if (e.id === homeEntry.id) {
+      e.slug = "index";
+      e.href = "index.html";
+      continue;
+    }
+    let candidate = slugifyEntryId(e.id);
+    let n = 2;
+    while (usedSlugs.has(candidate.toLowerCase())) {
+      candidate = `${slugifyEntryId(e.id)}-${n}`;
+      n += 1;
+    }
+    usedSlugs.add(candidate.toLowerCase());
+    e.slug = candidate;
+    e.href = `${candidate}.html`;
+  }
+  const entriesById = /* @__PURE__ */ new Map();
+  for (const e of sortedEntries) entriesById.set(e.id, e);
+  const navTree = buildNavTree(sortedEntries);
+  const orderedFlat = flattenNavEntries(navTree);
+  const assetsDir = path10.join(outDir, "assets");
+  await fs10.mkdir(assetsDir, { recursive: true });
+  await fs10.writeFile(path10.join(outDir, ".nojekyll"), "", "utf8");
+  await fs10.writeFile(path10.join(assetsDir, "style.css"), buildStaticCss(), "utf8");
+  await fs10.writeFile(path10.join(assetsDir, "app.js"), buildStaticAppJs(), "utf8");
+  await fs10.writeFile(path10.join(outDir, "404.html"), render404Page(repoName), "utf8");
+  const shortSha = headSha ? headSha.slice(0, 7) : "local";
+  const syncedAt = (/* @__PURE__ */ new Date()).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  const searchIndex = [];
+  for (let idx = 0; idx < orderedFlat.length; idx += 1) {
+    const entry = orderedFlat[idx];
+    const cleanedBody = entry.body.replace(/^#\s+[^\n]+\n+/, (match) => {
+      const h1Text = match.replace(/^#\s+/, "").trim();
+      return h1Text === entry.title ? "" : match;
+    });
+    const rendered = renderMarkdownToHtml(cleanedBody, {
+      ownerRepo,
+      branch,
+      knownFiles,
+      entriesById,
+      currentEntryId: entry.id
+    });
+    const relatedEntries = entry.related.map((rid) => entriesById.get(rid)).filter((r) => Boolean(r && r.id !== entry.id));
+    const navHtml = renderNavHtml(navTree, entry.id);
+    const html = renderHtmlPage({
+      entry,
+      repoName,
+      ownerRepo,
+      branch,
+      shortSha,
+      syncedAt,
+      totalPages: orderedFlat.length,
+      navHtml,
+      bodyHtml: rendered.html,
+      headings: rendered.headings,
+      relatedEntries,
+      prevEntry: idx > 0 ? orderedFlat[idx - 1] : null,
+      nextEntry: idx + 1 < orderedFlat.length ? orderedFlat[idx + 1] : null
+    });
+    await fs10.writeFile(path10.join(outDir, entry.href), html, "utf8");
+    searchIndex.push({
+      id: entry.id,
+      href: entry.href,
+      title: entry.title,
+      summary: entry.summary,
+      kind: KIND_LABELS_ZH[entry.kind] ?? entry.kind,
+      tags: entry.tags,
+      headings: rendered.headings.map((h) => h.text),
+      text: stripMarkdownToPlainText(entry.body).slice(0, 2600)
+    });
+  }
+  const indexJson = JSON.stringify(searchIndex);
+  await fs10.writeFile(path10.join(assetsDir, "search-index.json"), indexJson, "utf8");
+  await fs10.writeFile(
+    path10.join(assetsDir, "search-index.js"),
+    `window.__RWIKI_SEARCH_INDEX__=${indexJson.replace(/</g, "\\u003c")};
+`,
+    "utf8"
+  );
+  return {
+    pages: orderedFlat.length,
+    entryIds: orderedFlat.map((e) => e.id)
+  };
+}
+var pagesProbeCache = /* @__PURE__ */ new Map();
+var PAGES_PROBE_TTL_MS = 3e4;
+async function probeGithubPagesApi(cwd, ownerRepo, forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh) {
+    const cached2 = pagesProbeCache.get(ownerRepo);
+    if (cached2 && now - cached2.checkedAt < PAGES_PROBE_TTL_MS) {
+      return cached2;
+    }
+  }
+  const apiRes = await runCmd("gh", cwd, ["api", `repos/${ownerRepo}/pages`], 15e3);
+  if (apiRes.ok) {
+    try {
+      const parsed = JSON.parse(apiRes.stdout);
+      const res2 = {
+        ghCliAvailable: true,
+        ghAuthenticated: true,
+        enabled: true,
+        htmlUrl: typeof parsed.html_url === "string" ? parsed.html_url : null,
+        sourceBranch: typeof parsed.source?.branch === "string" ? parsed.source.branch : null,
+        buildType: typeof parsed.build_type === "string" ? parsed.build_type : null,
+        checkedAt: now
+      };
+      pagesProbeCache.set(ownerRepo, res2);
+      return res2;
+    } catch {
+    }
+  }
+  const combined = `${apiRes.stderr}
+${apiRes.stdout}`.toLowerCase();
+  if (combined.includes("enoent") || combined.includes("spawn gh") || combined.includes("command not found")) {
+    const res2 = {
+      ghCliAvailable: false,
+      ghAuthenticated: false,
+      enabled: null,
+      htmlUrl: null,
+      sourceBranch: null,
+      buildType: null,
+      checkedAt: now
+    };
+    pagesProbeCache.set(ownerRepo, res2);
+    return res2;
+  }
+  if (combined.includes("not logged into") || combined.includes("gh auth login") || combined.includes("http 401") || combined.includes("bad credentials")) {
+    const res2 = {
+      ghCliAvailable: true,
+      ghAuthenticated: false,
+      enabled: null,
+      htmlUrl: null,
+      sourceBranch: null,
+      buildType: null,
+      checkedAt: now
+    };
+    pagesProbeCache.set(ownerRepo, res2);
+    return res2;
+  }
+  const notFound = combined.includes("404") || combined.includes("not found");
+  const res = {
+    ghCliAvailable: true,
+    ghAuthenticated: true,
+    enabled: notFound ? false : null,
+    htmlUrl: null,
+    sourceBranch: null,
+    buildType: null,
+    checkedAt: now
+  };
+  pagesProbeCache.set(ownerRepo, res);
+  return res;
+}
+async function inspectGithubPagesSync(rootPath, options) {
+  const syncRec = await getGithubWikiSyncRecord(rootPath);
+  if (!rootPath.trim() || !await isExistingDirectory(rootPath)) {
+    return {
+      isGitRepo: false,
+      remoteUrl: "",
+      isGithubRemote: false,
+      ownerRepo: "",
+      defaultBranch: "main",
+      pagesBranch: DEFAULT_PAGES_BRANCH,
+      expectedPagesUrl: "",
+      pagesEnabled: null,
+      pagesUrl: "",
+      pagesSourceBranch: null,
+      pagesBuildType: null,
+      ghCliAvailable: false,
+      ghAuthenticated: false,
+      hasKnowledge: false,
+      workflowRelPath: GITHUB_PAGES_WORKFLOW_REL_PATH,
+      workflowExists: false,
+      autoPublishEnabled: syncRec.autoPublishPages,
+      lastPublishAt: syncRec.lastPagesAt,
+      lastPublishOk: syncRec.lastPagesOk,
+      lastPublishUrl: syncRec.lastPagesUrl,
+      lastPublishMessage: syncRec.lastPagesMessage,
+      lastPublishPages: syncRec.lastPagesCount
+    };
+  }
+  const [insideRes, remoteRes, originHeadRes, curBranchRes] = await Promise.all([
+    runCmd("git", rootPath, ["rev-parse", "--is-inside-work-tree"], 5e3),
+    runCmd("git", rootPath, ["remote", "get-url", "origin"], 5e3),
+    runCmd("git", rootPath, ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], 5e3),
+    runCmd("git", rootPath, ["rev-parse", "--abbrev-ref", "HEAD"], 5e3)
+  ]);
+  const isGitRepo = insideRes.ok && insideRes.stdout === "true";
+  const remoteUrl = remoteRes.ok ? remoteRes.stdout : "";
+  const parsed = parseGithubRemoteUrl(remoteUrl);
+  const originBranch = originHeadRes.ok ? originHeadRes.stdout.replace(/^origin\//, "") : "";
+  const defaultBranch = sanitizeBranchName2(originBranch) || sanitizeBranchName2(curBranchRes.ok ? curBranchRes.stdout : "") || "main";
+  const expectedPagesUrl = parsed ? deriveExpectedPagesUrl(parsed.ownerRepo, parsed.host) : "";
+  let hasKnowledge = false;
+  try {
+    const kDir = path10.join(rootPath, ".rwiki", "knowledge");
+    const st = await fs10.lstat(kDir);
+    if (!st.isSymbolicLink() && st.isDirectory()) {
+      const items = await fs10.readdir(kDir);
+      hasKnowledge = items.some((n) => n !== ".gitkeep");
+    }
+  } catch {
+    hasKnowledge = false;
+  }
+  let workflowExists = false;
+  try {
+    const st = await fs10.lstat(path10.join(rootPath, GITHUB_PAGES_WORKFLOW_REL_PATH));
+    workflowExists = !st.isSymbolicLink() && st.isFile();
+  } catch {
+    workflowExists = false;
+  }
+  let probe = null;
+  if (isGitRepo && parsed) {
+    probe = await probeGithubPagesApi(
+      rootPath,
+      parsed.ownerRepo,
+      Boolean(options?.probeRemote)
+    );
+  }
+  const pagesUrl = probe?.htmlUrl || syncRec.lastPagesUrl || expectedPagesUrl;
+  return {
+    isGitRepo,
+    remoteUrl,
+    isGithubRemote: Boolean(parsed),
+    ownerRepo: parsed?.ownerRepo ?? "",
+    defaultBranch,
+    pagesBranch: DEFAULT_PAGES_BRANCH,
+    expectedPagesUrl,
+    pagesEnabled: probe?.enabled ?? null,
+    pagesUrl,
+    pagesSourceBranch: probe?.sourceBranch ?? null,
+    pagesBuildType: probe?.buildType ?? null,
+    ghCliAvailable: probe?.ghCliAvailable ?? false,
+    ghAuthenticated: probe?.ghAuthenticated ?? false,
+    hasKnowledge,
+    workflowRelPath: GITHUB_PAGES_WORKFLOW_REL_PATH,
+    workflowExists,
+    autoPublishEnabled: syncRec.autoPublishPages,
+    lastPublishAt: syncRec.lastPagesAt,
+    lastPublishOk: syncRec.lastPagesOk,
+    lastPublishUrl: syncRec.lastPagesUrl,
+    lastPublishMessage: syncRec.lastPagesMessage,
+    lastPublishPages: syncRec.lastPagesCount
+  };
+}
+async function copyDirContents(srcDir, dstDir) {
+  await fs10.mkdir(dstDir, { recursive: true });
+  const items = await fs10.readdir(srcDir, { withFileTypes: true });
+  for (const item of items) {
+    const src = path10.join(srcDir, item.name);
+    const dst = path10.join(dstDir, item.name);
+    if (item.isDirectory()) {
+      await copyDirContents(src, dst);
+    } else if (item.isFile()) {
+      await fs10.copyFile(src, dst);
+    }
+  }
+}
+async function clearDirExceptGit(dir) {
+  const items = await fs10.readdir(dir, { withFileTypes: true });
+  for (const item of items) {
+    if (item.name === ".git") continue;
+    await fs10.rm(path10.join(dir, item.name), { recursive: true, force: true });
+  }
+}
+var pagesPublishLocks = /* @__PURE__ */ new Map();
+function publishGithubPagesNow(rootPath, options) {
+  const key = path10.resolve(rootPath);
+  const prev = pagesPublishLocks.get(key) ?? Promise.resolve();
+  const next = prev.catch(() => void 0).then(() => publishGithubPagesNowInternal(rootPath, options));
+  pagesPublishLocks.set(key, next);
+  return next;
+}
+async function publishGithubPagesNowInternal(rootPath, options) {
+  const pagesBranch = sanitizeBranchName2(options?.branch || DEFAULT_PAGES_BRANCH) || DEFAULT_PAGES_BRANCH;
+  const status = await inspectGithubPagesSync(rootPath, { probeRemote: true });
+  if (!status.isGitRepo || !status.isGithubRemote) {
+    const msg = "\u5F53\u524D\u76EE\u5F55\u4E0D\u662F GitHub \u4ED3\u5E93\uFF0C\u65E0\u6CD5\u53D1\u5E03\u5230 GitHub Pages\u3002";
+    return {
+      ok: false,
+      changed: false,
+      pages: 0,
+      pagesUrl: "",
+      apiEnabled: false,
+      alreadyEnabled: false,
+      message: msg
+    };
+  }
+  if (!status.hasKnowledge) {
+    const msg = "\u5F53\u524D\u4ED3\u5E93\u5C1A\u65E0 .rwiki/knowledge \u77E5\u8BC6\u6761\u76EE\uFF0C\u8BF7\u5148\u751F\u6210 Wiki\u3002";
+    return {
+      ok: false,
+      changed: false,
+      pages: 0,
+      pagesUrl: status.pagesUrl,
+      apiEnabled: false,
+      alreadyEnabled: false,
+      message: msg
+    };
+  }
+  const tmpRoot = await fs10.mkdtemp(path10.join(os8.tmpdir(), "rwiki-gh-pages-"));
+  const buildDir = path10.join(tmpRoot, "site");
+  const repoDir = path10.join(tmpRoot, "repo");
+  try {
+    const headRes = await runCmd("git", rootPath, ["rev-parse", "HEAD"], 5e3);
+    const headSha = headRes.ok ? headRes.stdout : "";
+    const repoName = status.ownerRepo.split("/")[1] || path10.basename(rootPath);
+    await fs10.mkdir(buildDir, { recursive: true });
+    const rendered = await renderKnowledgeToStaticSite({
+      rootPath,
+      outDir: buildDir,
+      ownerRepo: status.ownerRepo,
+      branch: status.defaultBranch,
+      repoName,
+      headSha
+    });
+    const lsRemote = await runCmd(
+      "git",
+      rootPath,
+      ["ls-remote", "--heads", "--", status.remoteUrl, pagesBranch],
+      15e3
+    );
+    const remoteBranchExists = lsRemote.ok && Boolean(lsRemote.stdout.trim());
+    await fs10.mkdir(repoDir, { recursive: true });
+    if (remoteBranchExists) {
+      const cloneRes = await runCmd(
+        "git",
+        repoDir,
+        [
+          "clone",
+          "--depth",
+          "1",
+          "--single-branch",
+          "--branch",
+          pagesBranch,
+          "--",
+          status.remoteUrl,
+          "."
+        ],
+        45e3
+      );
+      if (!cloneRes.ok) {
+        const msg2 = `\u514B\u9686 ${pagesBranch} \u5206\u652F\u5931\u8D25\uFF1A${cloneRes.stderr || cloneRes.stdout}`;
+        await recordGithubPagesPublishResult(rootPath, {
+          ok: false,
+          url: status.pagesUrl || null,
+          message: msg2,
+          pages: 0
+        });
+        return {
+          ok: false,
+          changed: false,
+          pages: 0,
+          pagesUrl: status.pagesUrl,
+          apiEnabled: false,
+          alreadyEnabled: false,
+          message: msg2
+        };
+      }
+      await clearDirExceptGit(repoDir);
+    } else {
+      await runCmd("git", repoDir, ["init"], 8e3);
+      await runCmd("git", repoDir, ["checkout", "-b", pagesBranch], 8e3);
+      await runCmd("git", repoDir, ["remote", "add", "--", "origin", status.remoteUrl], 8e3);
+    }
+    await copyDirContents(buildDir, repoDir);
+    const statusRes = await runCmd("git", repoDir, ["status", "--porcelain"], 8e3);
+    let changed = Boolean(statusRes.stdout.trim());
+    if (changed) {
+      const nameRes = await runCmd("git", rootPath, ["config", "user.name"], 5e3);
+      const emailRes = await runCmd("git", rootPath, ["config", "user.email"], 5e3);
+      const userName = nameRes.ok && nameRes.stdout || "RepoWiki Bot";
+      const userEmail = emailRes.ok && emailRes.stdout || "repowiki@users.noreply.github.com";
+      await runCmd("git", repoDir, ["config", "--", "user.name", userName], 5e3);
+      await runCmd("git", repoDir, ["config", "--", "user.email", userEmail], 5e3);
+      await runCmd("git", repoDir, ["add", "-A"], 15e3);
+      const commitMsg = `docs(pages): publish ${rendered.pages} RepoWiki pages (${headSha ? headSha.slice(0, 7) : "local"})`;
+      const commitRes = await runCmd("git", repoDir, ["commit", "-m", commitMsg], 2e4);
+      if (!commitRes.ok) {
+        const msg2 = `\u63D0\u4EA4\u9759\u6001\u7AD9\u53D8\u66F4\u5931\u8D25\uFF1A${commitRes.stderr || commitRes.stdout}`;
+        await recordGithubPagesPublishResult(rootPath, {
+          ok: false,
+          url: status.pagesUrl || null,
+          message: msg2,
+          pages: rendered.pages
+        });
+        return {
+          ok: false,
+          changed: false,
+          pages: rendered.pages,
+          pagesUrl: status.pagesUrl,
+          apiEnabled: false,
+          alreadyEnabled: false,
+          message: msg2
+        };
+      }
+      const pushRes = await runCmd(
+        "git",
+        repoDir,
+        ["push", "origin", `HEAD:${pagesBranch}`],
+        6e4
+      );
+      if (!pushRes.ok) {
+        const msg2 = `\u63A8\u9001\u5230 ${pagesBranch} \u5206\u652F\u5931\u8D25\uFF1A${pushRes.stderr || pushRes.stdout}`;
+        await recordGithubPagesPublishResult(rootPath, {
+          ok: false,
+          url: status.pagesUrl || null,
+          message: msg2,
+          pages: rendered.pages
+        });
+        return {
+          ok: false,
+          changed: false,
+          pages: rendered.pages,
+          pagesUrl: status.pagesUrl,
+          apiEnabled: false,
+          alreadyEnabled: false,
+          message: msg2
+        };
+      }
+    }
+    let finalUrl = status.pagesUrl || status.expectedPagesUrl;
+    let apiEnabled = false;
+    let alreadyEnabled = false;
+    let apiNote = "";
+    const postProbe = await probeGithubPagesApi(rootPath, status.ownerRepo, true);
+    if (postProbe.enabled === true) {
+      apiEnabled = true;
+      alreadyEnabled = true;
+      if (postProbe.htmlUrl) finalUrl = postProbe.htmlUrl;
+      if (postProbe.sourceBranch && postProbe.sourceBranch !== pagesBranch) {
+        apiNote = `\uFF08\u6CE8\u610F\uFF1A\u4ED3\u5E93 Pages \u5F53\u524D\u914D\u7F6E\u6E90\u4E3A ${postProbe.sourceBranch} \u5206\u652F / ${postProbe.buildType ?? "legacy"}\uFF0C\u672A\u8986\u76D6\u539F\u6709\u8BBE\u7F6E\uFF09`;
+      }
+    } else if (postProbe.ghCliAvailable && postProbe.ghAuthenticated) {
+      const enableRes = await runCmd(
+        "gh",
+        rootPath,
+        [
+          "api",
+          "-X",
+          "POST",
+          `repos/${status.ownerRepo}/pages`,
+          "-f",
+          "build_type=legacy",
+          "-f",
+          `source[branch]=${pagesBranch}`,
+          "-f",
+          "source[path]=/"
+        ],
+        2e4
+      );
+      if (enableRes.ok) {
+        apiEnabled = true;
+        try {
+          const created = JSON.parse(enableRes.stdout);
+          if (created.html_url) finalUrl = created.html_url;
+        } catch {
+        }
+        pagesProbeCache.set(status.ownerRepo, {
+          ghCliAvailable: true,
+          ghAuthenticated: true,
+          enabled: true,
+          htmlUrl: finalUrl,
+          sourceBranch: pagesBranch,
+          buildType: "legacy",
+          checkedAt: Date.now()
+        });
+        apiNote = "\uFF08\u5DF2\u81EA\u52A8\u901A\u8FC7 GitHub API \u5F00\u542F Pages\uFF0C\u9996\u6B21\u90E8\u7F72\u7EA6 30-60 \u79D2\u751F\u6548\uFF09";
+      } else {
+        const errText = `${enableRes.stderr} ${enableRes.stdout}`.trim();
+        if (errText.toLowerCase().includes("409") || errText.toLowerCase().includes("already")) {
+          apiEnabled = true;
+          alreadyEnabled = true;
+        } else {
+          apiNote = `\uFF08${pagesBranch} \u5206\u652F\u5DF2\u63A8\u9001\uFF0C\u4F46\u81EA\u52A8\u5F00\u542F Pages API \u8FD4\u56DE\u9519\u8BEF\uFF1A${errText.slice(0, 180)}\uFF1B\u79C1\u6709\u4ED3\u5E93\u514D\u8D39\u7248\u53EF\u80FD\u4E0D\u652F\u6301 Pages\uFF09`;
+        }
+      }
+    } else {
+      apiNote = postProbe.ghCliAvailable ? "\uFF08gh-pages \u5DF2\u63A8\u9001\uFF1B\u8FD0\u884C `gh auth login` \u540E\u53EF\u5168\u81EA\u52A8\u5F00\u542F Pages\uFF0C\u6216\u5728\u4ED3\u5E93 Settings -> Pages \u9009\u62E9 gh-pages\uFF09" : "\uFF08gh-pages \u5DF2\u63A8\u9001\uFF1B\u672A\u68C0\u6D4B\u5230 gh CLI\uFF0C\u8BF7\u5728\u4ED3\u5E93 Settings -> Pages \u9009\u62E9 gh-pages \u5206\u652F\uFF09";
+    }
+    const msg = changed ? `\u5DF2\u53D1\u5E03 ${rendered.pages} \u7BC7 Wiki \u5230 GitHub Pages\uFF1A${finalUrl}${apiNote}` : `GitHub Pages \u9759\u6001\u7AD9\u5DF2\u662F\u6700\u65B0\uFF08${rendered.pages} \u7BC7\uFF09\uFF1A${finalUrl}${apiNote}`;
+    await recordGithubPagesPublishResult(rootPath, {
+      ok: true,
+      url: finalUrl,
+      message: msg,
+      pages: rendered.pages
+    });
+    return {
+      ok: true,
+      changed,
+      pages: rendered.pages,
+      pagesUrl: finalUrl,
+      apiEnabled,
+      alreadyEnabled,
+      message: msg
+    };
+  } finally {
+    await fs10.rm(tmpRoot, { recursive: true, force: true }).catch(() => {
+    });
+  }
+}
+function buildGithubPagesWorkflowYaml(branches) {
+  const normalized = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const b of branches) {
+    const safe = sanitizeBranchName2(b);
+    if (safe && !seen.has(safe)) {
+      seen.add(safe);
+      normalized.push(safe);
+    }
+  }
+  if (normalized.length === 0) {
+    normalized.push("main", "master");
+  }
+  const branchLines = normalized.map((b) => `      - ${JSON.stringify(b)}`).join("\n");
+  return `name: Deploy RepoWiki to GitHub Pages
+
+"on":
+  push:
+    branches:
+${branchLines}
+    paths:
+      - ".rwiki/knowledge/**"
+      - ".github/workflows/deploy-wiki-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: deploy-repowiki-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy-pages:
+    name: Build & Publish .rwiki/knowledge to gh-pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check knowledge entries
+        id: check
+        run: |
+          if [ ! -d ".rwiki/knowledge" ] || [ -z "$(find .rwiki/knowledge -type f -name '*.md' -print -quit)" ]; then
+            echo "No Markdown entries found in .rwiki/knowledge; skipping Pages deploy."
+            echo "has_entries=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_entries=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Render static Wiki site
+        if: steps.check.outputs.has_entries == 'true'
+        env:
+          REPO_SLUG: \${{ github.repository }}
+          REF_NAME: \${{ github.ref_name }}
+          COMMIT_SHA: \${{ github.sha }}
+        run: |
+          if [ -f "scripts/publish-github-pages.mjs" ]; then
+            node scripts/publish-github-pages.mjs . --dry-run _rwiki_site
+          else
+            node - <<'NODE'
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const { execFileSync } = require("node:child_process");
+
+            const root = process.cwd();
+            const kDir = path.join(root, ".rwiki", "knowledge");
+            const outDir = path.join(root, "_rwiki_site");
+            const ownerRepo = process.env.REPO_SLUG || "";
+            const branch = process.env.REF_NAME || "main";
+            const shortSha = (process.env.COMMIT_SHA || "local").slice(0, 7);
+            const repoName = ownerRepo.split("/")[1] || path.basename(root);
+
+            fs.mkdirSync(outDir, { recursive: true });
+            fs.writeFileSync(path.join(outDir, ".nojekyll"), "");
+
+            const esc = (s) => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+            const entries = [];
+            function walk(dir, prefix) {
+              for (const it of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, it.name);
+                if (it.isDirectory()) walk(full, prefix ? prefix + "/" + it.name : it.name);
+                else if (it.isFile() && it.name.endsWith(".md")) {
+                  const rel = prefix ? prefix + "/" + it.name : it.name;
+                  const id = rel.replace(/\\.md$/i, "");
+                  const raw = fs.readFileSync(full, "utf8").replace(/\\r\\n/g, "\\n");
+                  let title = id, summary = "", body = raw;
+                  if (raw.startsWith("---\\n")) {
+                    const end = raw.indexOf("\\n---\\n", 4);
+                    if (end !== -1) {
+                      const fm = raw.slice(4, end);
+                      body = raw.slice(end + 5).replace(/^\\n+/, "");
+                      const tm = fm.match(/^title:\\s*(.+)$/m);
+                      const sm = fm.match(/^summary:\\s*(.+)$/m);
+                      if (tm) title = tm[1].trim().replace(/^["']|["']$/g, "");
+                      if (sm) summary = sm[1].trim().replace(/^["']|["']$/g, "");
+                    }
+                  }
+                  entries.push({ id, title, summary, body });
+                }
+              }
+            }
+            walk(kDir, "");
+            entries.sort((a, b) => (a.id === "overview" ? -1 : b.id === "overview" ? 1 : a.id.localeCompare(b.id)));
+            const home = entries.find((e) => e.id === "overview") || entries[0];
+            for (const e of entries) {
+              e.href = e.id === home.id ? "index.html" : e.id.replace(/\\//g, "--").replace(/[^A-Za-z0-9._\\u4e00-\\u9fff-]/g, "-") + ".html";
+            }
+            const nav = entries.map((e) => '<a style="display:block;padding:6px 10px;border-radius:6px;text-decoration:none;color:inherit" href="' + esc(e.href) + '">' + esc(e.title) + '</a>').join("");
+            for (const e of entries) {
+              const html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>' + esc(e.title) + ' \xB7 ' + esc(repoName) + ' Wiki</title><style>:root{color-scheme:light dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}body{margin:0;display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}aside{border-right:1px solid color-mix(in srgb,CanvasText 15%,transparent);padding:16px}main{padding:28px 36px;max-width:860px}pre{white-space:pre-wrap;font-family:inherit;line-height:1.7}@media(max-width:800px){body{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid color-mix(in srgb,CanvasText 15%,transparent)}}</style></head><body><aside><h3>' + esc(repoName) + ' Wiki</h3>' + nav + '</aside><main><h1>' + esc(e.title) + '</h1>' + (e.summary ? '<blockquote>' + esc(e.summary) + '</blockquote>' : '') + '<pre>' + esc(e.body) + '</pre><hr><small>RepoWiki \xB7 ' + esc(ownerRepo) + ' (' + esc(branch) + ' @ ' + esc(shortSha) + ')</small></main></body></html>';
+              fs.writeFileSync(path.join(outDir, e.href), html);
+            }
+            console.log("Rendered " + entries.length + " pages.");
+            NODE
+          fi
+
+      - name: Push to gh-pages branch
+        if: steps.check.outputs.has_entries == 'true'
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          REMOTE_URL="https://x-access-token:\${GH_TOKEN}@\${GITHUB_SERVER_URL#https://}/\${GITHUB_REPOSITORY}.git"
+          rm -rf _gh_pages_repo
+          if git ls-remote --heads "$REMOTE_URL" gh-pages | grep -q gh-pages; then
+            git clone --depth 1 --single-branch --branch gh-pages "$REMOTE_URL" _gh_pages_repo
+            find _gh_pages_repo -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          else
+            mkdir -p _gh_pages_repo
+            git -C _gh_pages_repo init
+            git -C _gh_pages_repo checkout -b gh-pages
+            git -C _gh_pages_repo remote add origin "$REMOTE_URL"
+          fi
+          cp -R _rwiki_site/. _gh_pages_repo/
+          cd _gh_pages_repo
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "docs(pages): deploy RepoWiki (\${GITHUB_SHA::7})"
+            git push origin HEAD:gh-pages
+          fi
+
+      - name: Ensure GitHub Pages is enabled
+        if: steps.check.outputs.has_entries == 'true'
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh api "repos/\${GITHUB_REPOSITORY}/pages" >/dev/null 2>&1; then
+            gh api -X POST "repos/\${GITHUB_REPOSITORY}/pages"               -f build_type=legacy               -f source[branch]=gh-pages               -f source[path]=/ || true
+          fi
+`;
+}
+async function installGithubPagesWorkflow(rootPath, requestedBranches) {
+  const status = await inspectGithubPagesSync(rootPath);
+  if (!await isExistingDirectory(rootPath)) {
+    return {
+      ok: false,
+      workflowPath: "",
+      workflowRelPath: GITHUB_PAGES_WORKFLOW_REL_PATH,
+      branches: [],
+      pagesUrl: "",
+      message: `\u76EE\u5F55\u4E0D\u5B58\u5728\uFF1A${rootPath}`
+    };
+  }
+  const branches = requestedBranches && requestedBranches.length > 0 ? requestedBranches : Array.from(new Set([status.defaultBranch, "main", "master"].filter(Boolean)));
+  const workflowsDir = path10.join(rootPath, ".github", "workflows");
+  const workflowPath = path10.join(workflowsDir, "deploy-wiki-pages.yml");
+  await assertConfinedNoSymlinkPath(
+    rootPath,
+    path10.join(rootPath, ".github"),
+    ".github directory"
+  );
+  await assertConfinedNoSymlinkPath(
+    rootPath,
+    workflowsDir,
+    ".github/workflows directory"
+  );
+  await assertConfinedNoSymlinkPath(
+    rootPath,
+    workflowPath,
+    "GitHub Actions Pages workflow file"
+  );
+  await fs10.mkdir(workflowsDir, { recursive: true });
+  const content = buildGithubPagesWorkflowYaml(branches);
+  const tmpPath = `${workflowPath}.tmp-${process.pid}-${crypto8.randomUUID()}`;
+  await fs10.writeFile(tmpPath, content, { encoding: "utf8", mode: 420 });
+  await fs10.rename(tmpPath, workflowPath);
+  return {
+    ok: true,
+    workflowPath,
+    workflowRelPath: GITHUB_PAGES_WORKFLOW_REL_PATH,
+    branches,
+    pagesUrl: status.pagesUrl || status.expectedPagesUrl,
+    message: `\u5DF2\u751F\u6210 ${GITHUB_PAGES_WORKFLOW_REL_PATH}\uFF08\u76D1\u542C\u5206\u652F\uFF1A${branches.join(", ")}\uFF09`
+  };
+}
+
+// src/core/stats.ts
+import * as crypto9 from "node:crypto";
+import * as fs11 from "node:fs/promises";
+import * as os9 from "node:os";
+import * as path11 from "node:path";
+function sanitizeWorktreeSlug(name) {
+  let out = "";
+  for (const ch of name) {
+    if (ch >= "a" && ch <= "z" || ch >= "A" && ch <= "Z" || ch >= "0" && ch <= "9" || ch === "-" || ch === "_" || ch === ".") {
+      out += ch;
+    } else {
+      out += "_";
+    }
+  }
+  return out || "project";
+}
+function getRwikiStateHome() {
+  if (process.env.RWIKI_HOME?.trim()) {
+    return path11.resolve(process.env.RWIKI_HOME.trim());
+  }
+  if (process.platform === "win32" && process.env.LocalAppData?.trim()) {
+    return path11.join(process.env.LocalAppData.trim(), "rwiki");
+  }
+  if (process.env.XDG_STATE_HOME?.trim() && path11.isAbsolute(process.env.XDG_STATE_HOME.trim())) {
+    return path11.join(process.env.XDG_STATE_HOME.trim(), "rwiki");
+  }
+  return path11.join(os9.homedir(), ".local", "state", "rwiki");
+}
+async function resolveRwikiStateDir(workRoot) {
+  const home = getRwikiStateHome();
+  const candidates = /* @__PURE__ */ new Set([path11.resolve(workRoot)]);
+  try {
+    candidates.add(await fs11.realpath(workRoot));
+  } catch {
+  }
+  for (const cand of candidates) {
+    const hash3 = crypto9.createHash("sha256").update(cand).digest("hex").slice(0, 12);
+    const dir = path11.join(
+      home,
+      "worktrees",
+      `${sanitizeWorktreeSlug(path11.basename(cand))}-${hash3}`
+    );
+    try {
+      const st = await fs11.lstat(dir);
+      if (!st.isSymbolicLink() && st.isDirectory()) {
+        return dir;
+      }
+    } catch {
+    }
+  }
+  const primary = path11.resolve(workRoot);
+  const hash2 = crypto9.createHash("sha256").update(primary).digest("hex").slice(0, 12);
+  return path11.join(
+    home,
+    "worktrees",
+    `${sanitizeWorktreeSlug(path11.basename(primary))}-${hash2}`
+  );
+}
+function stripFrontmatter(raw) {
+  const normalized = raw.replace(/\r\n/g, "\n");
+  let title = "";
+  let body = normalized;
+  if (normalized.startsWith("---\n")) {
+    const endIdx = normalized.indexOf("\n---\n", 4);
+    if (endIdx !== -1) {
+      const fm = normalized.slice(4, endIdx);
+      for (const line of fm.split("\n")) {
+        const m = line.match(/^title:\s*(.+)$/);
+        if (m) {
+          title = m[1].trim().replace(/^["']|["']$/g, "");
+          break;
+        }
+      }
+      body = normalized.slice(endIdx + 5);
+    }
+  }
+  if (!title) {
+    const h1 = body.match(/^#\s+(.+)$/m);
+    if (h1) title = h1[1].trim();
+  }
+  return { title, body };
+}
+function countBodyMetrics(body) {
+  const chars = body.replace(/\s+/g, "").length;
+  const cjkMatches = body.match(/[\u3400-\u9fff\uf900-\ufaff]/g);
+  const latinMatches = body.match(/[A-Za-z0-9_]+/g);
+  const words = (cjkMatches?.length ?? 0) + (latinMatches?.length ?? 0);
+  const lines = body ? body.split("\n").length : 0;
+  const mermaidMatches = body.match(/```[ \t]*mermaid\b/gi);
+  const mermaidCount = mermaidMatches?.length ?? 0;
+  const fenceMatches = body.match(/^```/gm);
+  const codeBlockCount = Math.floor((fenceMatches?.length ?? 0) / 2);
+  const citationMatches = body.match(
+    /`[A-Za-z0-9_./-]+\.[A-Za-z0-9]+:\d+(?:-\d+)?`/g
+  );
+  const citationCount = citationMatches?.length ?? 0;
+  return { chars, words, lines, mermaidCount, codeBlockCount, citationCount };
+}
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err?.code === "EPERM";
+  }
+}
+function describeConfigured(settings) {
+  const concurrency = settings.concurrency > 0 ? settings.concurrency : 2;
+  if (settings.executorMode === "codex") {
+    return {
+      executor: "codex",
+      model: settings.codexModel || "default",
+      reasoningEffort: settings.codexReasoningEffort || "default",
+      concurrency
+    };
+  }
+  if (settings.executorMode === "agent") {
+    return {
+      executor: `agent:${settings.agentPreset || "codex"}`,
+      model: settings.agentModel || "default",
+      reasoningEffort: settings.agentReasoningEffort || "default",
+      concurrency
+    };
+  }
+  if (settings.executorMode === "api") {
+    return {
+      executor: `api:${settings.providerPreset || "custom"}`,
+      model: settings.model || "default",
+      reasoningEffort: settings.reasoningEffort || "default",
+      concurrency
+    };
+  }
+  return {
+    executor: "rwiki-config",
+    model: "from config.yaml",
+    reasoningEffort: "default",
+    concurrency
+  };
+}
+async function computeWikiStats(workRoot, language, settings) {
+  const generatedAt = (/* @__PURE__ */ new Date()).toISOString();
+  const configured = describeConfigured(settings);
+  const knowledgeDir = path11.join(workRoot, ".rwiki", "knowledge");
+  let totalArticles = 0;
+  let totalChars = 0;
+  let totalWords = 0;
+  let totalLines = 0;
+  let totalBytes = 0;
+  let mermaidCount = 0;
+  let codeBlockCount = 0;
+  let citationCount = 0;
+  let latestMs = 0;
+  const categoryMap = /* @__PURE__ */ new Map();
+  const articleList = [];
+  const walkKnowledge = async (dir, relPrefix, depth) => {
+    if (depth > 5) return;
+    let entries;
+    try {
+      entries = await fs11.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.isSymbolicLink()) continue;
+      const full = path11.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walkKnowledge(
+          full,
+          relPrefix ? `${relPrefix}/${entry.name}` : entry.name,
+          depth + 1
+        );
+      } else if (entry.isFile() && entry.name.endsWith(".md")) {
+        try {
+          const st = await fs11.lstat(full);
+          if (st.isSymbolicLink() || !st.isFile() || st.size > 4 * 1024 * 1024) {
+            continue;
+          }
+          if (st.mtimeMs > latestMs) latestMs = st.mtimeMs;
+          const raw = await fs11.readFile(full, "utf8");
+          const id = (relPrefix ? `${relPrefix}/${entry.name}` : entry.name).replace(/\.md$/i, "");
+          const { title, body } = stripFrontmatter(raw);
+          const m = countBodyMetrics(body);
+          totalArticles += 1;
+          totalChars += m.chars;
+          totalWords += m.words;
+          totalLines += m.lines;
+          totalBytes += st.size;
+          mermaidCount += m.mermaidCount;
+          codeBlockCount += m.codeBlockCount;
+          citationCount += m.citationCount;
+          const topSeg = id.includes("/") ? id.split("/")[0] : "_root";
+          const catLabel = topSeg === "_root" ? "\u603B\u89C8 / \u9876\u5C42" : topSeg;
+          const prev = categoryMap.get(topSeg) ?? {
+            id: topSeg,
+            label: catLabel,
+            articles: 0,
+            chars: 0,
+            bytes: 0
+          };
+          prev.articles += 1;
+          prev.chars += m.chars;
+          prev.bytes += st.size;
+          categoryMap.set(topSeg, prev);
+          articleList.push({
+            id,
+            title: title || id,
+            chars: m.chars,
+            lines: m.lines,
+            mermaidCount: m.mermaidCount
+          });
+        } catch {
+        }
+      }
+    }
+  };
+  try {
+    const kStat = await fs11.lstat(knowledgeDir);
+    if (!kStat.isSymbolicLink() && kStat.isDirectory()) {
+      await walkKnowledge(knowledgeDir, "", 0);
+    }
+  } catch {
+  }
+  let freshArticles = 0;
+  let staleArticles = 0;
+  let unknownArticles = 0;
+  let invalidArticles = 0;
+  try {
+    const bin = await resolveRwikiBinary(settings.rwikiPath);
+    if (bin.available) {
+      const { stdout } = await execRwiki(bin.path, ["status", "--json"], {
+        cwd: workRoot,
+        timeoutMs: 8e3
+      });
+      const st = parseJsonSafe(stdout);
+      const counts = st?.knowledge ?? st?.counts;
+      if (counts) {
+        freshArticles = Number(counts.fresh ?? 0);
+        staleArticles = Number(counts.stale ?? 0);
+        unknownArticles = Number(counts.unknown ?? 0);
+        invalidArticles = Number(counts.invalid ?? 0);
+      }
+    }
+  } catch {
+  }
+  const stateDir = await resolveRwikiStateDir(workRoot);
+  const runsDir = path11.join(stateDir, "runs");
+  const recentRuns = [];
+  let latestCoverage = null;
+  let runNames = [];
+  try {
+    const entries = await fs11.readdir(runsDir, { withFileTypes: true });
+    runNames = entries.filter((e) => !e.isSymbolicLink() && e.isDirectory()).map((e) => e.name).sort((a, b) => b.localeCompare(a)).slice(0, 60);
+  } catch {
+    runNames = [];
+  }
+  let totalRuns = 0;
+  let completedRuns = 0;
+  let failedRuns = 0;
+  let activeRuns = 0;
+  let totalPublished = 0;
+  let totalFailedTasks = 0;
+  let totalSeconds = 0;
+  let totalPromptTokens = 0;
+  let totalCachedTokens = 0;
+  let totalCacheWriteTokens = 0;
+  let totalUncachedInputTokens = 0;
+  let totalCompletionTokens = 0;
+  let totalReasoningTokens = 0;
+  let totalInnerTurns = 0;
+  let totalToolCalls = 0;
+  let measuredPromptForCache = 0;
+  let measuredCachedForCache = 0;
+  let measuredRuns = 0;
+  let unmeasuredRuns = 0;
+  let speedCompletionTokens = 0;
+  let speedTotalTokens = 0;
+  let speedSeconds = 0;
+  let publishedArticlesWithDur = 0;
+  let publishedDurationSec = 0;
+  const modelAggMap = /* @__PURE__ */ new Map();
+  for (const runId of runNames) {
+    const runPath = path11.join(runsDir, runId);
+    let runMeta = null;
+    let summary = null;
+    try {
+      const runJsonPath = path11.join(runPath, "run.json");
+      const st = await fs11.lstat(runJsonPath);
+      if (!st.isSymbolicLink() && st.isFile() && st.size <= 4 * 1024 * 1024) {
+        const raw = await fs11.readFile(runJsonPath, "utf8");
+        runMeta = parseJsonSafe(raw);
+      }
+    } catch {
+    }
+    try {
+      const summaryJsonPath = path11.join(runPath, "summary.json");
+      const st = await fs11.lstat(summaryJsonPath);
+      if (!st.isSymbolicLink() && st.isFile() && st.size <= 4 * 1024 * 1024) {
+        const raw = await fs11.readFile(summaryJsonPath, "utf8");
+        summary = parseJsonSafe(raw);
+      }
+    } catch {
+    }
+    if (!runMeta && !summary) continue;
+    if (!latestCoverage && summary?.coverage && (summary.coverage.codeFiles ?? 0) > 0) {
+      latestCoverage = {
+        codeFiles: Number(summary.coverage.codeFiles ?? 0),
+        coveredFiles: Number(summary.coverage.coveredFiles ?? 0),
+        percent: Number(summary.coverage.percent ?? 0)
+      };
+    }
+    const operation = runMeta?.operation || summary?.operation || "generate";
+    let status = runMeta?.status || ((summary?.failed ?? 0) > 0 ? "failed" : "completed");
+    if (status === "running" && runMeta?.pid && !isPidAlive(runMeta.pid)) {
+      status = "interrupted";
+    }
+    const startedAt = runMeta?.started || summary?.started || "";
+    const finishedAt = runMeta?.finished ?? null;
+    const seconds = Number(runMeta?.seconds ?? summary?.seconds ?? 0);
+    const executor = runMeta?.executor || summary?.executor || "";
+    const requestedModel = runMeta?.requested_model || summary?.requestedModel || "";
+    const observedModel = runMeta?.observed_model || summary?.observedModel || "";
+    const reasoningEffort = runMeta?.requested_reasoning_effort || summary?.requestedReasoningEffort || "";
+    const concurrency = Number(runMeta?.concurrency ?? 0);
+    const planned = Number(runMeta?.planned ?? summary?.planned ?? 0);
+    const published = Number(runMeta?.published ?? summary?.published ?? 0);
+    const failed = Number(runMeta?.failed ?? summary?.failed ?? 0);
+    const u = summary?.usage;
+    const promptTokens = Number(u?.promptTokens ?? 0);
+    const cachedTokens = Number(u?.cacheReadTokens ?? u?.cachedTokens ?? 0);
+    const cacheWriteTokens = Number(u?.cacheWriteTokens ?? 0);
+    const uncachedInputTokens = Number(
+      u?.uncachedInputTokens ?? Math.max(promptTokens - cachedTokens, 0)
+    );
+    const completionTokens = Number(u?.completionTokens ?? 0);
+    const reasoningTokens = Number(u?.reasoningTokens ?? 0);
+    const runTotalTokens = promptTokens + completionTokens;
+    const innerTurns = Number(u?.observedModelRequests ?? 0);
+    const toolCalls = Number(u?.toolCalls ?? 0);
+    const cacheTelemetry = u?.cacheTelemetry || runMeta?.cache_telemetry || "unmeasured";
+    let cacheHitRate = null;
+    if (typeof u?.measuredCacheHitRate === "number" && Number.isFinite(u.measuredCacheHitRate)) {
+      cacheHitRate = Number(u.measuredCacheHitRate.toFixed(2));
+    } else if (typeof runMeta?.cache_hit_rate === "number" && Number.isFinite(runMeta.cache_hit_rate)) {
+      cacheHitRate = Number(runMeta.cache_hit_rate.toFixed(2));
+    } else if (cacheTelemetry === "measured" && promptTokens > 0) {
+      cacheHitRate = Number((cachedTokens / promptTokens * 100).toFixed(2));
+    }
+    const outputTokensPerSec2 = completionTokens > 0 && seconds > 0 ? Number((completionTokens / seconds).toFixed(1)) : null;
+    totalRuns += 1;
+    if (status === "completed") completedRuns += 1;
+    else if (status === "running") activeRuns += 1;
+    else failedRuns += 1;
+    totalPublished += published;
+    totalFailedTasks += failed;
+    if (seconds > 0) totalSeconds += seconds;
+    totalPromptTokens += promptTokens;
+    totalCachedTokens += cachedTokens;
+    totalCacheWriteTokens += cacheWriteTokens;
+    totalUncachedInputTokens += uncachedInputTokens;
+    totalCompletionTokens += completionTokens;
+    totalReasoningTokens += reasoningTokens;
+    totalInnerTurns += innerTurns;
+    totalToolCalls += toolCalls;
+    if (cacheTelemetry === "measured" && promptTokens > 0) {
+      measuredRuns += 1;
+      measuredPromptForCache += promptTokens;
+      measuredCachedForCache += cachedTokens;
+    } else if (status !== "running") {
+      unmeasuredRuns += 1;
+    }
+    if (completionTokens > 0 && seconds > 0) {
+      speedCompletionTokens += completionTokens;
+      speedTotalTokens += runTotalTokens;
+      speedSeconds += seconds;
+    }
+    if (published > 0 && seconds > 0) {
+      publishedArticlesWithDur += published;
+      publishedDurationSec += seconds;
+    }
+    const effectiveModel = observedModel || requestedModel || "unknown";
+    const effectiveEffort = reasoningEffort || "default";
+    const mKey = `${effectiveModel}::${effectiveEffort}::${executor}`;
+    const mRow = modelAggMap.get(mKey) ?? {
+      model: effectiveModel,
+      reasoningEffort: effectiveEffort,
+      executor: executor || "default",
+      runs: 0,
+      published: 0,
+      failed: 0,
+      seconds: 0,
+      promptTokens: 0,
+      cachedTokens: 0,
+      uncachedInputTokens: 0,
+      completionTokens: 0,
+      reasoningTokens: 0,
+      measuredPrompt: 0,
+      measuredCached: 0,
+      speedCompletion: 0,
+      speedSec: 0
+    };
+    mRow.runs += 1;
+    mRow.published += published;
+    mRow.failed += failed;
+    if (seconds > 0) mRow.seconds += seconds;
+    mRow.promptTokens += promptTokens;
+    mRow.cachedTokens += cachedTokens;
+    mRow.uncachedInputTokens += uncachedInputTokens;
+    mRow.completionTokens += completionTokens;
+    mRow.reasoningTokens += reasoningTokens;
+    if (cacheTelemetry === "measured" && promptTokens > 0) {
+      mRow.measuredPrompt += promptTokens;
+      mRow.measuredCached += cachedTokens;
+    }
+    if (completionTokens > 0 && seconds > 0) {
+      mRow.speedCompletion += completionTokens;
+      mRow.speedSec += seconds;
+    }
+    modelAggMap.set(mKey, mRow);
+    if (recentRuns.length < 20) {
+      recentRuns.push({
+        runId: runMeta?.run_id || summary?.run || runId,
+        operation,
+        status,
+        startedAt,
+        finishedAt,
+        seconds: Number(seconds.toFixed(1)),
+        executor,
+        requestedModel,
+        observedModel,
+        reasoningEffort,
+        concurrency,
+        planned,
+        published,
+        failed,
+        promptTokens,
+        cachedTokens,
+        uncachedInputTokens,
+        completionTokens,
+        reasoningTokens,
+        totalTokens: runTotalTokens,
+        cacheHitRate,
+        cacheTelemetry,
+        innerTurns,
+        toolCalls,
+        outputTokensPerSec: outputTokensPerSec2
+      });
+    }
+  }
+  const avgCharsPerArticle = totalArticles > 0 ? Math.round(totalChars / totalArticles) : 0;
+  const overallCacheHitRate = measuredPromptForCache > 0 ? Number((measuredCachedForCache / measuredPromptForCache * 100).toFixed(2)) : null;
+  const outputTokensPerSec = speedSeconds > 0 ? Number((speedCompletionTokens / speedSeconds).toFixed(1)) : null;
+  const totalTokensPerSec = speedSeconds > 0 ? Number((speedTotalTokens / speedSeconds).toFixed(1)) : null;
+  const avgSecondsPerArticle = publishedArticlesWithDur > 0 ? Number((publishedDurationSec / publishedArticlesWithDur).toFixed(1)) : null;
+  const articlesPerHour = avgSecondsPerArticle && avgSecondsPerArticle > 0 ? Number((3600 / avgSecondsPerArticle).toFixed(1)) : null;
+  const charsPerMinute = avgSecondsPerArticle && avgSecondsPerArticle > 0 && avgCharsPerArticle > 0 ? Math.round(avgCharsPerArticle / avgSecondsPerArticle * 60) : null;
+  const categories = Array.from(categoryMap.values()).sort(
+    (a, b) => b.chars - a.chars
+  );
+  const topArticles = articleList.sort((a, b) => b.chars - a.chars).slice(0, 8);
+  const models = Array.from(modelAggMap.values()).sort((a, b) => b.runs - a.runs || b.promptTokens + b.completionTokens - (a.promptTokens + a.completionTokens)).map((m) => ({
+    model: m.model,
+    reasoningEffort: m.reasoningEffort,
+    executor: m.executor,
+    runs: m.runs,
+    published: m.published,
+    failed: m.failed,
+    seconds: Number(m.seconds.toFixed(1)),
+    promptTokens: m.promptTokens,
+    cachedTokens: m.cachedTokens,
+    uncachedInputTokens: m.uncachedInputTokens,
+    completionTokens: m.completionTokens,
+    reasoningTokens: m.reasoningTokens,
+    totalTokens: m.promptTokens + m.completionTokens,
+    cacheHitRate: m.measuredPrompt > 0 ? Number((m.measuredCached / m.measuredPrompt * 100).toFixed(2)) : null,
+    outputTokensPerSec: m.speedSec > 0 ? Number((m.speedCompletion / m.speedSec).toFixed(1)) : null
+  }));
+  return {
+    ok: true,
+    rootPath: workRoot,
+    language,
+    generatedAt,
+    configured,
+    content: {
+      totalArticles,
+      freshArticles,
+      staleArticles,
+      unknownArticles,
+      invalidArticles,
+      totalChars,
+      totalWords,
+      totalLines,
+      totalBytes,
+      avgCharsPerArticle,
+      mermaidCount,
+      codeBlockCount,
+      citationCount,
+      latestUpdatedAt: latestMs > 0 ? new Date(latestMs).toISOString() : null,
+      coverage: latestCoverage,
+      categories,
+      topArticles
+    },
+    tokens: {
+      totalRuns,
+      completedRuns,
+      failedRuns,
+      activeRuns,
+      totalPublished,
+      totalFailedTasks,
+      totalSeconds: Number(totalSeconds.toFixed(1)),
+      totalPromptTokens,
+      totalCachedTokens,
+      totalCacheWriteTokens,
+      totalUncachedInputTokens,
+      totalCompletionTokens,
+      totalReasoningTokens,
+      totalTokens: totalPromptTokens + totalCompletionTokens,
+      totalInnerTurns,
+      totalToolCalls,
+      overallCacheHitRate,
+      measuredRuns,
+      unmeasuredRuns
+    },
+    speed: {
+      outputTokensPerSec,
+      totalTokensPerSec,
+      avgSecondsPerArticle,
+      articlesPerHour,
+      charsPerMinute
+    },
+    models,
+    recentRuns
+  };
+}
+
+// src/core/lang-workspace.ts
+import * as crypto10 from "node:crypto";
+import * as fs12 from "node:fs/promises";
+import * as path12 from "node:path";
 var SUPPORTED_WIKI_LANGUAGES = ["en", "zh-CN"];
 function normalizeWikiLanguage(raw) {
   const trimmed = (raw ?? "").trim();
@@ -34959,7 +39903,7 @@ function makeJobKey(rootPath, language) {
 }
 async function existsFile(filePath) {
   try {
-    const stat4 = await fs8.lstat(filePath);
+    const stat4 = await fs12.lstat(filePath);
     return stat4.isFile();
   } catch {
     return false;
@@ -34967,16 +39911,16 @@ async function existsFile(filePath) {
 }
 async function existsDir(dirPath) {
   try {
-    const stat4 = await fs8.lstat(dirPath);
+    const stat4 = await fs12.lstat(dirPath);
     return stat4.isDirectory();
   } catch {
     return false;
   }
 }
 async function readDirWikiLanguage(dir) {
-  const cfgPath = path8.join(dir, ".rwiki", "config.yaml");
+  const cfgPath = path12.join(dir, ".rwiki", "config.yaml");
   try {
-    const raw = await fs8.readFile(cfgPath, "utf8");
+    const raw = await fs12.readFile(cfgPath, "utf8");
     const match = raw.match(/^\s*language\s*:\s*["']?([^"'\r\n#]+)["']?/m);
     const parsed = normalizeWikiLanguage(match?.[1]);
     return parsed || "en";
@@ -34989,15 +39933,15 @@ function sanitizeDirSegment(raw) {
   return cleaned || "project";
 }
 async function getSecondaryLangWorkspaceDir(rootPath, language) {
-  let canonical = path8.resolve(rootPath);
+  let canonical = path12.resolve(rootPath);
   try {
-    canonical = await fs8.realpath(canonical);
+    canonical = await fs12.realpath(canonical);
   } catch {
   }
-  const hash2 = crypto7.createHash("sha256").update(canonical).digest("hex").slice(0, 16);
+  const hash2 = crypto10.createHash("sha256").update(canonical).digest("hex").slice(0, 16);
   const langSegment = sanitizeDirSegment(normalizeWikiLanguage(language) || "en");
-  const projectSegment = sanitizeDirSegment(path8.basename(canonical) || "project");
-  return path8.join(
+  const projectSegment = sanitizeDirSegment(path12.basename(canonical) || "project");
+  return path12.join(
     getLangWikisBaseDir(),
     hash2,
     langSegment,
@@ -35086,33 +40030,33 @@ async function copyNonGitProjectFiles(srcDir, dstDir, baseRoot) {
     dstDir,
     "Secondary workspace directory"
   );
-  await fs8.mkdir(safeDstDir, { recursive: true });
-  const entries = await fs8.readdir(srcDir, { withFileTypes: true });
+  await fs12.mkdir(safeDstDir, { recursive: true });
+  const entries = await fs12.readdir(srcDir, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.isSymbolicLink()) continue;
     if (entry.name === ".git" || entry.name === ".rwiki" || entry.name === "node_modules" || entry.name === ".next" || entry.name === "dist") {
       continue;
     }
-    const srcPath = path8.join(srcDir, entry.name);
-    const dstPath = path8.join(safeDstDir, entry.name);
+    const srcPath = path12.join(srcDir, entry.name);
+    const dstPath = path12.join(safeDstDir, entry.name);
     if (entry.isDirectory()) {
       await copyNonGitProjectFiles(srcPath, dstPath, baseRoot);
     } else if (entry.isFile()) {
-      const srcStat = await fs8.lstat(srcPath);
+      const srcStat = await fs12.lstat(srcPath);
       if (srcStat.isSymbolicLink() || !srcStat.isFile()) continue;
       try {
-        const dstStat = await fs8.lstat(dstPath);
+        const dstStat = await fs12.lstat(dstPath);
         if (dstStat.isSymbolicLink() || dstStat.isDirectory()) {
-          await fs8.rm(dstPath, { recursive: true, force: true });
+          await fs12.rm(dstPath, { recursive: true, force: true });
         }
       } catch {
       }
-      const tmpDst = `${dstPath}.tmp-${process.pid}-${crypto7.randomUUID()}`;
+      const tmpDst = `${dstPath}.tmp-${process.pid}-${crypto10.randomUUID()}`;
       try {
-        await fs8.copyFile(srcPath, tmpDst);
-        await fs8.rename(tmpDst, dstPath);
+        await fs12.copyFile(srcPath, tmpDst);
+        await fs12.rename(tmpDst, dstPath);
       } catch (err) {
-        await fs8.rm(tmpDst, { force: true }).catch(() => {
+        await fs12.rm(tmpDst, { force: true }).catch(() => {
         });
         throw err;
       }
@@ -35120,30 +40064,30 @@ async function copyNonGitProjectFiles(srcDir, dstDir, baseRoot) {
   }
 }
 async function ensureGitExcludeRwiki(repoDir) {
-  const dotGitDir = path8.join(repoDir, ".git");
-  const infoDir = path8.join(dotGitDir, "info");
-  const excludePath = path8.join(infoDir, "exclude");
+  const dotGitDir = path12.join(repoDir, ".git");
+  const infoDir = path12.join(dotGitDir, "info");
+  const excludePath = path12.join(infoDir, "exclude");
   try {
-    const gitStat = await fs8.lstat(dotGitDir);
+    const gitStat = await fs12.lstat(dotGitDir);
     if (gitStat.isSymbolicLink() || !gitStat.isDirectory()) return;
-    await fs8.mkdir(infoDir, { recursive: true });
-    const infoStat = await fs8.lstat(infoDir);
+    await fs12.mkdir(infoDir, { recursive: true });
+    const infoStat = await fs12.lstat(infoDir);
     if (infoStat.isSymbolicLink() || !infoStat.isDirectory()) return;
     let content = "";
     try {
-      const exStat = await fs8.lstat(excludePath);
+      const exStat = await fs12.lstat(excludePath);
       if (exStat.isSymbolicLink() || !exStat.isFile()) return;
-      content = await fs8.readFile(excludePath, "utf8");
+      content = await fs12.readFile(excludePath, "utf8");
     } catch (err) {
       if (err?.code !== "ENOENT") return;
       content = "";
     }
     if (!content.includes("/.rwiki/")) {
       const prefix = content && !content.endsWith("\n") ? "\n" : "";
-      const tmpPath = `${excludePath}.tmp-${process.pid}-${crypto7.randomUUID()}`;
-      await fs8.writeFile(tmpPath, `${content}${prefix}/.rwiki/
+      const tmpPath = `${excludePath}.tmp-${process.pid}-${crypto10.randomUUID()}`;
+      await fs12.writeFile(tmpPath, `${content}${prefix}/.rwiki/
 `, "utf8");
-      await fs8.rename(tmpPath, excludePath);
+      await fs12.rename(tmpPath, excludePath);
     }
   } catch {
   }
@@ -35163,7 +40107,7 @@ function prepareSecondaryLangWorkspace(sourceRoot, secondaryDir, mode) {
 }
 async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, mode) {
   const langBaseDir = getLangWikisBaseDir();
-  await fs8.mkdir(langBaseDir, { recursive: true });
+  await fs12.mkdir(langBaseDir, { recursive: true });
   const { resolvedTarget: safeSecondaryDir } = await assertConfinedNoSymlinkPath(
     langBaseDir,
     secondaryDir,
@@ -35174,11 +40118,11 @@ async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, m
     throw new Error(`Source repository directory does not exist: ${sourceRoot}`);
   }
   const sourceHead = await getGitHead(resolvedSource);
-  const secondaryHasGit = await existsDir(path8.join(safeSecondaryDir, ".git"));
+  const secondaryHasGit = await existsDir(path12.join(safeSecondaryDir, ".git"));
   if (sourceHead) {
     if (!secondaryHasGit) {
-      await fs8.rm(safeSecondaryDir, { recursive: true, force: true });
-      await fs8.mkdir(path8.dirname(safeSecondaryDir), { recursive: true });
+      await fs12.rm(safeSecondaryDir, { recursive: true, force: true });
+      await fs12.mkdir(path12.dirname(safeSecondaryDir), { recursive: true });
       await execCommand(
         "git",
         ["clone", "--local", "--quiet", "--", resolvedSource, safeSecondaryDir],
@@ -35187,7 +40131,7 @@ async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, m
           timeout: 3e5
         }
       );
-      await fs8.rm(path8.join(safeSecondaryDir, ".rwiki"), {
+      await fs12.rm(path12.join(safeSecondaryDir, ".rwiki"), {
         recursive: true,
         force: true
       });
@@ -35199,11 +40143,11 @@ async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, m
       if (secondaryHead === sourceHead) {
         return;
       }
-      const rwikiDir = path8.join(safeSecondaryDir, ".rwiki");
+      const rwikiDir = path12.join(safeSecondaryDir, ".rwiki");
       const keepDir = `${safeSecondaryDir}.__rwiki_keep_${process.pid}_${Date.now()}`;
       const hadRwiki = await existsDir(rwikiDir);
       if (hadRwiki) {
-        await fs8.rename(rwikiDir, keepDir);
+        await fs12.rename(rwikiDir, keepDir);
       }
       try {
         await execCommand(
@@ -35222,10 +40166,10 @@ async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, m
             timeout: 3e4
           }
         );
-        await fs8.rm(rwikiDir, { recursive: true, force: true });
+        await fs12.rm(rwikiDir, { recursive: true, force: true });
       } finally {
         if (hadRwiki && await existsDir(keepDir)) {
-          await fs8.rename(keepDir, rwikiDir);
+          await fs12.rename(keepDir, rwikiDir);
         }
       }
       await ensureGitExcludeRwiki(safeSecondaryDir);
@@ -35233,13 +40177,1370 @@ async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, m
     return;
   }
   const hasSecondaryRwiki = await existsFile(
-    path8.join(safeSecondaryDir, ".rwiki", "config.yaml")
+    path12.join(safeSecondaryDir, ".rwiki", "config.yaml")
   );
   if (mode === "init" || !hasSecondaryRwiki) {
-    await fs8.mkdir(safeSecondaryDir, { recursive: true });
+    await fs12.mkdir(safeSecondaryDir, { recursive: true });
     await copyNonGitProjectFiles(resolvedSource, safeSecondaryDir, langBaseDir);
   }
 }
+
+// src/core/wiki-chat.ts
+import * as crypto11 from "node:crypto";
+import * as fs13 from "node:fs/promises";
+import * as os10 from "node:os";
+import * as path13 from "node:path";
+var MAX_ENTRY_BYTES = 2 * 1024 * 1024;
+var MAX_SESSIONS = 30;
+var MAX_DIFF_DISPLAY_LINES = 140;
+var MAX_API_TOOL_ROUNDS = 6;
+var ENTRY_ID_RE = /^[a-zA-Z0-9._/-]+$/;
+function assertValidWikiEntryId(raw) {
+  const trimmed = raw.trim().replace(/\.md$/i, "");
+  if (!trimmed || trimmed.length > 200 || !ENTRY_ID_RE.test(trimmed) || trimmed.startsWith("/") || trimmed.endsWith("/") || trimmed.includes("..") || trimmed.includes("//")) {
+    throw new Error(`Invalid Wiki entryId: ${raw}`);
+  }
+  return trimmed;
+}
+async function resolveKnowledgeEntryPath(effectiveRoot, entryId) {
+  const safeId = assertValidWikiEntryId(entryId);
+  const rwikiDir = path13.join(effectiveRoot, ".rwiki");
+  const rwikiStat = await fs13.lstat(rwikiDir);
+  if (rwikiStat.isSymbolicLink() || !rwikiStat.isDirectory()) {
+    throw new Error(".rwiki is not a regular directory");
+  }
+  const knowledgeDir = path13.join(rwikiDir, "knowledge");
+  const knowledgeStat = await fs13.lstat(knowledgeDir);
+  if (knowledgeStat.isSymbolicLink() || !knowledgeStat.isDirectory()) {
+    throw new Error(".rwiki/knowledge is not a regular directory");
+  }
+  const knowledgeReal = await fs13.realpath(knowledgeDir);
+  const filePath = path13.resolve(knowledgeReal, `${safeId}.md`);
+  const rel = path13.relative(knowledgeReal, filePath);
+  if (!rel || rel.startsWith("..") || path13.isAbsolute(rel)) {
+    throw new Error("Entry path escapes .rwiki/knowledge");
+  }
+  return { safeId, knowledgeReal, filePath };
+}
+async function assertNoSymlinkParentsUnder(knowledgeReal, filePath) {
+  const relDir = path13.relative(knowledgeReal, path13.dirname(filePath));
+  if (relDir.startsWith("..") || path13.isAbsolute(relDir)) {
+    throw new Error("Target directory escapes .rwiki/knowledge");
+  }
+  if (!relDir || relDir === ".") return;
+  const parts = relDir.split(path13.sep).filter(Boolean);
+  let cur = knowledgeReal;
+  for (const part of parts) {
+    cur = path13.join(cur, part);
+    try {
+      const st = await fs13.lstat(cur);
+      if (st.isSymbolicLink() || !st.isDirectory()) {
+        throw new Error(
+          `Refusing to traverse symlink or non-directory inside .rwiki/knowledge: ${part}`
+        );
+      }
+    } catch (err) {
+      if (err?.code === "ENOENT") {
+        break;
+      }
+      throw err;
+    }
+  }
+}
+async function readKnowledgeEntrySafe(effectiveRoot, entryId) {
+  const { safeId, knowledgeReal, filePath } = await resolveKnowledgeEntryPath(
+    effectiveRoot,
+    entryId
+  );
+  await assertNoSymlinkParentsUnder(knowledgeReal, filePath);
+  const st = await fs13.lstat(filePath);
+  if (st.isSymbolicLink() || !st.isFile()) {
+    throw new Error(`Wiki entry is not a regular file: ${safeId}`);
+  }
+  const realFile = await fs13.realpath(filePath);
+  const realRel = path13.relative(knowledgeReal, realFile);
+  if (!realRel || realRel.startsWith("..") || path13.isAbsolute(realRel)) {
+    throw new Error("Entry path resolves outside .rwiki/knowledge");
+  }
+  if (st.size > MAX_ENTRY_BYTES) {
+    throw new Error(`Wiki entry exceeds size limit: ${safeId}`);
+  }
+  const content = await fs13.readFile(realFile, "utf8");
+  return { safeId, filePath: realFile, content };
+}
+async function writeKnowledgeEntryAtomic(effectiveRoot, entryId, content) {
+  if (Buffer.byteLength(content, "utf8") > MAX_ENTRY_BYTES) {
+    throw new Error("Proposed Wiki entry content exceeds size limit");
+  }
+  const { knowledgeReal, filePath } = await resolveKnowledgeEntryPath(
+    effectiveRoot,
+    entryId
+  );
+  await assertNoSymlinkParentsUnder(knowledgeReal, filePath);
+  const parentDir = path13.dirname(filePath);
+  await fs13.mkdir(parentDir, { recursive: true });
+  const parentReal = await fs13.realpath(parentDir);
+  const parentRel = path13.relative(knowledgeReal, parentReal);
+  if (parentRel.startsWith("..") || path13.isAbsolute(parentRel)) {
+    throw new Error("Target directory escapes .rwiki/knowledge");
+  }
+  const confinedTarget = path13.join(parentReal, path13.basename(filePath));
+  try {
+    const existing = await fs13.lstat(confinedTarget);
+    if (existing.isSymbolicLink() || !existing.isFile()) {
+      throw new Error("Refusing to overwrite symlink or non-regular file");
+    }
+  } catch (err) {
+    if (err?.code !== "ENOENT") {
+      throw err;
+    }
+  }
+  const tmpPath = path13.join(
+    parentReal,
+    `.tmp-${process.pid}-${crypto11.randomBytes(6).toString("hex")}.md`
+  );
+  await fs13.writeFile(tmpPath, content, { encoding: "utf8", mode: 384 });
+  try {
+    await fs13.rename(tmpPath, confinedTarget);
+  } catch (err) {
+    await fs13.unlink(tmpPath).catch(() => {
+    });
+    throw err;
+  }
+  return confinedTarget;
+}
+async function deleteKnowledgeEntrySafe(effectiveRoot, entryId) {
+  const { knowledgeReal, filePath } = await resolveKnowledgeEntryPath(
+    effectiveRoot,
+    entryId
+  );
+  await assertNoSymlinkParentsUnder(knowledgeReal, filePath);
+  try {
+    const st = await fs13.lstat(filePath);
+    if (st.isSymbolicLink() || !st.isFile()) {
+      throw new Error("Refusing to delete symlink or non-regular file");
+    }
+    const realFile = await fs13.realpath(filePath);
+    const realRel = path13.relative(knowledgeReal, realFile);
+    if (!realRel || realRel.startsWith("..") || path13.isAbsolute(realRel)) {
+      throw new Error("Refusing to delete path outside .rwiki/knowledge");
+    }
+    await fs13.unlink(realFile);
+  } catch (err) {
+    if (err?.code !== "ENOENT") {
+      throw err;
+    }
+  }
+}
+function computeCompactDiff(beforeText, afterText, contextLines = 2) {
+  const a = beforeText === "" ? [] : beforeText.split("\n");
+  const b = afterText === "" ? [] : afterText.split("\n");
+  let ops;
+  if (a.length * b.length <= 25e4) {
+    const n = a.length;
+    const m = b.length;
+    const dp = new Int32Array((n + 1) * (m + 1));
+    for (let i2 = n - 1; i2 >= 0; i2--) {
+      for (let j2 = m - 1; j2 >= 0; j2--) {
+        if (a[i2] === b[j2]) {
+          dp[i2 * (m + 1) + j2] = dp[(i2 + 1) * (m + 1) + (j2 + 1)] + 1;
+        } else {
+          const down = dp[(i2 + 1) * (m + 1) + j2];
+          const right = dp[i2 * (m + 1) + (j2 + 1)];
+          dp[i2 * (m + 1) + j2] = down >= right ? down : right;
+        }
+      }
+    }
+    ops = [];
+    let i = 0;
+    let j = 0;
+    while (i < n && j < m) {
+      if (a[i] === b[j]) {
+        ops.push({ type: "context", text: a[i] });
+        i++;
+        j++;
+      } else if (dp[(i + 1) * (m + 1) + j] >= dp[i * (m + 1) + (j + 1)]) {
+        ops.push({ type: "remove", text: a[i] });
+        i++;
+      } else {
+        ops.push({ type: "add", text: b[j] });
+        j++;
+      }
+    }
+    while (i < n) {
+      ops.push({ type: "remove", text: a[i++] });
+    }
+    while (j < m) {
+      ops.push({ type: "add", text: b[j++] });
+    }
+  } else {
+    let prefix = 0;
+    while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) {
+      prefix++;
+    }
+    let suffix = 0;
+    while (suffix < a.length - prefix && suffix < b.length - prefix && a[a.length - 1 - suffix] === b[b.length - 1 - suffix]) {
+      suffix++;
+    }
+    ops = [];
+    for (let i = Math.max(0, prefix - contextLines); i < prefix; i++) {
+      ops.push({ type: "context", text: a[i] });
+    }
+    for (let i = prefix; i < a.length - suffix; i++) {
+      ops.push({ type: "remove", text: a[i] });
+    }
+    for (let j = prefix; j < b.length - suffix; j++) {
+      ops.push({ type: "add", text: b[j] });
+    }
+    for (let i = a.length - suffix; i < Math.min(a.length, a.length - suffix + contextLines); i++) {
+      ops.push({ type: "context", text: a[i] });
+    }
+  }
+  let addedLines = 0;
+  let removedLines = 0;
+  const changedIndices = /* @__PURE__ */ new Set();
+  for (let idx = 0; idx < ops.length; idx++) {
+    const op = ops[idx];
+    if (op.type === "add") {
+      addedLines++;
+      changedIndices.add(idx);
+    } else if (op.type === "remove") {
+      removedLines++;
+      changedIndices.add(idx);
+    }
+  }
+  const keep = /* @__PURE__ */ new Set();
+  for (const idx of changedIndices) {
+    for (let k = Math.max(0, idx - contextLines); k <= Math.min(ops.length - 1, idx + contextLines); k++) {
+      keep.add(k);
+    }
+  }
+  const diffLines = [];
+  let prevIdx = -1;
+  for (let idx = 0; idx < ops.length; idx++) {
+    if (!keep.has(idx)) continue;
+    if (prevIdx !== -1 && idx > prevIdx + 1) {
+      diffLines.push({ type: "context", text: "\xB7\xB7\xB7" });
+    }
+    diffLines.push(ops[idx]);
+    prevIdx = idx;
+    if (diffLines.length >= MAX_DIFF_DISPLAY_LINES) {
+      diffLines.push({
+        type: "context",
+        text: `\xB7\xB7\xB7 (${ops.length - idx - 1} more lines omitted)`
+      });
+      break;
+    }
+  }
+  return { diffLines, addedLines, removedLines };
+}
+function applyTargetedEdits(original, edits) {
+  let next = original;
+  for (let i = 0; i < edits.length; i++) {
+    const { oldText, newText } = edits[i];
+    if (!oldText) {
+      throw new Error(`Edit #${i + 1}: oldText cannot be empty`);
+    }
+    const first = next.indexOf(oldText);
+    if (first === -1) {
+      throw new Error(
+        `Edit #${i + 1}: oldText not found in entry. Read the entry first and pass exact text.`
+      );
+    }
+    const second = next.indexOf(oldText, first + oldText.length);
+    if (second !== -1) {
+      throw new Error(
+        `Edit #${i + 1}: oldText matched multiple locations; include more surrounding context.`
+      );
+    }
+    next = next.slice(0, first) + newText + next.slice(first + oldText.length);
+  }
+  return next;
+}
+function extractTitleFromMarkdown(content, fallback) {
+  const fmTitle = content.match(/^title:\s*(.+)$/m);
+  if (fmTitle?.[1]) {
+    return fmTitle[1].trim().replace(/^["']|["']$/g, "");
+  }
+  const h1 = content.match(/^#\s+(.+)$/m);
+  if (h1?.[1]) {
+    return h1[1].trim();
+  }
+  return fallback;
+}
+function buildEntryWithFrontmatter(params) {
+  const trimmed = params.content.trimStart();
+  if (trimmed.startsWith("---\n") || trimmed.startsWith("---\r\n")) {
+    return trimmed.endsWith("\n") ? trimmed : `${trimmed}
+`;
+  }
+  const safeYamlStr = (s) => JSON.stringify(s);
+  const lines = [
+    "---",
+    `id: ${params.entryId}`,
+    `kind: ${params.kind || "guide"}`,
+    `title: ${safeYamlStr(params.title)}`,
+    `summary: ${safeYamlStr(params.summary)}`,
+    "basis: manual",
+    "managed: false"
+  ];
+  if (params.scope && params.scope.length > 0) {
+    lines.push("scope:");
+    for (const s of params.scope) {
+      lines.push(`  - ${safeYamlStr(s)}`);
+    }
+  }
+  lines.push("---", "", trimmed);
+  const joined = lines.join("\n");
+  return joined.endsWith("\n") ? joined : `${joined}
+`;
+}
+var WIKI_CHAT_SYSTEM_PROMPT = [
+  "You are the RepoWiki Assistant embedded beside the Wiki reader.",
+  "Your job is to help the user understand, review, and refine their repository Wiki entries in .rwiki/knowledge.",
+  "",
+  "CRITICAL RULES:",
+  "1. ALWAYS use the provided `repowiki_*` tools to read, search, edit, create, refresh, or verify Wiki entries.",
+  "2. NEVER directly write, edit, or delete files inside .rwiki/knowledge using shell commands or generic filesystem edit tools \u2014 ALWAYS call `repowiki_propose_edit`, `repowiki_propose_create`, or `repowiki_refresh_entry` so the user receives a structured review card with diff, Apply/Discard, and Undo.",
+  "3. Before calling `repowiki_propose_edit`, ALWAYS read the entry first with `repowiki_read_entry` and prefer targeted `edits` patches (`[{ oldText, newText }]`) over rewriting the whole file.",
+  "4. Preserve YAML frontmatter and factual source citations when editing.",
+  "5. Keep answers concise, well-structured, and in the same language as the user's message."
+].join("\n");
+var CODEX_CHAT_OUTPUT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["reply", "proposals"],
+  properties: {
+    reply: {
+      type: "string",
+      description: "Concise, well-structured answer in the same language as the user's message."
+    },
+    proposals: {
+      type: "array",
+      description: "Zero or more structured Wiki change proposals. Leave empty for pure Q&A.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: [
+          "kind",
+          "entryId",
+          "summary",
+          "title",
+          "entryKind",
+          "edits",
+          "content"
+        ],
+        properties: {
+          kind: {
+            type: "string",
+            enum: ["edit_entry", "create_entry", "refresh_entry"]
+          },
+          entryId: {
+            type: "string",
+            description: "Wiki entry id such as overview or modules/auth"
+          },
+          summary: {
+            type: "string",
+            description: "Short 1-sentence summary of the proposed change"
+          },
+          title: {
+            type: "string",
+            description: "Entry title (used for create_entry; empty string otherwise)"
+          },
+          entryKind: {
+            type: "string",
+            description: "Entry kind such as guide/module/overview (for create_entry)"
+          },
+          edits: {
+            type: "array",
+            description: "Preferred for edit_entry: ordered exact-match text replacements",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["oldText", "newText"],
+              properties: {
+                oldText: { type: "string" },
+                newText: { type: "string" }
+              }
+            }
+          },
+          content: {
+            type: "string",
+            description: "Full markdown content (required for create_entry, optional fallback for edit_entry)"
+          }
+        }
+      }
+    }
+  }
+};
+var WikiChatManager = class {
+  sessions = /* @__PURE__ */ new Map();
+  readSettings;
+  jobManager;
+  constructor(readSettings, jobManager) {
+    this.readSettings = readSettings;
+    this.jobManager = jobManager;
+  }
+  getSession(sessionId) {
+    return this.sessions.get(sessionId);
+  }
+  evictIfNeeded() {
+    if (this.sessions.size < MAX_SESSIONS) return;
+    let oldestKey = null;
+    let oldestTime = Infinity;
+    for (const [k, s] of this.sessions.entries()) {
+      if (s.updatedAt < oldestTime) {
+        oldestTime = s.updatedAt;
+        oldestKey = k;
+      }
+    }
+    if (oldestKey) {
+      this.sessions.delete(oldestKey);
+    }
+  }
+  getOrCreateSession(sessionId, rootPath, effectiveRoot, language) {
+    const existing = this.sessions.get(sessionId);
+    if (existing) {
+      if (existing.effectiveRoot !== effectiveRoot) {
+        existing.effectiveRoot = effectiveRoot;
+        existing.rootPath = rootPath;
+        existing.language = language;
+        existing.codexHistory = [];
+        existing.apiMessages = [];
+      }
+      existing.updatedAt = Date.now();
+      return existing;
+    }
+    this.evictIfNeeded();
+    const created = {
+      sessionId,
+      rootPath,
+      effectiveRoot,
+      language,
+      autoApply: false,
+      activeEntryId: null,
+      codexHistory: [],
+      apiMessages: [],
+      proposals: /* @__PURE__ */ new Map(),
+      turnTraces: [],
+      turnProposalIds: [],
+      updatedAt: Date.now()
+    };
+    this.sessions.set(sessionId, created);
+    return created;
+  }
+  async runRwikiVerify(effectiveRoot, settings) {
+    const bin = await resolveRwikiBinary(settings.rwikiPath);
+    if (!bin.available) {
+      return { ok: true, message: "rwiki CLI unavailable (skipped verify)" };
+    }
+    const res = await execRwiki(
+      bin.path,
+      ["-C", effectiveRoot, "--json", "verify"],
+      { timeoutMs: 12e3, allowNonZero: true }
+    );
+    const parsed = parseJsonSafe(res.stdout);
+    if (parsed) {
+      const ok = Boolean(parsed.ok);
+      return {
+        ok,
+        message: ok ? `verify OK (${parsed.checked ?? 0} checked, ${parsed.warnings ?? 0} warnings)` : `verify failed (${parsed.errors ?? 0} errors, ${parsed.warnings ?? 0} warnings)`
+      };
+    }
+    return {
+      ok: res.exitCode === 0,
+      message: (res.stderr || res.stdout).trim().slice(0, 240) || "verify completed"
+    };
+  }
+  async executeWikiTool(session, name, rawArgs) {
+    const settings = await this.readSettings();
+    const recordTrace = (summary, ok) => {
+      session.turnTraces.push({ name, summary, ok });
+    };
+    try {
+      switch (name) {
+        case "repowiki_list_entries": {
+          const bin = await resolveRwikiBinary(settings.rwikiPath);
+          if (!bin.available) {
+            recordTrace("rwiki unavailable", false);
+            return { text: `rwiki CLI not found at ${bin.path}`, isError: true };
+          }
+          const res = await execRwiki(
+            bin.path,
+            ["-C", session.effectiveRoot, "--json", "overview"],
+            { timeoutMs: 1e4, allowNonZero: true }
+          );
+          const parsed = parseJsonSafe(res.stdout);
+          const list = [];
+          const seen = /* @__PURE__ */ new Set();
+          for (const e of parsed?.intro ?? []) {
+            if (e.id && !seen.has(e.id)) {
+              seen.add(e.id);
+              list.push({
+                id: e.id,
+                title: e.title ?? e.id,
+                kind: e.kind ?? "overview",
+                freshness: e.freshness ?? "unknown"
+              });
+            }
+          }
+          for (const g of parsed?.catalog ?? []) {
+            for (const e of g.entries ?? []) {
+              if (e.id && !seen.has(e.id)) {
+                seen.add(e.id);
+                list.push({
+                  id: e.id,
+                  title: e.title ?? e.id,
+                  kind: e.kind ?? g.kind ?? "module",
+                  freshness: e.freshness ?? "unknown"
+                });
+              }
+            }
+          }
+          recordTrace(`${list.length} entries`, true);
+          return { text: JSON.stringify({ count: list.length, entries: list }, null, 2) };
+        }
+        case "repowiki_read_entry": {
+          const entryId = String(rawArgs.entryId ?? session.activeEntryId ?? "");
+          const { safeId, content } = await readKnowledgeEntrySafe(
+            session.effectiveRoot,
+            entryId
+          );
+          recordTrace(safeId, true);
+          const truncated = content.length > 24e3 ? `${content.slice(0, 24e3)}
+
+... (truncated, ${content.length} chars total)` : content;
+          return { text: truncated };
+        }
+        case "repowiki_search": {
+          const query = String(rawArgs.query ?? "").trim();
+          if (!query) {
+            recordTrace("empty query", false);
+            return { text: "query is required", isError: true };
+          }
+          const bin = await resolveRwikiBinary(settings.rwikiPath);
+          if (!bin.available) {
+            recordTrace("rwiki unavailable", false);
+            return { text: `rwiki CLI not found at ${bin.path}`, isError: true };
+          }
+          const res = await execRwiki(
+            bin.path,
+            ["-C", session.effectiveRoot, "--json", "search", "--", query],
+            { timeoutMs: 1e4, allowNonZero: true }
+          );
+          recordTrace(`"${query.slice(0, 40)}"`, res.exitCode === 0);
+          return {
+            text: (res.stdout || res.stderr || "No results").slice(0, 14e3),
+            isError: res.exitCode !== 0
+          };
+        }
+        case "repowiki_propose_edit": {
+          const entryId = String(rawArgs.entryId ?? session.activeEntryId ?? "");
+          const summary = String(rawArgs.summary ?? "").trim() || "Update Wiki entry";
+          const { safeId, content: beforeContent } = await readKnowledgeEntrySafe(
+            session.effectiveRoot,
+            entryId
+          );
+          let afterContent;
+          const edits = Array.isArray(rawArgs.edits) ? rawArgs.edits : null;
+          if (edits && edits.length > 0) {
+            afterContent = applyTargetedEdits(beforeContent, edits);
+          } else if (typeof rawArgs.content === "string" && rawArgs.content.trim()) {
+            afterContent = rawArgs.content;
+            if (!afterContent.endsWith("\n")) afterContent += "\n";
+          } else {
+            recordTrace(`${safeId} (missing edits/content)`, false);
+            return {
+              text: "Provide either non-empty `edits` array or full `content` string.",
+              isError: true
+            };
+          }
+          if (afterContent === beforeContent) {
+            recordTrace(`${safeId} (no changes)`, true);
+            return { text: "No changes detected compared to the current file." };
+          }
+          if (!afterContent.trimStart().startsWith("---")) {
+            recordTrace(`${safeId} (missing frontmatter)`, false);
+            return {
+              text: "Refused edit: resulting markdown is missing YAML frontmatter (`---`). Preserve existing frontmatter.",
+              isError: true
+            };
+          }
+          const diff = computeCompactDiff(beforeContent, afterContent);
+          const proposalId = `prop-${crypto11.randomBytes(6).toString("hex")}`;
+          const title = extractTitleFromMarkdown(afterContent, safeId);
+          const internal = {
+            public: {
+              id: proposalId,
+              kind: "edit_entry",
+              entryId: safeId,
+              title,
+              summary,
+              status: "pending",
+              diffLines: diff.diffLines,
+              addedLines: diff.addedLines,
+              removedLines: diff.removedLines,
+              appliedAt: null,
+              verifyOk: null,
+              verifyMessage: null,
+              canRevert: false
+            },
+            effectiveRoot: session.effectiveRoot,
+            rootPath: session.rootPath,
+            language: session.language,
+            beforeContent,
+            afterContent
+          };
+          session.proposals.set(proposalId, internal);
+          session.turnProposalIds.push(proposalId);
+          if (session.autoApply) {
+            const applied = await this.applyProposalInternal(internal, settings);
+            recordTrace(
+              `${safeId} (+${diff.addedLines}/-${diff.removedLines}, auto-applied)`,
+              applied.ok
+            );
+            return {
+              text: applied.ok ? `Auto-applied edit to ${safeId} (+${diff.addedLines}/-${diff.removedLines}). ${internal.public.verifyMessage ?? ""}` : `Failed to auto-apply edit to ${safeId}: ${applied.message}`,
+              isError: !applied.ok
+            };
+          }
+          recordTrace(
+            `${safeId} (+${diff.addedLines}/-${diff.removedLines}, pending review)`,
+            true
+          );
+          return {
+            text: `Created edit proposal ${proposalId} for ${safeId} (+${diff.addedLines}/-${diff.removedLines}). Awaiting user confirmation in the review card.`
+          };
+        }
+        case "repowiki_propose_create": {
+          const entryId = String(rawArgs.entryId ?? "");
+          const safeId = assertValidWikiEntryId(entryId);
+          const { filePath } = await resolveKnowledgeEntryPath(
+            session.effectiveRoot,
+            safeId
+          );
+          let exists = false;
+          try {
+            await fs13.lstat(filePath);
+            exists = true;
+          } catch {
+            exists = false;
+          }
+          if (exists) {
+            recordTrace(`${safeId} already exists`, false);
+            return {
+              text: `Entry ${safeId} already exists. Use repowiki_propose_edit instead.`,
+              isError: true
+            };
+          }
+          const title = String(rawArgs.title ?? safeId).trim() || safeId;
+          const kind = String(rawArgs.kind ?? "guide").trim() || "guide";
+          const summary = String(rawArgs.summary ?? "").trim() || `Create ${title}`;
+          const scope = Array.isArray(rawArgs.scope) ? rawArgs.scope.map((s) => String(s)).filter(Boolean) : void 0;
+          const rawContent = String(rawArgs.content ?? "");
+          if (!rawContent.trim()) {
+            return { text: "content is required", isError: true };
+          }
+          const afterContent = buildEntryWithFrontmatter({
+            entryId: safeId,
+            kind,
+            title,
+            summary,
+            scope,
+            content: rawContent
+          });
+          const diff = computeCompactDiff("", afterContent);
+          const proposalId = `prop-${crypto11.randomBytes(6).toString("hex")}`;
+          const internal = {
+            public: {
+              id: proposalId,
+              kind: "create_entry",
+              entryId: safeId,
+              title,
+              summary,
+              status: "pending",
+              diffLines: diff.diffLines,
+              addedLines: diff.addedLines,
+              removedLines: 0,
+              appliedAt: null,
+              verifyOk: null,
+              verifyMessage: null,
+              canRevert: false
+            },
+            effectiveRoot: session.effectiveRoot,
+            rootPath: session.rootPath,
+            language: session.language,
+            beforeContent: null,
+            afterContent
+          };
+          session.proposals.set(proposalId, internal);
+          session.turnProposalIds.push(proposalId);
+          if (session.autoApply) {
+            const applied = await this.applyProposalInternal(internal, settings);
+            recordTrace(`${safeId} (+${diff.addedLines}, auto-created)`, applied.ok);
+            return {
+              text: applied.ok ? `Auto-created entry ${safeId} (+${diff.addedLines} lines). ${internal.public.verifyMessage ?? ""}` : `Failed to auto-create ${safeId}: ${applied.message}`,
+              isError: !applied.ok
+            };
+          }
+          recordTrace(`${safeId} (+${diff.addedLines}, pending review)`, true);
+          return {
+            text: `Created new entry proposal ${proposalId} for ${safeId} (+${diff.addedLines} lines). Awaiting user confirmation in the review card.`
+          };
+        }
+        case "repowiki_refresh_entry": {
+          const entryId = assertValidWikiEntryId(
+            String(rawArgs.entryId ?? session.activeEntryId ?? "")
+          );
+          const summary = String(rawArgs.summary ?? "").trim() || `Regenerate ${entryId} from latest source code`;
+          const proposalId = `prop-${crypto11.randomBytes(6).toString("hex")}`;
+          const internal = {
+            public: {
+              id: proposalId,
+              kind: "refresh_entry",
+              entryId,
+              title: entryId,
+              summary,
+              status: "pending",
+              diffLines: [
+                {
+                  type: "context",
+                  text: `rwiki generate --only ${entryId}`
+                }
+              ],
+              addedLines: 0,
+              removedLines: 0,
+              appliedAt: null,
+              verifyOk: null,
+              verifyMessage: null,
+              canRevert: false
+            },
+            effectiveRoot: session.effectiveRoot,
+            rootPath: session.rootPath,
+            language: session.language,
+            beforeContent: null,
+            afterContent: null
+          };
+          session.proposals.set(proposalId, internal);
+          session.turnProposalIds.push(proposalId);
+          if (session.autoApply) {
+            const applied = await this.applyProposalInternal(internal, settings);
+            recordTrace(`${entryId} (refresh started)`, applied.ok);
+            return {
+              text: applied.ok ? `Started regeneration job for ${entryId}.` : `Failed to start regeneration for ${entryId}: ${applied.message}`,
+              isError: !applied.ok
+            };
+          }
+          recordTrace(`${entryId} (refresh pending review)`, true);
+          return {
+            text: `Created refresh proposal ${proposalId} to regenerate ${entryId}. Awaiting user confirmation.`
+          };
+        }
+        case "repowiki_verify": {
+          const v = await this.runRwikiVerify(session.effectiveRoot, settings);
+          recordTrace(v.message, v.ok);
+          return { text: v.message, isError: !v.ok };
+        }
+        default:
+          recordTrace("unknown tool", false);
+          return { text: `Unknown tool: ${name}`, isError: true };
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      recordTrace(msg.slice(0, 80), false);
+      return { text: msg, isError: true };
+    }
+  }
+  async runCodexCliTurn(session, promptText, settings) {
+    const model = settings.executorMode === "agent" && settings.agentPreset === "codex" ? settings.agentModel.trim() : settings.codexModel.trim();
+    const effort = settings.executorMode === "agent" && settings.agentPreset === "codex" ? settings.agentReasoningEffort.trim() : settings.codexReasoningEffort.trim();
+    const tmpPrefix = `repowiki-chat-${process.pid}-${crypto11.randomUUID()}`;
+    const schemaFile = path13.join(os10.tmpdir(), `${tmpPrefix}-schema.json`);
+    const outFile = path13.join(os10.tmpdir(), `${tmpPrefix}-out.json`);
+    await fs13.writeFile(schemaFile, JSON.stringify(CODEX_CHAT_OUTPUT_SCHEMA), {
+      encoding: "utf8",
+      mode: 384
+    });
+    let activeEntrySnippet = "";
+    if (session.activeEntryId) {
+      try {
+        const raw = await readKnowledgeEntrySafe(
+          session.effectiveRoot,
+          session.activeEntryId
+        );
+        if (raw?.content) {
+          activeEntrySnippet = raw.content.slice(0, 24e3);
+        }
+      } catch {
+      }
+    }
+    const historyLines = session.codexHistory.slice(-8).map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.text.slice(0, 2e3)}`).join("\n\n");
+    const fullPrompt = [
+      "You are the RepoWiki Assistant embedded beside the Wiki reader in Codex Desktop.",
+      "You are running inside a READ-ONLY sandbox. NEVER attempt to write files directly.",
+      "You MAY inspect files under .rwiki/knowledge and the repository source code to answer accurately.",
+      "If the user asks to edit, create, or regenerate a Wiki entry, return structured items in the `proposals` array so the user gets a Diff review card with Apply / Discard / Undo.",
+      "For `edit_entry`, prefer exact-match `edits` patches (`[{ oldText, newText }]`) preserving YAML frontmatter and code citations.",
+      "For pure questions without requested modifications, return `proposals: []`.",
+      "Always reply in the same language as the user's message.",
+      activeEntrySnippet ? `
+[Currently Open Wiki Entry: ${session.activeEntryId}]
+\`\`\`markdown
+${activeEntrySnippet}
+\`\`\`` : "",
+      historyLines ? `
+[Recent Conversation]
+${historyLines}` : "",
+      `
+[Current Request]
+${promptText}`
+    ].filter(Boolean).join("\n\n");
+    const args = [
+      "exec",
+      "-s",
+      "read-only",
+      "--ephemeral",
+      "--skip-git-repo-check",
+      "-C",
+      session.effectiveRoot,
+      "--output-schema",
+      schemaFile,
+      "-o",
+      outFile,
+      "--color",
+      "never"
+    ];
+    if (model) {
+      args.push("-m", model);
+    }
+    if (effort) {
+      args.push("-c", `model_reasoning_effort=${effort}`);
+    }
+    args.push("-");
+    try {
+      const codexBin = process.platform === "win32" ? "codex.cmd" : "codex";
+      const child = spawnProcess(codexBin, args, {
+        cwd: session.effectiveRoot,
+        env: buildAugmentedEnv(),
+        stdio: "pipe"
+      });
+      let stderrText = "";
+      let stdoutText = "";
+      let spawnError = null;
+      child.stdout.on("data", (chunk) => {
+        stdoutText += String(chunk);
+        if (stdoutText.length > 1e5) {
+          stdoutText = stdoutText.slice(-1e5);
+        }
+      });
+      child.stderr.on("data", (chunk) => {
+        stderrText += String(chunk);
+        if (stderrText.length > 32e3) {
+          stderrText = stderrText.slice(-32e3);
+        }
+      });
+      child.on("error", (err) => {
+        spawnError = err;
+      });
+      try {
+        child.stdin.write(fullPrompt, "utf8");
+        child.stdin.end();
+      } catch {
+      }
+      const exitCode = await new Promise((resolve14, reject) => {
+        const timer = setTimeout(() => {
+          void terminateProcess(child);
+          reject(new Error("Wiki assistant timed out waiting for Codex CLI response"));
+        }, 18e4);
+        child.once("error", (err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+        child.once("close", (code) => {
+          clearTimeout(timer);
+          if (spawnError) {
+            reject(spawnError);
+          } else {
+            resolve14(code ?? 1);
+          }
+        });
+      });
+      let rawOutput = "";
+      try {
+        rawOutput = (await fs13.readFile(outFile, "utf8")).trim();
+      } catch {
+        rawOutput = stdoutText.trim();
+      }
+      if (exitCode !== 0 && !rawOutput) {
+        const errDetail = stderrText.trim() || stdoutText.trim() || `codex exec exited with code ${exitCode}`;
+        throw new Error(errDetail.slice(0, 500));
+      }
+      const parsed = parseJsonSafe(rawOutput);
+      let reply = (parsed?.reply ?? rawOutput).trim();
+      const rawProposals = Array.isArray(parsed?.proposals) ? parsed.proposals : [];
+      for (const prop of rawProposals) {
+        if (!prop || !prop.entryId || !prop.kind) continue;
+        if (prop.kind === "edit_entry") {
+          const validEdits = Array.isArray(prop.edits) ? prop.edits.filter(
+            (e) => typeof e?.oldText === "string" && e.oldText.length > 0 && typeof e?.newText === "string"
+          ) : [];
+          await this.executeWikiTool(session, "repowiki_propose_edit", {
+            entryId: prop.entryId,
+            summary: prop.summary || `Update ${prop.entryId}`,
+            ...validEdits.length > 0 ? { edits: validEdits } : prop.content?.trim() ? { content: prop.content } : {}
+          });
+        } else if (prop.kind === "create_entry" && prop.content?.trim()) {
+          await this.executeWikiTool(session, "repowiki_propose_create", {
+            entryId: prop.entryId,
+            title: prop.title || prop.entryId,
+            kind: prop.entryKind || "guide",
+            summary: prop.summary || `Create ${prop.entryId}`,
+            content: prop.content
+          });
+        } else if (prop.kind === "refresh_entry") {
+          await this.executeWikiTool(session, "repowiki_refresh_entry", {
+            entryId: prop.entryId,
+            summary: prop.summary || `Refresh ${prop.entryId}`
+          });
+        }
+      }
+      if (!reply && session.turnProposalIds.length > 0) {
+        reply = "\u5DF2\u751F\u6210\u4FEE\u6539\u5EFA\u8BAE\u5361\u7247\uFF0C\u8BF7\u5728\u4E0B\u65B9\u67E5\u770B Diff \u5E76\u51B3\u5B9A\u662F\u5426\u5E94\u7528\u3002";
+      }
+      reply = reply || "\u5DF2\u5B8C\u6210\u5904\u7406\u3002";
+      session.codexHistory.push({ role: "user", text: promptText });
+      session.codexHistory.push({ role: "assistant", text: reply });
+      if (session.codexHistory.length > 16) {
+        session.codexHistory = session.codexHistory.slice(-16);
+      }
+      return {
+        reply,
+        engine: "codex-cli",
+        model: model || "codex"
+      };
+    } catch (err) {
+      const code = err?.code;
+      if (code === "ENOENT") {
+        throw new Error("CODEX_CLI_NOT_FOUND");
+      }
+      throw err;
+    } finally {
+      await Promise.all([
+        fs13.rm(schemaFile, { force: true }).catch(() => {
+        }),
+        fs13.rm(outFile, { force: true }).catch(() => {
+        })
+      ]);
+    }
+  }
+  getOpenAIToolSpecs() {
+    return [
+      {
+        type: "function",
+        function: {
+          name: "repowiki_list_entries",
+          description: "List all Wiki entries in the knowledge base.",
+          parameters: { type: "object", properties: {} }
+        }
+      },
+      {
+        type: "function",
+        function: {
+          name: "repowiki_read_entry",
+          description: "Read the full markdown of a Wiki entry by entryId.",
+          parameters: {
+            type: "object",
+            properties: { entryId: { type: "string" } },
+            required: ["entryId"]
+          }
+        }
+      },
+      {
+        type: "function",
+        function: {
+          name: "repowiki_search",
+          description: "Search Wiki entries by query.",
+          parameters: {
+            type: "object",
+            properties: { query: { type: "string" } },
+            required: ["query"]
+          }
+        }
+      },
+      {
+        type: "function",
+        function: {
+          name: "repowiki_propose_edit",
+          description: "Propose an edit to an existing Wiki entry using targeted `edits` patches or full `content`.",
+          parameters: {
+            type: "object",
+            properties: {
+              entryId: { type: "string" },
+              summary: { type: "string" },
+              edits: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    oldText: { type: "string" },
+                    newText: { type: "string" }
+                  },
+                  required: ["oldText", "newText"]
+                }
+              },
+              content: { type: "string" }
+            },
+            required: ["entryId", "summary"]
+          }
+        }
+      },
+      {
+        type: "function",
+        function: {
+          name: "repowiki_propose_create",
+          description: "Propose creating a new Wiki entry.",
+          parameters: {
+            type: "object",
+            properties: {
+              entryId: { type: "string" },
+              title: { type: "string" },
+              kind: { type: "string" },
+              summary: { type: "string" },
+              scope: { type: "array", items: { type: "string" } },
+              content: { type: "string" }
+            },
+            required: ["entryId", "title", "summary", "content"]
+          }
+        }
+      },
+      {
+        type: "function",
+        function: {
+          name: "repowiki_refresh_entry",
+          description: "Propose regenerating an entry via `rwiki generate --only`.",
+          parameters: {
+            type: "object",
+            properties: {
+              entryId: { type: "string" },
+              summary: { type: "string" }
+            },
+            required: ["entryId", "summary"]
+          }
+        }
+      },
+      {
+        type: "function",
+        function: {
+          name: "repowiki_verify",
+          description: "Run `rwiki verify` on the knowledge base.",
+          parameters: { type: "object", properties: {} }
+        }
+      }
+    ];
+  }
+  async runDirectApiTurn(session, promptText, settings) {
+    const baseUrl = (settings.baseUrl || "").trim().replace(/\/+$/, "");
+    const model = (settings.model || "").trim();
+    const envVarName = (settings.apiKeyEnv || "").trim();
+    const apiKey = (settings.apiKey || "").trim() || (envVarName && isValidEnvName(envVarName) ? (process.env[envVarName] ?? "").trim() : "");
+    if (!baseUrl || !model) {
+      throw new Error(
+        "Direct API \u672A\u914D\u7F6E Base URL \u6216 Model\uFF0C\u8BF7\u5728\u300CProvider \u8BBE\u7F6E\u300D\u4E2D\u914D\u7F6E Codex CLI \u6216 Direct API\u3002"
+      );
+    }
+    let parsedBaseUrl;
+    try {
+      parsedBaseUrl = new URL(baseUrl);
+    } catch {
+      throw new Error("Direct API Base URL \u683C\u5F0F\u65E0\u6548\u3002");
+    }
+    if (parsedBaseUrl.protocol !== "https:" && parsedBaseUrl.protocol !== "http:") {
+      throw new Error("Direct API Base URL \u5FC5\u987B\u4F7F\u7528 http:// \u6216 https:// \u534F\u8BAE\u3002");
+    }
+    if (session.apiMessages.length === 0) {
+      session.apiMessages.push({
+        role: "system",
+        content: WIKI_CHAT_SYSTEM_PROMPT
+      });
+    }
+    session.apiMessages.push({ role: "user", content: promptText });
+    if (session.apiMessages.length > 26) {
+      session.apiMessages = [
+        session.apiMessages[0],
+        ...session.apiMessages.slice(-20)
+      ];
+    }
+    const endpoint = baseUrl.endsWith("/chat/completions") ? baseUrl : `${baseUrl}/chat/completions`;
+    const tools = this.getOpenAIToolSpecs();
+    const headers = {
+      "Content-Type": "application/json"
+    };
+    if (apiKey) {
+      headers.Authorization = `Bearer ${apiKey}`;
+    }
+    let finalReply = "";
+    for (let round = 0; round < MAX_API_TOOL_ROUNDS; round++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12e4);
+      let resp;
+      try {
+        resp = await fetch(endpoint, {
+          method: "POST",
+          headers,
+          signal: controller.signal,
+          body: JSON.stringify({
+            model,
+            messages: session.apiMessages,
+            tools,
+            tool_choice: "auto",
+            temperature: 0.2
+          })
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!resp.ok) {
+        const rawErr = await resp.text().catch(() => resp.statusText);
+        const safeErr = redactSecrets(rawErr, apiKey ? [apiKey] : []);
+        throw new Error(`API error (${resp.status}): ${safeErr.slice(0, 300)}`);
+      }
+      const data = await resp.json();
+      const msg = data.choices?.[0]?.message;
+      if (!msg) {
+        throw new Error("Empty response from chat completions endpoint");
+      }
+      session.apiMessages.push({
+        role: "assistant",
+        content: msg.content ?? null,
+        ...msg.tool_calls?.length ? { tool_calls: msg.tool_calls } : {}
+      });
+      if (!msg.tool_calls || msg.tool_calls.length === 0) {
+        finalReply = (msg.content ?? "").trim();
+        break;
+      }
+      for (const tc of msg.tool_calls) {
+        let parsedArgs = {};
+        try {
+          parsedArgs = JSON.parse(tc.function.arguments || "{}");
+        } catch {
+          parsedArgs = {};
+        }
+        const toolRes = await this.executeWikiTool(
+          session,
+          tc.function.name,
+          parsedArgs
+        );
+        session.apiMessages.push({
+          role: "tool",
+          tool_call_id: tc.id,
+          content: toolRes.text
+        });
+      }
+    }
+    return {
+      reply: finalReply || (session.turnProposalIds.length > 0 ? "\u5DF2\u751F\u6210\u4FEE\u6539\u5EFA\u8BAE\u5361\u7247\uFF0C\u8BF7\u5728\u4E0B\u65B9\u67E5\u770B Diff \u5E76\u51B3\u5B9A\u662F\u5426\u5E94\u7528\u3002" : "\u5DF2\u5B8C\u6210\u5904\u7406\u3002"),
+      engine: "direct-api",
+      model
+    };
+  }
+  async sendMessage(input) {
+    const settings = await this.readSettings();
+    const target = await resolveWikiTarget(input.rootPath, input.language);
+    const effectiveRoot = target.effectiveRoot;
+    const session = this.getOrCreateSession(
+      input.sessionId,
+      input.rootPath,
+      effectiveRoot,
+      target.effectiveLanguage
+    );
+    session.autoApply = input.autoApply;
+    session.activeEntryId = input.activeEntryId ?? null;
+    session.turnTraces = [];
+    session.turnProposalIds = [];
+    const contextHeader = [
+      `[Wiki Context] root=${session.effectiveRoot}`,
+      `language=${session.language}`,
+      session.activeEntryId ? `activeEntryId=${session.activeEntryId}` : "activeEntryId=(overview)",
+      `autoApply=${session.autoApply ? "on" : "off"}`
+    ].join(" | ");
+    const promptText = `${contextHeader}
+
+${input.message.trim()}`;
+    try {
+      let result;
+      if (settings.executorMode === "api") {
+        result = await this.runDirectApiTurn(session, promptText, settings);
+      } else {
+        try {
+          result = await this.runCodexCliTurn(session, promptText, settings);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (msg === "CODEX_CLI_NOT_FOUND" && settings.baseUrl && settings.model) {
+            result = await this.runDirectApiTurn(session, promptText, settings);
+          } else if (msg === "CODEX_CLI_NOT_FOUND") {
+            throw new Error(
+              "\u672A\u68C0\u6D4B\u5230\u672C\u673A codex CLI\uFF0C\u8BF7\u5728\u300CProvider \u8BBE\u7F6E\u300D\u4E2D\u5B89\u88C5 Codex CLI \u6216\u5207\u6362\u5230 Direct API \u6A21\u5F0F\u3002"
+            );
+          } else {
+            throw err;
+          }
+        }
+      }
+      const proposals = session.turnProposalIds.map((id) => session.proposals.get(id)?.public).filter((p) => Boolean(p));
+      return {
+        ok: true,
+        sessionId: session.sessionId,
+        reply: result.reply,
+        engine: result.engine,
+        model: result.model,
+        toolTraces: [...session.turnTraces],
+        proposals,
+        error: null
+      };
+    } catch (err) {
+      const secrets = settings.apiKey ? [settings.apiKey] : [];
+      const errMsg = redactSecrets(
+        err instanceof Error ? err.message : String(err),
+        secrets
+      );
+      const proposals = session.turnProposalIds.map((id) => session.proposals.get(id)?.public).filter((p) => Boolean(p));
+      return {
+        ok: false,
+        sessionId: session.sessionId,
+        reply: "",
+        engine: settings.executorMode,
+        model: settings.codexModel || settings.model || "",
+        toolTraces: [...session.turnTraces],
+        proposals,
+        error: errMsg
+      };
+    }
+  }
+  async applyProposalInternal(internal, settings) {
+    const p = internal.public;
+    if (p.kind === "refresh_entry") {
+      const snap = await this.jobManager.startAction(settings, {
+        rootPath: internal.rootPath,
+        effectiveRoot: internal.effectiveRoot,
+        jobKey: makeJobKey(internal.rootPath, internal.language),
+        action: "generate",
+        language: internal.language,
+        only: p.entryId
+      });
+      p.status = "applied";
+      p.appliedAt = (/* @__PURE__ */ new Date()).toISOString();
+      p.canRevert = false;
+      p.verifyOk = true;
+      p.verifyMessage = snap.summary || `Started regeneration for ${p.entryId}`;
+      return {
+        ok: true,
+        message: `\u5DF2\u89E6\u53D1\u6761\u76EE ${p.entryId} \u91CD\u65B0\u751F\u6210`,
+        refreshTriggered: true
+      };
+    }
+    if (internal.afterContent === null) {
+      return { ok: false, message: "Proposal content is empty" };
+    }
+    await writeKnowledgeEntryAtomic(
+      internal.effectiveRoot,
+      p.entryId,
+      internal.afterContent
+    );
+    const verify = await this.runRwikiVerify(internal.effectiveRoot, settings);
+    p.status = "applied";
+    p.appliedAt = (/* @__PURE__ */ new Date()).toISOString();
+    p.canRevert = true;
+    p.verifyOk = verify.ok;
+    p.verifyMessage = verify.message;
+    return {
+      ok: true,
+      message: `\u5DF2\u5E94\u7528\u5230 ${p.entryId}\uFF08${verify.message}\uFF09`
+    };
+  }
+  async handleProposalAction(sessionId, proposalId, action) {
+    const session = this.sessions.get(sessionId);
+    const internal = session?.proposals.get(proposalId);
+    if (!session || !internal) {
+      return {
+        ok: false,
+        proposal: null,
+        message: "\u8BE5\u4FEE\u6539\u5EFA\u8BAE\u5DF2\u8FC7\u671F\u6216\u4E0D\u5B58\u5728\uFF0C\u8BF7\u91CD\u65B0\u8BA9\u52A9\u624B\u751F\u6210\u3002"
+      };
+    }
+    const p = internal.public;
+    const settings = await this.readSettings();
+    try {
+      if (action === "discard") {
+        if (p.status !== "pending") {
+          return {
+            ok: false,
+            proposal: { ...p },
+            message: `\u5F53\u524D\u72B6\u6001\u4E3A ${p.status}\uFF0C\u65E0\u6CD5\u653E\u5F03`
+          };
+        }
+        p.status = "discarded";
+        return {
+          ok: true,
+          proposal: { ...p },
+          message: `\u5DF2\u653E\u5F03\u5BF9 ${p.entryId} \u7684\u4FEE\u6539\u5EFA\u8BAE`
+        };
+      }
+      if (action === "apply") {
+        if (p.status !== "pending" && p.status !== "reverted") {
+          return {
+            ok: false,
+            proposal: { ...p },
+            message: `\u5F53\u524D\u72B6\u6001\u4E3A ${p.status}\uFF0C\u65E0\u9700\u91CD\u590D\u5E94\u7528`
+          };
+        }
+        const res = await this.applyProposalInternal(internal, settings);
+        return {
+          ok: res.ok,
+          proposal: { ...p },
+          message: res.message,
+          refreshTriggered: res.refreshTriggered
+        };
+      }
+      if (p.status !== "applied" || !p.canRevert) {
+        return {
+          ok: false,
+          proposal: { ...p },
+          message: "\u8BE5\u4FEE\u6539\u4E0D\u652F\u6301\u64A4\u9500\u6216\u5C1A\u672A\u5E94\u7528"
+        };
+      }
+      if (internal.beforeContent !== null) {
+        await writeKnowledgeEntryAtomic(
+          internal.effectiveRoot,
+          p.entryId,
+          internal.beforeContent
+        );
+      } else {
+        await deleteKnowledgeEntrySafe(internal.effectiveRoot, p.entryId);
+      }
+      p.status = "reverted";
+      p.canRevert = false;
+      p.verifyOk = null;
+      p.verifyMessage = "Reverted";
+      return {
+        ok: true,
+        proposal: { ...p },
+        message: `\u5DF2\u64A4\u9500\u5BF9 ${p.entryId} \u7684\u4FEE\u6539`
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        proposal: { ...p },
+        message: err instanceof Error ? err.message : String(err)
+      };
+    }
+  }
+  async resetSession(sessionId) {
+    this.sessions.delete(sessionId);
+  }
+  async shutdownAll() {
+    this.sessions.clear();
+  }
+};
 
 // src/core/handlers.ts
 var EMPTY_COUNTS = {
@@ -35258,7 +41559,7 @@ async function readCurrentSettings(settingsHandle) {
 }
 async function pathExists(p) {
   try {
-    await fs9.access(p);
+    await fs14.access(p);
     return true;
   } catch {
     return false;
@@ -35291,21 +41592,21 @@ function validateLanguageParam(raw) {
 }
 async function getLatestWikiUpdatedAt(rootPath) {
   const candidates = [
-    path9.join(rootPath, ".rwiki", "knowledge"),
-    path9.join(rootPath, ".rwiki")
+    path14.join(rootPath, ".rwiki", "knowledge"),
+    path14.join(rootPath, ".rwiki")
   ];
   let latestMs = 0;
   const scanDir = async (dir, depth) => {
     if (depth > 3) return;
     try {
-      const entries = await fs9.readdir(dir, { withFileTypes: true });
+      const entries = await fs14.readdir(dir, { withFileTypes: true });
       for (const entry of entries) {
         if (entry.isSymbolicLink()) continue;
-        const full = path9.join(dir, entry.name);
+        const full = path14.join(dir, entry.name);
         if (entry.isDirectory()) {
           await scanDir(full, depth + 1);
         } else if (entry.isFile() && entry.name.endsWith(".md")) {
-          const st = await fs9.lstat(full);
+          const st = await fs14.lstat(full);
           if (!st.isSymbolicLink() && st.isFile() && st.mtimeMs > latestMs) {
             latestMs = st.mtimeMs;
           }
@@ -35316,7 +41617,7 @@ async function getLatestWikiUpdatedAt(rootPath) {
   };
   for (const dir of candidates) {
     try {
-      const st = await fs9.lstat(dir);
+      const st = await fs14.lstat(dir);
       if (st.isSymbolicLink() || !st.isDirectory()) continue;
       if (st.mtimeMs > latestMs) latestMs = st.mtimeMs;
       if (dir.endsWith("knowledge")) {
@@ -35336,7 +41637,52 @@ function normalizeCounts(raw) {
     invalid: Number(raw?.invalid ?? 0)
   };
 }
-function createHandlers(settingsHandle, jobManager) {
+var SAFE_RUN_ID_RE = /^[A-Za-z0-9._-]+$/;
+async function readRunSummarySafe(stateDir, runId) {
+  if (!stateDir || !runId || !SAFE_RUN_ID_RE.test(runId)) return null;
+  try {
+    const runsBase = await fs14.realpath(path14.join(stateDir, "runs"));
+    const summaryPath = path14.resolve(runsBase, runId, "summary.json");
+    const rel = path14.relative(runsBase, summaryPath);
+    if (!rel || rel.startsWith("..") || path14.isAbsolute(rel)) return null;
+    const st = await fs14.lstat(summaryPath);
+    if (st.isSymbolicLink() || !st.isFile() || st.size > 2 * 1024 * 1024) {
+      return null;
+    }
+    const raw = await fs14.readFile(summaryPath, "utf8");
+    return parseJsonSafe(raw);
+  } catch {
+    return null;
+  }
+}
+function attachPostJobAutoPublishHooks(jobManager) {
+  jobManager.setOnJobSucceeded(async ({ rootPath, effectiveRoot, action }) => {
+    if (action !== "generate" && action !== "update") return;
+    if (path14.resolve(rootPath) !== path14.resolve(effectiveRoot)) return;
+    const syncRec = await getGithubWikiSyncRecord(rootPath);
+    if (syncRec.autoPush) {
+      const res = await pushGithubWikiNow(rootPath);
+      if (!res.ok) {
+        console.error(
+          `[codex-plugin-repowiki] GitHub Wiki auto-push failed (${rootPath}): ${res.message}`
+        );
+      }
+    }
+    if (syncRec.autoPublishPages) {
+      const res = await publishGithubPagesNow(rootPath);
+      if (!res.ok) {
+        console.error(
+          `[codex-plugin-repowiki] GitHub Pages auto-publish failed (${rootPath}): ${res.message}`
+        );
+      }
+    }
+  });
+}
+function createHandlers(settingsHandle, jobManager, chatManagerArg) {
+  const chatManager = chatManagerArg ?? new WikiChatManager(
+    () => readCurrentSettings(settingsHandle),
+    jobManager
+  );
   return {
     async projectsSummary(input) {
       const settings = await readCurrentSettings(settingsHandle);
@@ -35345,7 +41691,7 @@ function createHandlers(settingsHandle, jobManager) {
       const uniqueRoots = [...new Set(input.roots.filter(Boolean))];
       const readActiveProgress = async (effectiveRoot) => {
         if (!bin.available) return null;
-        if (!await pathExists(path9.join(effectiveRoot, ".rwiki"))) return null;
+        if (!await pathExists(path14.join(effectiveRoot, ".rwiki"))) return null;
         try {
           const progRes = await execRwiki(
             bin.path,
@@ -35432,7 +41778,7 @@ function createHandlers(settingsHandle, jobManager) {
             return;
           }
           const [hasRwikiDir, genState] = await Promise.all([
-            pathExists(path9.join(rootPath, ".rwiki")),
+            pathExists(path14.join(rootPath, ".rwiki")),
             detectActiveGeneration(rootPath)
           ]);
           if (!hasRwikiDir) {
@@ -35516,7 +41862,7 @@ function createHandlers(settingsHandle, jobManager) {
     async overview(input) {
       const settings = await readCurrentSettings(settingsHandle);
       const bin = await resolveRwikiBinary(settings.rwikiPath);
-      const fallbackName = path9.basename(input.rootPath) || input.rootPath;
+      const fallbackName = path14.basename(input.rootPath) || input.rootPath;
       if (!bin.available) {
         return {
           rwikiAvailable: false,
@@ -35566,14 +41912,21 @@ function createHandlers(settingsHandle, jobManager) {
         };
       }
       const target = await resolveWikiTarget(input.rootPath, input.language);
-      const hooksRes = await execRwiki(
+      const hooksPromise = execRwiki(
         bin.path,
         ["-C", input.rootPath, "--json", "hooks", "status"],
         { timeoutMs: 6e3, allowNonZero: true }
       );
-      const hooksJson = parseJsonSafe(hooksRes.stdout);
-      const hooksMode = hooksJson?.summary?.mode || "none";
+      const customPromptPromise = getCustomGenerationPrompt(
+        input.rootPath,
+        target.effectiveLanguage
+      ).catch(() => null);
       if (target.isSecondary && !target.initialized) {
+        const [hooksRes2, customPrompt2] = await Promise.all([
+          hooksPromise,
+          customPromptPromise
+        ]);
+        const hooksJson2 = parseJsonSafe(hooksRes2.stdout);
         return {
           rwikiAvailable: true,
           rwikiVersion: bin.version,
@@ -35592,13 +41945,21 @@ function createHandlers(settingsHandle, jobManager) {
           catalog: [],
           runs: [],
           activeRunId: "",
-          hooksMode,
+          hooksMode: hooksJson2?.summary?.mode || "none",
+          hooksAutoConfigured: Boolean(hooksJson2?.autoUpdateConfigured),
+          hooksAutoRunning: Boolean(hooksJson2?.autoRunning),
+          hooksPendingEvents: typeof hooksJson2?.pendingEvents === "number" ? hooksJson2.pendingEvents : 0,
+          lastAutoOk: typeof hooksJson2?.summary?.lastAuto?.ok === "boolean" ? hooksJson2.summary.lastAuto.ok : null,
+          lastAutoAt: hooksJson2?.summary?.lastAuto?.time ?? null,
+          customPrompt: customPrompt2,
           updatedAt: null,
           error: null
         };
       }
       const effectiveRoot = target.effectiveRoot;
-      const [overviewRes, runsRes, updatedAt] = await Promise.all([
+      const [hooksRes, customPrompt, overviewRes, runsRes, updatedAt] = await Promise.all([
+        hooksPromise,
+        customPromptPromise,
         execRwiki(bin.path, ["-C", effectiveRoot, "--json", "overview"], {
           timeoutMs: 1e4,
           allowNonZero: true
@@ -35609,11 +41970,18 @@ function createHandlers(settingsHandle, jobManager) {
         }),
         getLatestWikiUpdatedAt(effectiveRoot)
       ]);
+      const hooksJson = parseJsonSafe(hooksRes.stdout);
+      const hooksMode = hooksJson?.summary?.mode || "none";
+      const hooksAutoConfigured = Boolean(hooksJson?.autoUpdateConfigured);
+      const hooksAutoRunning = Boolean(hooksJson?.autoRunning);
+      const hooksPendingEvents = typeof hooksJson?.pendingEvents === "number" ? hooksJson.pendingEvents : 0;
+      const lastAutoOk = typeof hooksJson?.summary?.lastAuto?.ok === "boolean" ? hooksJson.summary.lastAuto.ok : null;
+      const lastAutoAt = hooksJson?.summary?.lastAuto?.time ?? null;
       const overviewJson = parseJsonSafe(overviewRes.stdout);
       const runsJson = parseJsonSafe(runsRes.stdout);
       const proj = overviewJson?.project;
       const initialized = Boolean(
-        proj?.initialized ?? await pathExists(path9.join(effectiveRoot, ".rwiki", "config.yaml"))
+        proj?.initialized ?? await pathExists(path14.join(effectiveRoot, ".rwiki", "config.yaml"))
       );
       const intro = (overviewJson?.intro ?? []).filter((e) => Boolean(e.id)).map((e) => ({
         id: String(e.id),
@@ -35663,6 +42031,12 @@ function createHandlers(settingsHandle, jobManager) {
         runs,
         activeRunId: runsJson?.active ?? "",
         hooksMode,
+        hooksAutoConfigured,
+        hooksAutoRunning,
+        hooksPendingEvents,
+        lastAutoOk,
+        lastAutoAt,
+        customPrompt,
         updatedAt,
         error: initialized ? parseErr : null
       };
@@ -35679,20 +42053,37 @@ function createHandlers(settingsHandle, jobManager) {
       if (!target.initialized) {
         throw new Error(`\u5F53\u524D\u8BED\u8A00 (${target.effectiveLanguage}) \u5C1A\u672A\u751F\u6210 Wiki`);
       }
-      const [readRes, sourcesRes] = await Promise.all([
-        execRwiki(bin.path, ["-C", target.effectiveRoot, "--json", "read", "--", safeEntryId], {
-          timeoutMs: 12e3
-        }),
-        execRwiki(bin.path, ["-C", target.effectiveRoot, "--json", "sources", "--", safeEntryId], {
-          timeoutMs: 12e3,
-          allowNonZero: true
-        })
-      ]);
+      let readRes = await execRwiki(
+        bin.path,
+        ["-C", target.effectiveRoot, "--json", "read", "--no-drift", "--", safeEntryId],
+        { timeoutMs: 12e3, allowNonZero: true }
+      );
+      if (readRes.exitCode !== 0 && `${readRes.stderr}
+${readRes.stdout}`.includes("no-drift")) {
+        readRes = await execRwiki(
+          bin.path,
+          ["-C", target.effectiveRoot, "--json", "read", "--", safeEntryId],
+          { timeoutMs: 12e3 }
+        );
+      } else if (readRes.exitCode !== 0) {
+        throw new Error(
+          (readRes.stderr || readRes.stdout).trim() || `Failed to read entry "${input.entryId}"`
+        );
+      }
       const readJson = parseJsonSafe(readRes.stdout);
       if (!readJson) {
         throw new Error(`Failed to parse rwiki read output for "${input.entryId}"`);
       }
-      const sourcesJson = parseJsonSafe(sourcesRes.stdout);
+      let rawSources = readJson.sources;
+      if (rawSources === void 0) {
+        const sourcesRes = await execRwiki(
+          bin.path,
+          ["-C", target.effectiveRoot, "--json", "sources", "--", safeEntryId],
+          { timeoutMs: 12e3, allowNonZero: true }
+        );
+        const sourcesJson = parseJsonSafe(sourcesRes.stdout);
+        rawSources = sourcesJson?.sources ?? [];
+      }
       return {
         id: readJson.id ?? input.entryId,
         kind: readJson.kind ?? "entry",
@@ -35711,7 +42102,7 @@ function createHandlers(settingsHandle, jobManager) {
           tokens: s.tokens
         })),
         content: readJson.content ?? "",
-        sources: (sourcesJson?.sources ?? []).map((s) => ({
+        sources: (rawSources ?? []).map((s) => ({
           ref: String(s.ref ?? s.path ?? ""),
           path: String(s.path ?? ""),
           state: String(s.state ?? "unknown"),
@@ -35806,12 +42197,30 @@ function createHandlers(settingsHandle, jobManager) {
           input.action === "init" ? "init" : "sync"
         );
       }
+      let effectiveCustomPrompt;
+      if (input.customPrompt !== void 0) {
+        const trimmed = input.customPrompt.trim();
+        await setCustomGenerationPrompt(
+          input.rootPath,
+          target.effectiveLanguage,
+          trimmed
+        ).catch(() => {
+        });
+        effectiveCustomPrompt = trimmed || void 0;
+      } else if (input.action === "init" || input.action === "generate" || input.action === "update") {
+        const saved = await getCustomGenerationPrompt(
+          input.rootPath,
+          target.effectiveLanguage
+        ).catch(() => null);
+        effectiveCustomPrompt = saved || void 0;
+      }
       const snap = await jobManager.startAction(settings, {
         ...input,
         only: safeOnly,
         language: target.effectiveLanguage,
         effectiveRoot: target.effectiveRoot,
         jobKey,
+        customPrompt: effectiveCustomPrompt,
         privateMode: target.isSecondary || comp.composite?.mode === "composite-mirror" ? true : input.privateMode
       });
       if (comp.isComposite && input.action === "init" && snap.status !== "failed") {
@@ -35832,7 +42241,7 @@ function createHandlers(settingsHandle, jobManager) {
       let catalogOrder;
       const settings = await readCurrentSettings(settingsHandle);
       const bin = await resolveRwikiBinary(settings.rwikiPath);
-      const hasRwiki = bin.available && await pathExists(path9.join(target.effectiveRoot, ".rwiki"));
+      const hasRwiki = bin.available && await pathExists(path14.join(target.effectiveRoot, ".rwiki"));
       if (hasRwiki) {
         const progRes = await execRwiki(
           bin.path,
@@ -36023,7 +42432,7 @@ function createHandlers(settingsHandle, jobManager) {
           message: `\u672A\u68C0\u6D4B\u5230 rwiki CLI (${bin.path})\uFF0C\u8BF7\u5148\u70B9\u51FB\u300C\u4E00\u952E\u5B89\u88C5 rwiki\u300D`
         };
       }
-      if (input.enabled && !await pathExists(path9.join(input.rootPath, ".rwiki", "config.yaml"))) {
+      if (input.enabled && !await pathExists(path14.join(input.rootPath, ".rwiki", "config.yaml"))) {
         const initLang = input.language || settings.defaultLanguage || "zh-CN";
         const initRes = await execRwiki(
           bin.path,
@@ -36068,12 +42477,191 @@ ${res.stdout}`.includes("default executor")) {
         message: input.enabled ? `\u5DF2\u5F00\u542F\u81EA\u52A8\u66F4\u65B0\uFF08git hooks: ${input.mode ?? "auto"}\uFF09` : "\u5DF2\u5173\u95ED\u81EA\u52A8\u66F4\u65B0\uFF08\u5DF2\u79FB\u9664 rwiki git hooks\uFF09"
       };
     },
+    async triggerHistory(input) {
+      const settings = await readCurrentSettings(settingsHandle);
+      const bin = await resolveRwikiBinary(settings.rwikiPath);
+      if (!bin.available) {
+        return {
+          ok: false,
+          error: `rwiki binary not found (${bin.path})`,
+          hooksMode: "none",
+          complete: false,
+          coversProject: false,
+          autoUpdateConfigured: false,
+          autoRunning: false,
+          pendingEvents: 0,
+          hooksDir: "",
+          stateDir: "",
+          lastUpdateMark: null,
+          events: [],
+          autoHistory: [],
+          logTail: ""
+        };
+      }
+      const res = await execRwiki(
+        bin.path,
+        ["-C", input.rootPath, "--json", "hooks", "status"],
+        { timeoutMs: 8e3, allowNonZero: true }
+      );
+      const parsed = parseJsonSafe(res.stdout);
+      if (!parsed) {
+        const errMsg = (res.stderr || res.stdout).trim() || "\u65E0\u6CD5\u83B7\u53D6 Git Hooks \u89E6\u53D1\u5386\u53F2\uFF08\u5F53\u524D\u76EE\u5F55\u53EF\u80FD\u4E0D\u662F Git \u4ED3\u5E93\uFF09";
+        return {
+          ok: false,
+          error: errMsg,
+          hooksMode: "none",
+          complete: false,
+          coversProject: false,
+          autoUpdateConfigured: false,
+          autoRunning: false,
+          pendingEvents: 0,
+          hooksDir: "",
+          stateDir: "",
+          lastUpdateMark: null,
+          events: [],
+          autoHistory: [],
+          logTail: ""
+        };
+      }
+      const sum = parsed.summary;
+      const markSeq = sum?.lastUpdate?.seq ?? 0;
+      const stateDir = parsed.stateDir ?? "";
+      const events = (parsed.events ?? []).filter((e) => typeof e.seq === "number" && Boolean(e.event)).map((e) => ({
+        seq: e.seq,
+        time: e.time ?? "",
+        event: e.event,
+        head: e.head,
+        prev: e.prev,
+        branch: e.branch,
+        detail: e.detail,
+        covered: markSeq > 0 && e.seq <= markSeq
+      })).reverse();
+      const rawAutoList = parsed.autoHistory && parsed.autoHistory.length > 0 ? parsed.autoHistory : sum?.lastAuto ? [sum.lastAuto] : [];
+      const autoHistory = await Promise.all(
+        [...rawAutoList].reverse().map(async (item) => {
+          let failedTasks = Array.isArray(item.failedTasks) ? [...item.failedTasks] : [];
+          let executor = item.executor;
+          let model = item.model;
+          let durationSeconds = item.durationSeconds;
+          if (item.run && stateDir && (failedTasks.length === 0 || !executor || !model)) {
+            const runSum = await readRunSummarySafe(stateDir, item.run);
+            if (runSum) {
+              if (!executor && runSum.executor) executor = runSum.executor;
+              if (!model) {
+                model = runSum.observedModel || runSum.requestedModel || void 0;
+              }
+              if (durationSeconds === void 0 && typeof runSum.seconds === "number") {
+                durationSeconds = Math.round(runSum.seconds * 10) / 10;
+              }
+              if (failedTasks.length === 0 && Array.isArray(runSum.tasks)) {
+                failedTasks = runSum.tasks.filter((t) => t.status === "failed" || t.status === "rejected").map((t) => {
+                  const detail = t.error || t.errorCode || t.status || "failed";
+                  return `${t.id ?? "task"}: ${detail}`;
+                });
+              }
+            }
+          }
+          return {
+            time: item.time ?? "",
+            ok: Boolean(item.ok),
+            run: item.run,
+            published: item.published ?? 0,
+            failed: item.failed ?? 0,
+            stopped: item.stopped,
+            error: item.error,
+            triggerEvent: item.triggerEvent,
+            head: item.head,
+            branch: item.branch,
+            durationSeconds,
+            executor,
+            model,
+            failedTasks
+          };
+        })
+      );
+      const secrets = settings.apiKey ? [settings.apiKey] : [];
+      const logTail = redactSecrets(parsed.logTail ?? "", secrets);
+      return {
+        ok: true,
+        error: null,
+        hooksMode: sum?.mode || "none",
+        complete: Boolean(sum?.complete),
+        coversProject: Boolean(sum?.coversProject),
+        autoUpdateConfigured: Boolean(parsed.autoUpdateConfigured),
+        autoRunning: Boolean(parsed.autoRunning),
+        pendingEvents: parsed.pendingEvents ?? 0,
+        hooksDir: sum?.dir ?? "",
+        stateDir,
+        lastUpdateMark: sum?.lastUpdate && typeof sum.lastUpdate.seq === "number" ? {
+          seq: sum.lastUpdate.seq,
+          head: sum.lastUpdate.head,
+          time: sum.lastUpdate.time ?? "",
+          by: sum.lastUpdate.by ?? ""
+        } : null,
+        events,
+        autoHistory,
+        logTail
+      };
+    },
+    async triggerAutoUpdate(input) {
+      const settings = await readCurrentSettings(settingsHandle);
+      const bin = await resolveRwikiBinary(settings.rwikiPath);
+      if (!bin.available) {
+        return {
+          ok: false,
+          triggered: false,
+          alreadyRunning: false,
+          message: `\u672A\u68C0\u6D4B\u5230 rwiki CLI (${bin.path})`
+        };
+      }
+      const args = ["-C", input.rootPath, "--json", "hooks", "trigger"];
+      let res = await execRwiki(bin.path, args, {
+        timeoutMs: 1e4,
+        allowNonZero: true
+      });
+      if (res.exitCode !== 0 && settings.syncToRwikiConfig && settings.executorMode !== "rwiki-config" && `${res.stderr}
+${res.stdout}`.includes("default executor")) {
+        const synced = await syncSettingsToRwikiConfig(settings);
+        if (synced.ok) {
+          res = await execRwiki(bin.path, args, {
+            timeoutMs: 1e4,
+            allowNonZero: true
+          });
+        }
+      }
+      if (res.exitCode !== 0) {
+        const rawErr = (res.stderr || res.stdout).trim() || "\u89E6\u53D1\u81EA\u52A8\u66F4\u65B0\u5931\u8D25";
+        return {
+          ok: false,
+          triggered: false,
+          alreadyRunning: false,
+          message: rawErr
+        };
+      }
+      const parsed = parseJsonSafe(res.stdout);
+      const alreadyRunning = Boolean(parsed?.alreadyRunning);
+      const triggered = Boolean(parsed?.triggered);
+      return {
+        ok: true,
+        triggered,
+        alreadyRunning,
+        message: alreadyRunning ? "\u5DF2\u8BB0\u5F55\u624B\u52A8\u89E6\u53D1\u4E8B\u4EF6\uFF0C\u540E\u53F0\u81EA\u52A8\u66F4\u65B0\u6B63\u5728\u8FD0\u884C\u5E76\u4F1A\u81EA\u52A8\u5904\u7406" : "\u5DF2\u89E6\u53D1\u540E\u53F0\u81EA\u52A8\u66F4\u65B0\uFF0C\u8BF7\u7A0D\u540E\u5237\u65B0\u67E5\u770B\u6700\u65B0\u6267\u884C\u8BB0\u5F55"
+      };
+    },
     async installRwiki(input) {
       return installRwikiBinary(input.method ?? "release");
     },
     async codexProviders(_input) {
       try {
-        const catalog = await loadCodexModelsCatalog();
+        const [catalog, agySnapshot] = await Promise.all([
+          loadCodexModelsCatalog(),
+          listAntigravityAccounts().catch(() => ({
+            installed: false,
+            defaultAccountId: "default",
+            resolvedDefaultAccountId: "default",
+            accounts: []
+          }))
+        ]);
         const thinkingOptions = [
           { id: "low", label: "Low" },
           { id: "medium", label: "Medium" },
@@ -36097,10 +42685,25 @@ ${res.stdout}`.includes("default executor")) {
           supportsReasoning: true,
           models
         };
-        return { providers: [provider], error: null };
+        return {
+          providers: [provider],
+          agyAccountsInstalled: agySnapshot.installed,
+          agyDefaultAccountId: agySnapshot.resolvedDefaultAccountId,
+          agyAccounts: agySnapshot.accounts,
+          error: null
+        };
       } catch (err) {
+        const agyFallback = await listAntigravityAccounts().catch(() => ({
+          installed: false,
+          defaultAccountId: "default",
+          resolvedDefaultAccountId: "default",
+          accounts: []
+        }));
         return {
           providers: [],
+          agyAccountsInstalled: agyFallback.installed,
+          agyDefaultAccountId: agyFallback.resolvedDefaultAccountId,
+          agyAccounts: agyFallback.accounts,
           error: err instanceof Error ? err.message : String(err)
         };
       }
@@ -36109,9 +42712,13 @@ ${res.stdout}`.includes("default executor")) {
       const reg = await readWorkspaceRegistry();
       return {
         customProjects: reg.customProjects,
+        ignoredWorkspaces: reg.ignoredWorkspaces,
         projectSpaces: reg.projectSpaces,
         exportConfigs: reg.exportConfigs
       };
+    },
+    async ignoredWorkspacesSet(input) {
+      return setWorkspaceIgnored(input.rootPath, input.ignored);
     },
     async customProjectsUpsert(input) {
       const res = await upsertCustomProjects(input.projects);
@@ -36212,6 +42819,65 @@ ${res.stdout}`.includes("default executor")) {
       }
       const saved = await saveSpaceExportConfig(input.rootPath, input.config);
       return { ok: true, error: null, config: saved };
+    },
+    async chatSend(input) {
+      return chatManager.sendMessage(input);
+    },
+    async chatProposalAction(input) {
+      return chatManager.handleProposalAction(
+        input.sessionId,
+        input.proposalId,
+        input.action
+      );
+    },
+    async chatReset(input) {
+      await chatManager.resetSession(input.sessionId);
+      return { ok: true };
+    },
+    async githubSyncStatus(input) {
+      return inspectGithubWikiSync(input.rootPath, {
+        probeRemote: input.probeRemote
+      });
+    },
+    async githubSyncInstall(input) {
+      return installGithubWikiSyncWorkflow(input.rootPath, input.branches);
+    },
+    async githubSyncPush(input) {
+      return pushGithubWikiNow(input.rootPath);
+    },
+    async githubSyncAutoPush(input) {
+      const enabled = await setGithubWikiAutoPush(input.rootPath, input.enabled);
+      return { ok: true, enabled };
+    },
+    async githubPagesStatus(input) {
+      return inspectGithubPagesSync(input.rootPath, {
+        probeRemote: input.probeRemote
+      });
+    },
+    async githubPagesPublish(input) {
+      return publishGithubPagesNow(input.rootPath, {
+        branch: input.branch
+      });
+    },
+    async githubPagesAutoPublish(input) {
+      const enabled = await setGithubPagesAutoPublish(
+        input.rootPath,
+        input.enabled
+      );
+      return { ok: true, enabled };
+    },
+    async githubPagesInstallWorkflow(input) {
+      return installGithubPagesWorkflow(input.rootPath, input.branches);
+    },
+    async stats(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      const lang = validateLanguageParam(input.language);
+      const target = await resolveWikiTarget(input.rootPath, lang);
+      return computeWikiStats(
+        target.effectiveRoot,
+        target.effectiveLanguage || currentSettings.defaultLanguage || "zh-CN",
+        currentSettings
+      );
     }
   };
 }
@@ -36302,6 +42968,12 @@ var wikiOverviewRpc = defineRpc({
     runs: external_exports.array(wikiRunSummarySchema),
     activeRunId: external_exports.string(),
     hooksMode: external_exports.string(),
+    hooksAutoConfigured: external_exports.boolean().optional(),
+    hooksAutoRunning: external_exports.boolean().optional(),
+    hooksPendingEvents: external_exports.number().int().optional(),
+    lastAutoOk: external_exports.boolean().nullable().optional(),
+    lastAutoAt: external_exports.string().nullable().optional(),
+    customPrompt: external_exports.string().nullable().optional(),
     updatedAt: external_exports.string().nullable(),
     error: external_exports.string().nullable()
   })
@@ -36411,7 +43083,8 @@ var wikiRunActionRpc = defineRpc({
     dryRun: external_exports.boolean().optional(),
     only: external_exports.string().optional(),
     replanCatalog: external_exports.boolean().optional(),
-    autoGenerate: external_exports.boolean().optional()
+    autoGenerate: external_exports.boolean().optional(),
+    customPrompt: external_exports.string().max(16384).optional()
   }),
   output: wikiJobSnapshotSchema
 });
@@ -36601,6 +43274,16 @@ var codexProviderEntrySchema = external_exports.object({
   supportsReasoning: external_exports.boolean(),
   models: external_exports.array(codexProviderModelSchema)
 });
+var antigravityAccountOptionSchema = external_exports.object({
+  id: external_exports.string(),
+  kind: external_exports.enum(["system", "profile"]),
+  label: external_exports.string(),
+  email: external_exports.string(),
+  planName: external_exports.string(),
+  status: external_exports.string(),
+  usable: external_exports.boolean(),
+  isDefault: external_exports.boolean()
+});
 var wikiCodexProvidersRpc = defineRpc({
   name: "repowiki.codex-providers",
   input: external_exports.object({
@@ -36608,6 +43291,9 @@ var wikiCodexProvidersRpc = defineRpc({
   }),
   output: external_exports.object({
     providers: external_exports.array(codexProviderEntrySchema),
+    agyAccountsInstalled: external_exports.boolean().default(false),
+    agyDefaultAccountId: external_exports.string().default("default"),
+    agyAccounts: external_exports.array(antigravityAccountOptionSchema).default([]),
     error: external_exports.string().nullable()
   })
 });
@@ -36676,8 +43362,22 @@ var wikiRegistryGetRpc = defineRpc({
   input: external_exports.object({}),
   output: external_exports.object({
     customProjects: external_exports.array(customProjectEntrySchema),
+    ignoredWorkspaces: external_exports.array(external_exports.string()).default([]),
     projectSpaces: external_exports.record(external_exports.string(), projectSpacesConfigSchema),
     exportConfigs: external_exports.record(external_exports.string(), spaceExportConfigSchema)
+  })
+});
+var wikiIgnoredWorkspacesSetRpc = defineRpc({
+  name: "repowiki.ignored-workspaces-set",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    ignored: external_exports.boolean()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    ignored: external_exports.boolean(),
+    rootPath: external_exports.string(),
+    ignoredWorkspaces: external_exports.array(external_exports.string())
   })
 });
 var wikiCustomProjectsUpsertRpc = defineRpc({
@@ -36815,6 +43515,409 @@ var wikiExportConfigSaveRpc = defineRpc({
     config: spaceExportConfigSchema
   })
 });
+var wikiHookEventSchema = external_exports.object({
+  seq: external_exports.number().int(),
+  time: external_exports.string(),
+  event: external_exports.string(),
+  head: external_exports.string().optional(),
+  prev: external_exports.string().optional(),
+  branch: external_exports.string().optional(),
+  detail: external_exports.string().optional(),
+  covered: external_exports.boolean().default(false)
+});
+var wikiAutoRunRecordSchema = external_exports.object({
+  time: external_exports.string(),
+  ok: external_exports.boolean(),
+  run: external_exports.string().optional(),
+  published: external_exports.number().int().default(0),
+  failed: external_exports.number().int().default(0),
+  stopped: external_exports.string().optional(),
+  error: external_exports.string().optional(),
+  triggerEvent: external_exports.string().optional(),
+  head: external_exports.string().optional(),
+  branch: external_exports.string().optional(),
+  durationSeconds: external_exports.number().optional(),
+  executor: external_exports.string().optional(),
+  model: external_exports.string().optional(),
+  failedTasks: external_exports.array(external_exports.string()).default([])
+});
+var wikiTriggerHistoryRpc = defineRpc({
+  name: "repowiki.trigger-history",
+  input: external_exports.object({
+    rootPath: external_exports.string()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    error: external_exports.string().nullable(),
+    hooksMode: external_exports.string(),
+    complete: external_exports.boolean(),
+    coversProject: external_exports.boolean(),
+    autoUpdateConfigured: external_exports.boolean(),
+    autoRunning: external_exports.boolean(),
+    pendingEvents: external_exports.number().int(),
+    hooksDir: external_exports.string(),
+    stateDir: external_exports.string(),
+    lastUpdateMark: external_exports.object({
+      seq: external_exports.number().int(),
+      head: external_exports.string().optional(),
+      time: external_exports.string(),
+      by: external_exports.string()
+    }).nullable(),
+    events: external_exports.array(wikiHookEventSchema),
+    autoHistory: external_exports.array(wikiAutoRunRecordSchema),
+    logTail: external_exports.string()
+  })
+});
+var wikiTriggerAutoUpdateRpc = defineRpc({
+  name: "repowiki.trigger-auto-update",
+  input: external_exports.object({
+    rootPath: external_exports.string()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    triggered: external_exports.boolean(),
+    alreadyRunning: external_exports.boolean(),
+    message: external_exports.string()
+  })
+});
+var wikiChatDiffLineSchema = external_exports.object({
+  type: external_exports.enum(["context", "add", "remove"]),
+  text: external_exports.string()
+});
+var wikiChatProposalSchema = external_exports.object({
+  id: external_exports.string(),
+  kind: external_exports.enum(["edit_entry", "create_entry", "refresh_entry"]),
+  entryId: external_exports.string(),
+  title: external_exports.string(),
+  summary: external_exports.string(),
+  status: external_exports.enum(["pending", "applied", "discarded", "reverted"]),
+  diffLines: external_exports.array(wikiChatDiffLineSchema),
+  addedLines: external_exports.number().int().default(0),
+  removedLines: external_exports.number().int().default(0),
+  appliedAt: external_exports.string().nullable().default(null),
+  verifyOk: external_exports.boolean().nullable().default(null),
+  verifyMessage: external_exports.string().nullable().default(null),
+  canRevert: external_exports.boolean().default(false)
+});
+var wikiChatToolTraceSchema = external_exports.object({
+  name: external_exports.string(),
+  summary: external_exports.string(),
+  ok: external_exports.boolean()
+});
+var wikiChatSendRpc = defineRpc({
+  name: "repowiki.chat-send",
+  input: external_exports.object({
+    sessionId: external_exports.string().min(1).max(128),
+    rootPath: external_exports.string().min(1),
+    language: external_exports.string().optional(),
+    activeEntryId: external_exports.string().nullable().optional(),
+    message: external_exports.string().min(1).max(16e3),
+    autoApply: external_exports.boolean().default(false)
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    sessionId: external_exports.string(),
+    reply: external_exports.string(),
+    engine: external_exports.string(),
+    model: external_exports.string(),
+    toolTraces: external_exports.array(wikiChatToolTraceSchema),
+    proposals: external_exports.array(wikiChatProposalSchema),
+    error: external_exports.string().nullable()
+  })
+});
+var wikiChatProposalActionRpc = defineRpc({
+  name: "repowiki.chat-proposal-action",
+  input: external_exports.object({
+    sessionId: external_exports.string().min(1).max(128),
+    proposalId: external_exports.string().min(1).max(128),
+    action: external_exports.enum(["apply", "discard", "revert"])
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    proposal: wikiChatProposalSchema.nullable(),
+    message: external_exports.string(),
+    refreshTriggered: external_exports.boolean().optional()
+  })
+});
+var wikiChatResetRpc = defineRpc({
+  name: "repowiki.chat-reset",
+  input: external_exports.object({
+    sessionId: external_exports.string().min(1).max(128)
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean()
+  })
+});
+var wikiGithubSyncStatusRpc = defineRpc({
+  name: "repowiki.github-sync-status",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    probeRemote: external_exports.boolean().optional()
+  }),
+  output: external_exports.object({
+    isGitRepo: external_exports.boolean(),
+    remoteUrl: external_exports.string(),
+    isGithubRemote: external_exports.boolean(),
+    ownerRepo: external_exports.string(),
+    wikiUrl: external_exports.string(),
+    defaultBranch: external_exports.string(),
+    workflowRelPath: external_exports.string(),
+    workflowExists: external_exports.boolean(),
+    workflowTracked: external_exports.boolean(),
+    workflowDirty: external_exports.boolean(),
+    uncommittedKnowledgeCount: external_exports.number().int(),
+    wikiRepoInitialized: external_exports.boolean().nullable(),
+    hasKnowledge: external_exports.boolean(),
+    autoPushEnabled: external_exports.boolean(),
+    lastPushAt: external_exports.string().nullable(),
+    lastPushOk: external_exports.boolean().nullable(),
+    lastPushMessage: external_exports.string().nullable(),
+    lastPushPages: external_exports.number().int().nullable()
+  })
+});
+var wikiGithubSyncInstallRpc = defineRpc({
+  name: "repowiki.github-sync-install",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    branches: external_exports.array(external_exports.string()).optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    workflowPath: external_exports.string(),
+    workflowRelPath: external_exports.string(),
+    branches: external_exports.array(external_exports.string()),
+    wikiUrl: external_exports.string(),
+    message: external_exports.string()
+  })
+});
+var wikiGithubSyncPushRpc = defineRpc({
+  name: "repowiki.github-sync-push",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1)
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    changed: external_exports.boolean(),
+    pages: external_exports.number().int(),
+    wikiUrl: external_exports.string(),
+    wikiNotInitialized: external_exports.boolean(),
+    message: external_exports.string()
+  })
+});
+var wikiGithubSyncAutoPushRpc = defineRpc({
+  name: "repowiki.github-sync-autopush",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    enabled: external_exports.boolean()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    enabled: external_exports.boolean()
+  })
+});
+var wikiGithubPagesStatusRpc = defineRpc({
+  name: "repowiki.github-pages-status",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    probeRemote: external_exports.boolean().optional()
+  }),
+  output: external_exports.object({
+    isGitRepo: external_exports.boolean(),
+    remoteUrl: external_exports.string(),
+    isGithubRemote: external_exports.boolean(),
+    ownerRepo: external_exports.string(),
+    defaultBranch: external_exports.string(),
+    pagesBranch: external_exports.string(),
+    expectedPagesUrl: external_exports.string(),
+    pagesEnabled: external_exports.boolean().nullable(),
+    pagesUrl: external_exports.string(),
+    pagesSourceBranch: external_exports.string().nullable(),
+    pagesBuildType: external_exports.string().nullable(),
+    ghCliAvailable: external_exports.boolean(),
+    ghAuthenticated: external_exports.boolean(),
+    hasKnowledge: external_exports.boolean(),
+    workflowRelPath: external_exports.string(),
+    workflowExists: external_exports.boolean(),
+    autoPublishEnabled: external_exports.boolean(),
+    lastPublishAt: external_exports.string().nullable(),
+    lastPublishOk: external_exports.boolean().nullable(),
+    lastPublishUrl: external_exports.string().nullable(),
+    lastPublishMessage: external_exports.string().nullable(),
+    lastPublishPages: external_exports.number().int().nullable()
+  })
+});
+var wikiGithubPagesPublishRpc = defineRpc({
+  name: "repowiki.github-pages-publish",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    branch: external_exports.string().optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    changed: external_exports.boolean(),
+    pages: external_exports.number().int(),
+    pagesUrl: external_exports.string(),
+    apiEnabled: external_exports.boolean(),
+    alreadyEnabled: external_exports.boolean(),
+    message: external_exports.string()
+  })
+});
+var wikiGithubPagesAutoPublishRpc = defineRpc({
+  name: "repowiki.github-pages-autopublish",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    enabled: external_exports.boolean()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    enabled: external_exports.boolean()
+  })
+});
+var wikiGithubPagesInstallWorkflowRpc = defineRpc({
+  name: "repowiki.github-pages-install-workflow",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    branches: external_exports.array(external_exports.string()).optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    workflowPath: external_exports.string(),
+    workflowRelPath: external_exports.string(),
+    branches: external_exports.array(external_exports.string()),
+    pagesUrl: external_exports.string(),
+    message: external_exports.string()
+  })
+});
+var wikiStatsCategorySchema = external_exports.object({
+  id: external_exports.string(),
+  label: external_exports.string(),
+  articles: external_exports.number().int(),
+  chars: external_exports.number().int(),
+  bytes: external_exports.number().int()
+});
+var wikiStatsTopArticleSchema = external_exports.object({
+  id: external_exports.string(),
+  title: external_exports.string(),
+  chars: external_exports.number().int(),
+  lines: external_exports.number().int(),
+  mermaidCount: external_exports.number().int()
+});
+var wikiStatsModelRowSchema = external_exports.object({
+  model: external_exports.string(),
+  reasoningEffort: external_exports.string(),
+  executor: external_exports.string(),
+  runs: external_exports.number().int(),
+  published: external_exports.number().int(),
+  failed: external_exports.number().int(),
+  seconds: external_exports.number(),
+  promptTokens: external_exports.number().int(),
+  cachedTokens: external_exports.number().int(),
+  uncachedInputTokens: external_exports.number().int(),
+  completionTokens: external_exports.number().int(),
+  reasoningTokens: external_exports.number().int(),
+  totalTokens: external_exports.number().int(),
+  cacheHitRate: external_exports.number().nullable(),
+  outputTokensPerSec: external_exports.number().nullable()
+});
+var wikiStatsRunRowSchema = external_exports.object({
+  runId: external_exports.string(),
+  operation: external_exports.string(),
+  status: external_exports.string(),
+  startedAt: external_exports.string(),
+  finishedAt: external_exports.string().nullable(),
+  seconds: external_exports.number(),
+  executor: external_exports.string(),
+  requestedModel: external_exports.string(),
+  observedModel: external_exports.string(),
+  reasoningEffort: external_exports.string(),
+  concurrency: external_exports.number().int(),
+  planned: external_exports.number().int(),
+  published: external_exports.number().int(),
+  failed: external_exports.number().int(),
+  promptTokens: external_exports.number().int(),
+  cachedTokens: external_exports.number().int(),
+  uncachedInputTokens: external_exports.number().int(),
+  completionTokens: external_exports.number().int(),
+  reasoningTokens: external_exports.number().int(),
+  totalTokens: external_exports.number().int(),
+  cacheHitRate: external_exports.number().nullable(),
+  cacheTelemetry: external_exports.string(),
+  innerTurns: external_exports.number().int(),
+  toolCalls: external_exports.number().int(),
+  outputTokensPerSec: external_exports.number().nullable()
+});
+var wikiStatsRpc = defineRpc({
+  name: "repowiki.stats",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    language: external_exports.string().optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    rootPath: external_exports.string(),
+    language: external_exports.string(),
+    generatedAt: external_exports.string(),
+    configured: external_exports.object({
+      executor: external_exports.string(),
+      model: external_exports.string(),
+      reasoningEffort: external_exports.string(),
+      concurrency: external_exports.number().int()
+    }),
+    content: external_exports.object({
+      totalArticles: external_exports.number().int(),
+      freshArticles: external_exports.number().int(),
+      staleArticles: external_exports.number().int(),
+      unknownArticles: external_exports.number().int(),
+      invalidArticles: external_exports.number().int(),
+      totalChars: external_exports.number().int(),
+      totalWords: external_exports.number().int(),
+      totalLines: external_exports.number().int(),
+      totalBytes: external_exports.number().int(),
+      avgCharsPerArticle: external_exports.number().int(),
+      mermaidCount: external_exports.number().int(),
+      codeBlockCount: external_exports.number().int(),
+      citationCount: external_exports.number().int(),
+      latestUpdatedAt: external_exports.string().nullable(),
+      coverage: external_exports.object({
+        codeFiles: external_exports.number().int(),
+        coveredFiles: external_exports.number().int(),
+        percent: external_exports.number().int()
+      }).nullable(),
+      categories: external_exports.array(wikiStatsCategorySchema),
+      topArticles: external_exports.array(wikiStatsTopArticleSchema)
+    }),
+    tokens: external_exports.object({
+      totalRuns: external_exports.number().int(),
+      completedRuns: external_exports.number().int(),
+      failedRuns: external_exports.number().int(),
+      activeRuns: external_exports.number().int(),
+      totalPublished: external_exports.number().int(),
+      totalFailedTasks: external_exports.number().int(),
+      totalSeconds: external_exports.number(),
+      totalPromptTokens: external_exports.number().int(),
+      totalCachedTokens: external_exports.number().int(),
+      totalCacheWriteTokens: external_exports.number().int(),
+      totalUncachedInputTokens: external_exports.number().int(),
+      totalCompletionTokens: external_exports.number().int(),
+      totalReasoningTokens: external_exports.number().int(),
+      totalTokens: external_exports.number().int(),
+      totalInnerTurns: external_exports.number().int(),
+      totalToolCalls: external_exports.number().int(),
+      overallCacheHitRate: external_exports.number().nullable(),
+      measuredRuns: external_exports.number().int(),
+      unmeasuredRuns: external_exports.number().int()
+    }),
+    speed: external_exports.object({
+      outputTokensPerSec: external_exports.number().nullable(),
+      totalTokensPerSec: external_exports.number().nullable(),
+      avgSecondsPerArticle: external_exports.number().nullable(),
+      articlesPerHour: external_exports.number().nullable(),
+      charsPerMinute: external_exports.number().nullable()
+    }),
+    models: external_exports.array(wikiStatsModelRowSchema),
+    recentRuns: external_exports.array(wikiStatsRunRowSchema)
+  })
+});
 
 // src/daemon/rpc-dispatcher.ts
 var RpcNotFoundError = class extends Error {
@@ -36857,7 +43960,22 @@ function createRpcDispatcher(handlers) {
     { def: wikiProjectSpacesRemoveCompositeRpc, handler: handlers.projectSpacesRemoveComposite },
     { def: wikiProjectSpacesSetActiveRpc, handler: handlers.projectSpacesSetActive },
     { def: wikiExportConfigGetRpc, handler: handlers.exportConfigGet },
-    { def: wikiExportConfigSaveRpc, handler: handlers.exportConfigSave }
+    { def: wikiExportConfigSaveRpc, handler: handlers.exportConfigSave },
+    { def: wikiIgnoredWorkspacesSetRpc, handler: handlers.ignoredWorkspacesSet },
+    { def: wikiTriggerHistoryRpc, handler: handlers.triggerHistory },
+    { def: wikiTriggerAutoUpdateRpc, handler: handlers.triggerAutoUpdate },
+    { def: wikiChatSendRpc, handler: handlers.chatSend },
+    { def: wikiChatProposalActionRpc, handler: handlers.chatProposalAction },
+    { def: wikiChatResetRpc, handler: handlers.chatReset },
+    { def: wikiGithubSyncStatusRpc, handler: handlers.githubSyncStatus },
+    { def: wikiGithubSyncInstallRpc, handler: handlers.githubSyncInstall },
+    { def: wikiGithubSyncPushRpc, handler: handlers.githubSyncPush },
+    { def: wikiGithubSyncAutoPushRpc, handler: handlers.githubSyncAutoPush },
+    { def: wikiGithubPagesStatusRpc, handler: handlers.githubPagesStatus },
+    { def: wikiGithubPagesPublishRpc, handler: handlers.githubPagesPublish },
+    { def: wikiGithubPagesAutoPublishRpc, handler: handlers.githubPagesAutoPublish },
+    { def: wikiGithubPagesInstallWorkflowRpc, handler: handlers.githubPagesInstallWorkflow },
+    { def: wikiStatsRpc, handler: handlers.stats }
   ];
   const byName = new Map(
     entries.map((entry) => [entry.def.name, entry])
@@ -37105,11 +44223,11 @@ function createSettings(server) {
 }
 
 // src/daemon/server.ts
-import * as path11 from "node:path";
+import * as path16 from "node:path";
 
 // src/codex/agent-citation.ts
-import * as fs10 from "node:fs/promises";
-import * as path10 from "node:path";
+import * as fs15 from "node:fs/promises";
+import * as path15 from "node:path";
 var BEGIN_MARKER = "<!-- repowiki:begin -->";
 var END_MARKER = "<!-- repowiki:end -->";
 var CITATION_BLOCK = [
@@ -37120,12 +44238,12 @@ var CITATION_BLOCK = [
 var BLOCK_REGEX = /\n?<!-- repowiki:begin -->[\s\S]*?<!-- repowiki:end -->\n?/g;
 async function syncAgentCitationBlock(enabled, opts = {}) {
   const codexHome = getCodexHome(opts.codexHome);
-  const filePath = path10.join(codexHome, "AGENTS.md");
-  const backupPath = path10.join(codexHome, "AGENTS.md.repowiki.bak");
+  const filePath = path15.join(codexHome, "AGENTS.md");
+  const backupPath = path15.join(codexHome, "AGENTS.md.repowiki.bak");
   let existing = "";
   let fileExisted = false;
   try {
-    existing = await fs10.readFile(filePath, "utf8");
+    existing = await fs15.readFile(filePath, "utf8");
     fileExisted = true;
   } catch {
     existing = "";
@@ -37138,13 +44256,13 @@ async function syncAgentCitationBlock(enabled, opts = {}) {
   if (!enabled && !hasBlock) {
     return { changed: false, filePath };
   }
-  await fs10.mkdir(codexHome, { recursive: true });
+  await fs15.mkdir(codexHome, { recursive: true });
   let createdBackup;
   if (fileExisted) {
     try {
-      await fs10.access(backupPath);
+      await fs15.access(backupPath);
     } catch {
-      await fs10.copyFile(filePath, backupPath);
+      await fs15.copyFile(filePath, backupPath);
       createdBackup = backupPath;
     }
   }
@@ -37162,8 +44280,8 @@ ${CITATION_BLOCK}
 ` : "";
   }
   const tmpPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-  await fs10.writeFile(tmpPath, nextContent, "utf8");
-  await fs10.rename(tmpPath, filePath);
+  await fs15.writeFile(tmpPath, nextContent, "utf8");
+  await fs15.rename(tmpPath, filePath);
   return {
     changed: true,
     filePath,
@@ -37180,6 +44298,7 @@ function executorFingerprint(v) {
     syncToRwikiConfig: v.syncToRwikiConfig,
     codexModel: v.codexModel,
     codexReasoningEffort: v.codexReasoningEffort,
+    agyAccount: v.agyAccount,
     providerPreset: v.providerPreset,
     protocol: v.protocol,
     baseUrl: v.baseUrl,
@@ -37216,10 +44335,10 @@ async function listMergedProjects(codexHome) {
   const registry2 = await readWorkspaceRegistry();
   const seen = /* @__PURE__ */ new Map();
   for (const proj of discovered) {
-    seen.set(path11.resolve(proj.rootPath), proj);
+    seen.set(path16.resolve(proj.rootPath), proj);
   }
   for (const custom2 of registry2.customProjects) {
-    const normalized = path11.resolve(custom2.rootPath);
+    const normalized = path16.resolve(custom2.rootPath);
     if (!seen.has(normalized)) {
       seen.set(normalized, {
         id: custom2.id,
@@ -37412,7 +44531,7 @@ function registerRepoWikiServer(opts) {
     },
     async ({ rootPath, language }) => {
       try {
-        const data = await dispatcher.dispatch("wiki.overview", {
+        const data = await dispatcher.dispatch("repowiki.overview", {
           rootPath,
           ...language ? { language } : {}
         });
@@ -37437,13 +44556,13 @@ function registerRepoWikiServer(opts) {
     },
     async ({ rootPath, query, limit, language }) => {
       try {
-        const data = await dispatcher.dispatch("wiki.search", {
+        const data = await dispatcher.dispatch("repowiki.search", {
           rootPath,
           query,
-          ...limit ? { limit } : {},
           ...language ? { language } : {}
         });
-        return jsonToolResult({ results: data });
+        const results = limit && Array.isArray(data?.hits) ? { ...data, hits: data.hits.slice(0, limit) } : data;
+        return jsonToolResult({ results });
       } catch (err) {
         return errorToolResult(err);
       }
@@ -37463,7 +44582,7 @@ function registerRepoWikiServer(opts) {
     },
     async ({ rootPath, entryId, language }) => {
       try {
-        const data = await dispatcher.dispatch("wiki.read", {
+        const data = await dispatcher.dispatch("repowiki.read", {
           rootPath,
           entryId,
           ...language ? { language } : {}
@@ -37543,14 +44662,14 @@ function registerRepoWikiServer(opts) {
       const rawEntryId = typeof vars.entryId === "string" ? vars.entryId : "";
       const rootPath = decodeRootSegment(encodedRoot);
       const entryId = decodeURIComponent(rawEntryId);
-      const res = await dispatcher.dispatch("wiki.read", {
+      const res = await dispatcher.dispatch("repowiki.read", {
         rootPath,
         entryId
       });
-      if (!res?.ok || !res.entry) {
-        throw new Error(res?.error || `Could not read RepoWiki entry ${entryId}`);
+      if (!res || !res.content && !res.summary && !res.title) {
+        throw new Error(`Could not read RepoWiki entry ${entryId}`);
       }
-      const markdown = res.entry.body || res.entry.summary || `# ${res.entry.title || entryId}`;
+      const markdown = res.content || res.summary || `# ${res.title || entryId}`;
       return {
         contents: [
           {
@@ -37566,13 +44685,26 @@ function registerRepoWikiServer(opts) {
     createMentions(server).setHandler(
       async ({ query }) => {
         const q = query.trim().toLowerCase();
-        const projects = await listMergedProjects(codexHome).catch(() => []);
+        const [projects, registry2] = await Promise.all([
+          listMergedProjects(codexHome).catch(() => []),
+          dispatcher.dispatch("repowiki.registry-get", {}).catch(() => ({ ignoredWorkspaces: [] }))
+        ]);
+        const ignored = new Set(registry2?.ignoredWorkspaces ?? []);
         const items = [];
-        for (const project of projects.slice(0, 12)) {
-          const overview = await dispatcher.dispatch("wiki.overview", { rootPath: project.rootPath }).catch(() => null);
-          if (!overview?.initialized || !Array.isArray(overview.entries)) continue;
+        for (const project of projects.filter((p) => !ignored.has(p.rootPath)).slice(0, 12)) {
+          const overview = await dispatcher.dispatch("repowiki.overview", { rootPath: project.rootPath }).catch(() => null);
+          if (!overview?.initialized) continue;
+          const seenIds = /* @__PURE__ */ new Set();
+          const allEntries = [
+            ...overview.intro ?? [],
+            ...(overview.catalog ?? []).flatMap((g) => g.entries ?? [])
+          ].filter((entry) => {
+            if (!entry?.id || seenIds.has(entry.id)) return false;
+            seenIds.add(entry.id);
+            return true;
+          });
           const encodedRoot = encodeRootSegment(project.rootPath);
-          for (const entry of overview.entries) {
+          for (const entry of allEntries) {
             const haystack = `${project.name} ${entry.id} ${entry.title} ${entry.summary ?? ""}`.toLowerCase();
             if (q && !haystack.includes(q)) continue;
             items.push({
@@ -37642,7 +44774,7 @@ async function loadIcons() {
       const fallback = theme === "dark" ? FALLBACK_ICON_DARK : FALLBACK_ICON_LIGHT;
       let svg = fallback;
       try {
-        svg = await readFile10(new URL(rel, import.meta.url), "utf8");
+        svg = await readFile16(new URL(rel, import.meta.url), "utf8");
       } catch {
         svg = fallback;
       }
@@ -37658,11 +44790,12 @@ async function loadIcons() {
 async function main() {
   const [icons, html] = await Promise.all([
     loadIcons(),
-    readFile10(new URL("./app.html", import.meta.url), "utf8")
+    readFile16(new URL("./app.html", import.meta.url), "utf8")
   ]);
   const configDir = getConfigDir();
-  const settingsStore = new LocalSettingsStore(path12.join(configDir, "settings.json"));
+  const settingsStore = new LocalSettingsStore(path17.join(configDir, "settings.json"));
   const jobs = new WikiJobManager();
+  attachPostJobAutoPublishHooks(jobs);
   const handlers = createHandlers(settingsStore, jobs);
   const dispatcher = createRpcDispatcher(handlers);
   let shuttingDown = false;
@@ -37679,7 +44812,7 @@ async function main() {
     const server = new McpServer({
       name: "repowiki",
       title: "RepoWiki",
-      version: "0.2.0",
+      version: "0.3.1",
       icons
     });
     registerRepoWikiServer({

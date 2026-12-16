@@ -808,3 +808,59 @@ export function SettingsAction({
     </SettingsRow>
   );
 }
+
+// ---------------------------------------------------------------------------
+// ExternalLink (safe http/https link, supports MCP App openLink hook)
+// ---------------------------------------------------------------------------
+
+function isSafeExternalHref(href: string): boolean {
+  try {
+    const u = new URL(href);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export function ExternalLink({
+  href,
+  accessibilityLabel,
+  style,
+  children,
+}: {
+  href: string;
+  accessibilityLabel?: string;
+  style?: React.CSSProperties | Record<string, unknown>;
+  children: React.ReactNode;
+}) {
+  const safe = isSafeExternalHref(href);
+  if (!safe) {
+    return <span style={style as React.CSSProperties}>{children}</span>;
+  }
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={accessibilityLabel}
+      onClick={(e) => {
+        const opener = (
+          globalThis as { __repowikiOpenExternalLink?: (url: string) => boolean | void }
+        ).__repowikiOpenExternalLink;
+        if (typeof opener === "function") {
+          e.preventDefault();
+          opener(href);
+        }
+      }}
+      style={{
+        textDecoration: "none",
+        cursor: "pointer",
+        display: "inline-flex",
+        alignItems: "center",
+        ...(style as React.CSSProperties),
+      }}
+    >
+      {children}
+    </a>
+  );
+}

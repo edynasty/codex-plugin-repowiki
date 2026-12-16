@@ -228,7 +228,7 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
     },
     async ({ rootPath, language }) => {
       try {
-        const data = await dispatcher.dispatch("wiki.overview", {
+        const data = await dispatcher.dispatch("repowiki.overview", {
           rootPath,
           ...(language ? { language } : {}),
         });
@@ -254,13 +254,16 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
     },
     async ({ rootPath, query, limit, language }) => {
       try {
-        const data = await dispatcher.dispatch("wiki.search", {
+        const data = (await dispatcher.dispatch("repowiki.search", {
           rootPath,
           query,
-          ...(limit ? { limit } : {}),
           ...(language ? { language } : {}),
-        });
-        return jsonToolResult({ results: data });
+        })) as { query: string; hits: unknown[] };
+        const results =
+          limit && Array.isArray(data?.hits)
+            ? { ...data, hits: data.hits.slice(0, limit) }
+            : data;
+        return jsonToolResult({ results });
       } catch (err) {
         return errorToolResult(err);
       }
@@ -281,7 +284,7 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
     },
     async ({ rootPath, entryId, language }) => {
       try {
-        const data = await dispatcher.dispatch("wiki.read", {
+        const data = await dispatcher.dispatch("repowiki.read", {
           rootPath,
           entryId,
           ...(language ? { language } : {}),
@@ -366,18 +369,19 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
       const rawEntryId = typeof vars.entryId === "string" ? vars.entryId : "";
       const rootPath = decodeRootSegment(encodedRoot);
       const entryId = decodeURIComponent(rawEntryId);
-      const res = (await dispatcher.dispatch("wiki.read", {
+      const res = (await dispatcher.dispatch("repowiki.read", {
         rootPath,
         entryId,
       })) as {
-        ok?: boolean;
-        entry?: { title?: string; body?: string; summary?: string };
-        error?: string;
+        id?: string;
+        title?: string;
+        content?: string;
+        summary?: string;
       };
-      if (!res?.ok || !res.entry) {
-        throw new Error(res?.error || `Could not read RepoWiki entry ${entryId}`);
+      if (!res || (!res.content && !res.summary && !res.title)) {
+        throw new Error(`Could not read RepoWiki entry ${entryId}`);
       }
-      const markdown = res.entry.body || res.entry.summary || `# ${res.entry.title || entryId}`;
+      const markdown = res.content || res.summary || `# ${res.title || entryId}`;
       return {
         contents: [
           {
@@ -394,7 +398,15 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
     createMentions(server as McpServer).setHandler(
       async ({ query }) => {
         const q = query.trim().toLowerCase();
-        const projects = await listMergedProjects(codexHome).catch(() => []);
+        const [projects, registry] = await Promise.all([
+          listMergedProjects(codexHome).catch(() => []),
+          dispatcher
+            .dispatch("repowiki.registry-get", {})
+            .catch(() => ({ ignoredWorkspaces: [] })) as Promise<{
+            ignoredWorkspaces?: string[];
+          }>,
+        ]);
+        const ignored = new Set(registry?.ignoredWorkspaces ?? []);
         const items: Array<{
           type: "resource_link";
           uri: string;
@@ -404,16 +416,29 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
           mimeType: string;
         }> = [];
 
-        for (const project of projects.slice(0, 12)) {
+        for (const project of projects.filter((p) => !ignored.has(p.rootPath)).slice(0, 12)) {
           const overview = (await dispatcher
-            .dispatch("wiki.overview", { rootPath: project.rootPath })
+            .dispatch("repowiki.overview", { rootPath: project.rootPath })
             .catch(() => null)) as {
             initialized?: boolean;
-            entries?: Array<{ id: string; title: string; summary?: string }>;
+            intro?: Array<{ id: string; title: string; summary?: string }>;
+            catalog?: Array<{
+              kind: string;
+              entries?: Array<{ id: string; title: string; summary?: string }>;
+            }>;
           } | null;
-          if (!overview?.initialized || !Array.isArray(overview.entries)) continue;
+          if (!overview?.initialized) continue;
+          const seenIds = new Set<string>();
+          const allEntries = [
+            ...(overview.intro ?? []),
+            ...(overview.catalog ?? []).flatMap((g) => g.entries ?? []),
+          ].filter((entry) => {
+            if (!entry?.id || seenIds.has(entry.id)) return false;
+            seenIds.add(entry.id);
+            return true;
+          });
           const encodedRoot = encodeRootSegment(project.rootPath);
-          for (const entry of overview.entries) {
+          for (const entry of allEntries) {
             const haystack = `${project.name} ${entry.id} ${entry.title} ${entry.summary ?? ""}`.toLowerCase();
             if (q && !haystack.includes(q)) continue;
             items.push({

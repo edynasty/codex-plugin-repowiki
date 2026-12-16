@@ -4,7 +4,7 @@
 
 **RepoWiki** integration for **Codex Desktop** (`ChatGPT.app` / `Codex.app` on macOS and Windows).
 
-It embeds the full [RepoWiki (`rwiki`)](https://github.com/edynasty/RepoWiki) knowledge base browser, search, generation/update workflows, bilingual wikis, composite workspaces, and export engine directly inside Codex Desktop via:
+It embeds the full [RepoWiki (`rwiki`)](https://github.com/edynasty/RepoWiki) knowledge base browser, resizable **Wiki Assistant**, **Analytics & Telemetry Dashboard**, **Auto-Update Trigger History**, **Zero-Click GitHub Pages Static Wiki & GitHub Wiki Sync**, search, custom generation prompts, bilingual wikis, composite workspaces, and export engine directly inside Codex Desktop via:
 
 1. **Native Codex Plugin Mode (Recommended, v0.2+, zero CDP):** Built on OpenAI's official [`@openai/mcp-extensions`](https://developers.openai.com/plugins/build/extensions) (`stdio` MCP server + MCP App UI). Mounts natively in Codex Desktop's **global sidebar**, **conversation thread side panel**, **composer `@` mentions**, and **native plugin settings** — no `--remote-debugging-port`, no DOM injection, no background HTTP daemon.
 2. **Browser Mode (`codex-repowiki browser`, zero CDP):** Opens the full RepoWiki web UI in your default browser with all `~/.codex` projects pre-loaded.
@@ -21,6 +21,11 @@ It embeds the full [RepoWiki (`rwiki`)](https://github.com/edynasty/RepoWiki) kn
   - **Model-callable read-only tools:** `repowiki.overview`, `repowiki.search`, and `repowiki.read` let Codex look up `.rwiki` architecture knowledge directly.
   - **Native plugin settings:** Configure `rwikiPath`, `concurrency`, and opt-in `AGENTS.md` citation directly in Codex's Plugin Settings UI.
   - **Zero-dependency plugin bundle:** Ships pre-bundled `plugin/dist/server.js` + single-file `plugin/dist/app.html`, so `codex plugin add` works immediately with zero `npm install` or build step.
+- **Resizable Wiki Assistant with Reviewable Diff Tools (v0.3.1):** Open the right-side **Wiki Assistant** drawer (draggable splitter + expand toggle) to ask questions or edit documentation. Works with both **Codex CLI** (`codex exec -s read-only --output-schema`) and **Direct API** tool-calling, displaying tool traces and reviewable line-level Diff cards (`Confirm Edits` mode with 1-click Apply, Discard, and Undo).
+- **Analytics & Telemetry Dashboard:** Built-in inline **Stats** panel tracking document/character/Mermaid/citation counts, file coverage, prompt/cached/output/reasoning tokens, cache hit rate, throughput (`tok/s`, `docs/h`, `chars/m`), and per-model & reasoning effort metrics.
+- **Zero-Click GitHub Pages Publisher & GitHub Wiki Sync:** One-click **Manual Push** buttons in the top toolbar, Overview publish bar (with clickable live Pages URL), and Lobby project cards. Renders a standalone searchable static Wiki site (`⌘K` search, light/dark themes, Mermaid diagrams, GitHub source line links), pushes `gh-pages`, auto-enables GitHub Pages via `gh api`, and supports post-generate auto-publish/auto-push and GitHub Actions workflow installers.
+- **Auto-Update Trigger History & Workspace Ignore:** Inspect Git hook event journals (`post-commit`, `post-merge`, `post-checkout`), background auto-update runs, and `auto.log`, or trigger a manual test run. Ignore workspaces from any Lobby card or **More Actions** (and restore anytime from the **Ignored** tab).
+- **Custom Generation Prompts, Fast `--no-drift` Reads & Antigravity (`agy`) Support:** Customize generation prompts per project and language right on the Overview screen (`--prompt-file`), read pages faster with embedded `sources`, and configure Codex, Direct API, or local agent CLIs (`codex`, `claude`, `opencode`, `omp`, `agy`, `cursor`) including Antigravity account/model/reasoning selection.
 - **Automatic Codex discovery (read-only):** Reads `~/.codex/state_*.sqlite`, `~/.codex/config.toml`, and `~/.codex/models_cache.json` without mutating Codex state.
 - **Opt-in Agent Citation (`~/.codex/AGENTS.md`):** Off by default. When explicitly enabled in Settings, backs up `~/.codex/AGENTS.md` once and manages a cleanly delimited `<!-- repowiki:begin --> ... <!-- repowiki:end -->` section.
 
@@ -112,6 +117,7 @@ npx codex-plugin-repowiki browser
 
 - **Native Plugin Mode (recommended):** Communicates exclusively over local `stdio` JSON-RPC between Codex Desktop and `node ./dist/server.js`. Opens **no network ports**, **no CDP debugging socket**, and requires **no CSP bypass** (strict empty CSP sandbox with `zod` JIT-less parsing).
 - **Browser / Legacy CDP Mode:** The optional HTTP daemon binds strictly to `127.0.0.1` on an ephemeral port, enforces a per-session 32-byte random Bearer token, and validates exact `Host` and `Origin` headers.
+- **v0.3.1 Security Hardening:** Enforces strict Git remote URL / branch argument validation against option injection, symlink confinement checks (`assertConfinedNoSymlinkPath` / `assertNoSymlinkParentsUnder`) on all knowledge reads/writes/deletes and static site output, `http://`/`https://` protocol checks for external links and Direct API endpoints, and secret redaction on upstream error messages.
 - Local config files (`settings.json`, `runtime.json`) are stored with `0600` permissions in `~/.config/codex-repowiki/` (or `%APPDATA%\codex-repowiki\`). Optional API keys are never written to `~/.config/rwiki/config.yaml` or logs.
 
 ## Development

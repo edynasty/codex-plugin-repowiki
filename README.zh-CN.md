@@ -4,7 +4,7 @@
 
 面向 **Codex Desktop**（macOS 的 `ChatGPT.app` / `Codex.app` 以及 Windows 客户端）的 **RepoWiki** 插件。
 
-将完整的 [RepoWiki (`rwiki`)](https://github.com/edynasty/RepoWiki) 知识库浏览、搜索、生成/更新、双语 Wiki、复合空间与导出能力原生集成进 Codex 桌面端，支持三种运行模式：
+将完整的 [RepoWiki (`rwiki`)](https://github.com/edynasty/RepoWiki) 知识库浏览、可拖拽 **Wiki 助手**、**统计分析看板**、**自动更新触发记录**、**零点击 GitHub Pages 静态站点与 GitHub Wiki 同步**、搜索、自定义生成提示词、双语 Wiki、复合空间与导出能力原生集成进 Codex 桌面端，支持三种运行模式：
 
 1. **官方原生 Codex 插件模式（推荐，v0.2+，零 CDP）：** 基于 OpenAI 官方 [`@openai/mcp-extensions`](https://developers.openai.com/plugins/build/extensions)（本地 `stdio` MCP Server + MCP App UI）。直接挂载到 Codex 桌面端的 **左侧全局侧边栏**、**会话右侧面板**、**输入框 `@` 引用** 以及 **原生插件设置页** —— 无需 `--remote-debugging-port`，无需 DOM 注入，无需常驻 HTTP 守护进程。
 2. **浏览器模式（`codex-repowiki browser`，零 CDP）：** 直接在系统默认浏览器打开完整 RepoWiki 页面，并自动加载全部 `~/.codex` 项目。
@@ -21,6 +21,11 @@
   - **模型可调用只读工具：** 注册 `repowiki.overview`、`repowiki.search`、`repowiki.read`，让 Codex 直接查询 `.rwiki` 架构知识。
   - **原生插件设置页：** 在 Codex 设置面板中直接配置 `rwikiPath`、`concurrency` 及可选的 `AGENTS.md` 引用开关。
   - **零依赖单文件打包：** 仓库内置构建好的 `plugin/dist/server.js` 与单文件 `plugin/dist/app.html`，`codex plugin add` 安装后开箱即用，无需额外 `npm install` 或构建步骤。
+- **可拖拽 Wiki 助手与可审查 Diff 卡片（v0.3.1）：** 右侧展开可拖拽宽度的 **Wiki 助手** 抽屉进行问答或文档修改，同时支持 **Codex CLI**（`codex exec -s read-only --output-schema`）与 **Direct API** 工具调用，展示工具调用轨迹与行级 Diff 修改提案卡片（支持确认模式一键应用、放弃与撤回）。
+- **统计与遥测看板（Stats）：** 内置统计分析面板，展示文档/字符/Mermaid/代码引用规模、仓库覆盖率、Prompt/缓存/输出/推理 Token 构成、缓存命中率、生成吞吐速度以及分模型与推理强度明细。
+- **零点击 GitHub Pages 静态站点与 GitHub Wiki 同步：** 顶栏、Overview 发布条（含可点击线上地址）及 Lobby 项目卡片均提供一键手动推送。自动渲染响应式静态文档站（支持 `⌘K` 全文搜索、亮/暗主题、Mermaid 图表与 GitHub 源码行链接），推送 `gh-pages` 并通过 `gh api` 自动开启 GitHub Pages，同时支持生成后自动发布/自动推送及 GitHub Actions 工作流安装。
+- **自动更新触发记录与忽略工作区：** 查看 Git Hook 触发流水（`post-commit` / `post-merge` / `post-checkout`）、后台自动更新历史及 `auto.log`，支持一键触发测试；支持在 Lobby 或“更多操作”中忽略指定工作区并随时在“已忽略”标签恢复。
+- **自定义生成提示词、快速 `--no-drift` 阅读与 Antigravity（`agy`）账号支持：** 可按项目与语言自定义并持久化生成提示词（`--prompt-file`），阅读词条内嵌 `sources` 提速；统一配置 Codex、Direct API 及本地 Agent CLI（`codex`、`claude`、`opencode`、`omp`、`agy`、`cursor`），支持 Antigravity 账号、模型与推理强度选择。
 - **自动发现 Codex 项目（默认只读）：** 读取 `~/.codex/state_*.sqlite`、`~/.codex/config.toml` 与 `~/.codex/models_cache.json`，不改动任何 Codex 本地状态。
 - **可选的 `~/.codex/AGENTS.md` 引用注入：** 默认关闭（严格 opt-in）。手动开启后会先自动备份原文件，仅维护 `<!-- repowiki:begin --> ... <!-- repowiki:end -->` 标记区块，关闭时干净移除。
 
@@ -112,6 +117,7 @@ npx codex-plugin-repowiki browser
 
 - **原生插件模式（推荐）：** 仅通过本地 `stdio` JSON-RPC 与 Codex Desktop 通信，**不监听任何网络端口**、**无需开启 CDP 调试端口**、**不绕过任何 CSP**（iframe 运行在严格空 CSP 沙箱中，启用 `zod` JIT-less 模式）。
 - **浏览器 / 旧版 CDP 模式：** 可选本地 HTTP 守护进程仅监听 `127.0.0.1` 临时端口，所有 `/api/*` 请求强制校验 32 字节随机 Bearer Token 及精确 `Host` / `Origin`。
+- **v0.3.1 安全加固：** 严格校验 Git 远端地址与分支参数防止参数注入；所有知识库读写删除与静态站点输出均执行符号链接越界拦截（`assertConfinedNoSymlinkPath` / `assertNoSymlinkParentsUnder`）；外链与 Direct API 端点强制 `http://` / `https://` 协议校验，并在错误信息中脱敏密钥。
 - 配置文件（`settings.json`、`runtime.json`）存放于 `~/.config/codex-repowiki/`（Windows 为 `%APPDATA%\codex-repowiki\`），权限为 `0600`；可选 API Key 绝不写入 `~/.config/rwiki/config.yaml` 或日志。
 
 ## 本地开发

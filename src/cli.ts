@@ -6,7 +6,7 @@ import {
   getConfigDir,
   LocalSettingsStore,
 } from "./core/settings-store";
-import { createHandlers } from "./core/handlers";
+import { attachPostJobAutoPublishHooks, createHandlers } from "./core/handlers";
 import {
   resolveRwikiBinary,
   syncSettingsToRwikiConfig,
@@ -406,6 +406,7 @@ async function runDaemonProcess(opts: {
   const { webDistDir, shadowBundlePath } = getDistPaths();
   const settingsStore = new LocalSettingsStore(path.join(configDir, "settings.json"));
   const jobs = new WikiJobManager();
+  attachPostJobAutoPublishHooks(jobs);
   const handlers = createHandlers(settingsStore, jobs);
   const dispatcher = createRpcDispatcher(handlers);
 

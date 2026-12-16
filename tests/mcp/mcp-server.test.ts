@@ -230,7 +230,7 @@ describe("Bundled Native Codex Plugin MCP Server (stdio e2e)", () => {
       expect(init.error).toBeUndefined();
       const serverInfo = (init.result?.serverInfo ?? {}) as { name?: string; version?: string };
       expect(serverInfo.name).toBe("repowiki");
-      expect(serverInfo.version).toBe("0.2.0");
+      expect(serverInfo.version).toBe("0.3.1");
 
       client.notify("notifications/initialized");
 
@@ -317,6 +317,36 @@ describe("Bundled Native Codex Plugin MCP Server (stdio e2e)", () => {
         projects?: unknown[];
       };
       expect(Array.isArray(structuredProjects?.projects)).toBe(true);
+
+      // 5. v0.3.1 RPCs work cleanly through repowiki.rpc bridge
+      const registryRes = await client.request("tools/call", {
+        name: "repowiki.rpc",
+        arguments: { name: "repowiki.registry-get", input: {} },
+      });
+      expect(registryRes.error).toBeUndefined();
+      expect((registryRes.result?.isError as boolean | undefined) ?? false).toBe(false);
+      const registryData = (
+        registryRes.result?.structuredContent as {
+          data?: { ignoredWorkspaces?: unknown[] };
+        }
+      )?.data;
+      expect(Array.isArray(registryData?.ignoredWorkspaces)).toBe(true);
+
+      // 6. Model-callable repowiki.overview tool dispatches repowiki.overview cleanly (not Unknown RPC)
+      const repoRoot = path.resolve(import.meta.dirname, "..", "..");
+      const overviewRes = await client.request("tools/call", {
+        name: "repowiki.overview",
+        arguments: { rootPath: repoRoot },
+      });
+      expect(overviewRes.error).toBeUndefined();
+      expect((overviewRes.result?.isError as boolean | undefined) ?? false).toBe(false);
+      const overviewData = (
+        overviewRes.result?.structuredContent as {
+          overview?: { rootPath?: string; initialized?: boolean };
+        }
+      )?.overview;
+      expect(typeof overviewData?.initialized).toBe("boolean");
+      expect(typeof overviewData?.rootPath).toBe("string");
     } finally {
       await client.close();
     }

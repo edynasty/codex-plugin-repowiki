@@ -97,6 +97,8 @@ export const repowikiSettingsSchema = z.object({
   // Codex Executor selection (reads ~/.codex/config.toml & models_cache.json)
   codexModel: z.string().default(""),
   codexReasoningEffort: reasoningEffortSchema.default(""),
+  // Optional Antigravity Console account ID ("", "default", or profile ID) for agy agent preset
+  agyAccount: z.string().default(""),
 
   // Direct API provider configuration
   providerPreset: providerPresetSchema.default("deepseek"),

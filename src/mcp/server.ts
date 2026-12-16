@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { McpServer, type Icon } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
-import { createHandlers } from "../core/handlers";
+import { attachPostJobAutoPublishHooks, createHandlers } from "../core/handlers";
 import { WikiJobManager } from "../core/rwiki";
 import { getConfigDir, LocalSettingsStore } from "../core/settings-store";
 import { createRpcDispatcher } from "../daemon/rpc-dispatcher";
@@ -44,6 +44,7 @@ async function main() {
   const configDir = getConfigDir();
   const settingsStore = new LocalSettingsStore(path.join(configDir, "settings.json"));
   const jobs = new WikiJobManager();
+  attachPostJobAutoPublishHooks(jobs);
   const handlers = createHandlers(settingsStore, jobs);
   const dispatcher = createRpcDispatcher(handlers);
 
@@ -65,7 +66,7 @@ async function main() {
     const server = new McpServer({
       name: "repowiki",
       title: "RepoWiki",
-      version: "0.2.0",
+      version: "0.3.1",
       icons,
     });
 
