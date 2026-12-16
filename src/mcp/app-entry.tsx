@@ -68,7 +68,7 @@ function applyHostContextToDom(
 
 function bootstrap() {
   const app = new App(
-    { name: "repowiki", version: "0.3.1" },
+    { name: "repowiki", version: "0.3.2" },
     { tools: {} },
     { autoResize: false },
   );

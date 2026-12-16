@@ -33497,13 +33497,14 @@ function buildRwikiConfigYaml(settings, extraAgentEnv) {
   if (settings.concurrency > 0) {
     lines.push(`concurrency: ${settings.concurrency}`);
   }
-  if (settings.maxRequests !== 0 || settings.maxTokens !== 0) {
+  const effectiveMaxTokens = settings.maxTokens !== 0 ? settings.maxTokens : settings.executorMode === "codex" || settings.executorMode === "agent" ? -1 : 0;
+  if (settings.maxRequests !== 0 || effectiveMaxTokens !== 0) {
     lines.push("budget:");
     if (settings.maxRequests !== 0) {
       lines.push(`  max_requests: ${settings.maxRequests}`);
     }
-    if (settings.maxTokens !== 0) {
-      lines.push(`  max_tokens: ${settings.maxTokens}`);
+    if (effectiveMaxTokens !== 0) {
+      lines.push(`  max_tokens: ${effectiveMaxTokens}`);
     }
   }
   lines.push("");
@@ -44812,7 +44813,7 @@ async function main() {
     const server = new McpServer({
       name: "repowiki",
       title: "RepoWiki",
-      version: "0.3.1",
+      version: "0.3.2",
       icons
     });
     registerRepoWikiServer({

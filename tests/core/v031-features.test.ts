@@ -152,5 +152,44 @@ describe("v0.3.1 feature parity & security hardening", () => {
     expect(yaml).toContain('reasoning_effort: "high"');
     expect(yaml).toContain("env:");
     expect(yaml).toContain("ANTIGRAVITY_CLI_DIR:");
+    expect(yaml).toMatch(/^budget:\n  max_tokens: -1$/m);
+  });
+
+  it("writes budget.max_tokens: -1 for codex/agent mode when maxTokens is 0 and preserves explicit or api defaults", () => {
+    const codexDefault = repowikiSettingsSchema.parse({
+      executorMode: "codex",
+      maxTokens: 0,
+      maxRequests: 0,
+    });
+    expect(buildRwikiConfigYaml(codexDefault)).toMatch(/^budget:\n  max_tokens: -1$/m);
+
+    const agentDefault = repowikiSettingsSchema.parse({
+      executorMode: "agent",
+      agentPreset: "agy",
+      maxTokens: 0,
+      maxRequests: 0,
+    });
+    expect(buildRwikiConfigYaml(agentDefault)).toMatch(/^budget:\n  max_tokens: -1$/m);
+
+    const explicitAgent = repowikiSettingsSchema.parse({
+      executorMode: "agent",
+      agentPreset: "agy",
+      maxTokens: 5_000_000,
+      maxRequests: 100,
+    });
+    const explicitYaml = buildRwikiConfigYaml(explicitAgent);
+    expect(explicitYaml).toContain("max_requests: 100");
+    expect(explicitYaml).toContain("max_tokens: 5000000");
+
+    const apiDefault = repowikiSettingsSchema.parse({
+      executorMode: "api",
+      baseUrl: "https://api.example.com/v1",
+      model: "test-model",
+      maxTokens: 0,
+      maxRequests: 0,
+    });
+    const apiYaml = buildRwikiConfigYaml(apiDefault);
+    expect(apiYaml).not.toMatch(/^budget:/m);
+    expect(apiYaml).not.toContain("max_tokens:");
   });
 });
