@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { McpServer, type Icon } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { HookAutoSyncWatcher } from "../core/auto-sync-watcher";
 import { attachPostJobAutoPublishHooks, createHandlers } from "../core/handlers";
 import { WikiJobManager } from "../core/rwiki";
 import { getConfigDir, LocalSettingsStore } from "../core/settings-store";
@@ -45,15 +46,16 @@ async function main() {
   const settingsStore = new LocalSettingsStore(path.join(configDir, "settings.json"));
   const jobs = new WikiJobManager();
   attachPostJobAutoPublishHooks(jobs);
-  const handlers = createHandlers(settingsStore, jobs);
+  const autoSyncWatcher = new HookAutoSyncWatcher();
+  autoSyncWatcher.start();
+  const handlers = createHandlers(settingsStore, jobs, { autoSyncWatcher });
   const dispatcher = createRpcDispatcher(handlers);
 
   let shuttingDown = false;
   const cleanupAndExit = () => {
     if (shuttingDown) return;
     shuttingDown = true;
-    void jobs
-      .shutdownAll()
+    void Promise.allSettled([autoSyncWatcher.stop(), jobs.shutdownAll()])
       .catch(() => undefined)
       .finally(() => {
         process.exit(0);
@@ -66,7 +68,7 @@ async function main() {
     const server = new McpServer({
       name: "repowiki",
       title: "RepoWiki",
-      version: "0.3.2",
+      version: "0.3.3",
       icons,
     });
 

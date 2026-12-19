@@ -6,8 +6,8 @@ var __export = (target, all) => {
 };
 
 // src/mcp/server.ts
-import { readFile as readFile16 } from "node:fs/promises";
-import * as path17 from "node:path";
+import { readFile as readFile17 } from "node:fs/promises";
+import * as path18 from "node:path";
 
 // node_modules/@modelcontextprotocol/server/dist/chunk-vYduTEsO.mjs
 var __create = Object.create;
@@ -819,10 +819,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path18) {
-  if (!path18)
+function getElementAtPath(obj, path19) {
+  if (!path19)
     return obj;
-  return path18.reduce((acc, key) => acc?.[key], obj);
+  return path19.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -1231,11 +1231,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path18, issues) {
+function prefixIssues(path19, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path18);
+    iss.path.unshift(path19);
     return iss;
   });
 }
@@ -1382,16 +1382,16 @@ function flattenError(error51, mapper = (issue2) => issue2.message) {
 }
 function formatError(error51, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error52, path18 = []) => {
+  const processError = (error52, path19 = []) => {
     for (const issue2 of error52.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path18, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path19, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path18, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path19, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path18, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path19, ...issue2.path]);
       } else {
-        const fullpath = [...path18, ...issue2.path];
+        const fullpath = [...path19, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -1418,17 +1418,17 @@ function formatError(error51, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error51, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error52, path18 = []) => {
+  const processError = (error52, path19 = []) => {
     var _a3, _b;
     for (const issue2 of error52.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path18, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path19, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path18, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path19, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path18, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path19, ...issue2.path]);
       } else {
-        const fullpath = [...path18, ...issue2.path];
+        const fullpath = [...path19, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -1460,8 +1460,8 @@ function treeifyError(error51, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path18 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path18) {
+  const path19 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path19) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -14153,13 +14153,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path18 = ref.slice(1).split("/").filter(Boolean);
-  if (path18.length === 0) {
+  const path19 = ref.slice(1).split("/").filter(Boolean);
+  if (path19.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path18[0] === defsKey) {
-    const key = path18[1];
+  if (path19[0] === defsKey) {
+    const key = path19[1];
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -19037,9 +19037,9 @@ var rev2026Codec = {
     });
     const parsed = buildSchemas2026().RequestMetaEnvelopeSchema.safeParse(meta3);
     if (!parsed.success) for (const issue2 of parsed.error.issues) {
-      const path18 = issue2.path.map(String);
-      const key = path18.length > 0 ? path18.join(".") : "_meta";
-      if (path18.length === 1 && issues.some((existing) => existing.key === key && existing.problem === "missing")) continue;
+      const path19 = issue2.path.map(String);
+      const key = path19.length > 0 ? path19.join(".") : "_meta";
+      if (path19.length === 1 && issues.some((existing) => existing.key === key && existing.problem === "missing")) continue;
       issues.push({
         key,
         problem: issue2.message
@@ -19286,17 +19286,17 @@ function scanXMcpHeaderDeclarations(inputSchema) {
   const declarations = [];
   const seenLower = /* @__PURE__ */ new Map();
   let numberFault;
-  const visit = (node, path18, reachable) => {
+  const visit = (node, path19, reachable) => {
     if (node === null || typeof node !== "object") return void 0;
     const schema = node;
     if (X_MCP_HEADER_KEY in schema) {
-      if (!reachable || path18.length === 0) return `${pathName(path18)}: x-mcp-header is only permitted on properties statically reachable via a chain of 'properties' keys (not under items, additionalProperties, oneOf/anyOf/allOf/not, if/then/else, or $ref)`;
+      if (!reachable || path19.length === 0) return `${pathName(path19)}: x-mcp-header is only permitted on properties statically reachable via a chain of 'properties' keys (not under items, additionalProperties, oneOf/anyOf/allOf/not, if/then/else, or $ref)`;
       const raw = schema[X_MCP_HEADER_KEY];
-      if (typeof raw !== "string" || raw.length === 0) return `${pathName(path18)}: x-mcp-header MUST be a non-empty string`;
-      if (!RFC9110_TOKEN.test(raw)) return `${pathName(path18)}: x-mcp-header '${raw}' is not a valid RFC 9110 token (no spaces, control characters or HTTP delimiters)`;
+      if (typeof raw !== "string" || raw.length === 0) return `${pathName(path19)}: x-mcp-header MUST be a non-empty string`;
+      if (!RFC9110_TOKEN.test(raw)) return `${pathName(path19)}: x-mcp-header '${raw}' is not a valid RFC 9110 token (no spaces, control characters or HTTP delimiters)`;
       const type = typeof schema.type === "string" ? schema.type : void 0;
       if (type === void 0 || !PERMITTED_X_MCP_HEADER_TYPES.has(type)) {
-        const fault$1 = `${pathName(path18)}: x-mcp-header is only permitted on primitive-typed properties (string, integer, boolean); got ${type ?? "<none>"}`;
+        const fault$1 = `${pathName(path19)}: x-mcp-header is only permitted on primitive-typed properties (string, integer, boolean); got ${type ?? "<none>"}`;
         if (type !== "number") return fault$1;
         numberFault ??= fault$1;
       }
@@ -19305,14 +19305,14 @@ function scanXMcpHeaderDeclarations(inputSchema) {
       if (prior !== void 0) return `x-mcp-header '${raw}' is not case-insensitively unique (also declared as '${prior}')`;
       seenLower.set(lower, raw);
       declarations.push({
-        path: path18,
+        path: path19,
         headerName: raw,
         type
       });
     }
     const properties = schema.properties;
     if (properties !== null && typeof properties === "object") for (const [key, child] of Object.entries(properties)) {
-      const fault$1 = visit(child, [...path18, key], reachable);
+      const fault$1 = visit(child, [...path19, key], reachable);
       if (fault$1 !== void 0) return fault$1;
     }
     for (const k of NON_REACHABLE_SUBSCHEMA_KEYWORDS) {
@@ -19320,7 +19320,7 @@ function scanXMcpHeaderDeclarations(inputSchema) {
       if (sub === void 0) continue;
       const branches = Array.isArray(sub) ? sub : sub !== null && typeof sub === "object" && OBJECT_VALUED_SUBSCHEMA_KEYWORDS.has(k) ? Object.values(sub) : [sub];
       for (const branch of branches) {
-        const fault$1 = visit(branch, [...path18, `<${k}>`], false);
+        const fault$1 = visit(branch, [...path19, `<${k}>`], false);
         if (fault$1 !== void 0) return fault$1;
       }
     }
@@ -19365,8 +19365,8 @@ var OBJECT_VALUED_SUBSCHEMA_KEYWORDS = /* @__PURE__ */ new Set([
   "$defs",
   "definitions"
 ]);
-function pathName(path18) {
-  return path18.length === 0 ? "<root>" : path18.join(".");
+function pathName(path19) {
+  return path19.length === 0 ? "<root>" : path19.join(".");
 }
 var HEADER_MISMATCH_ERROR_CODE = -32020;
 var LADDER_ERROR_HTTP_STATUS = {
@@ -24249,8 +24249,8 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     for (let i = 0; i < str.length; i++) if (str[i] === token) ind++;
     return ind;
   }
-  function removeDotSegments(path18) {
-    let input = path18;
+  function removeDotSegments(path19) {
+    let input = path19;
     const output = [];
     let nextSlash = -1;
     let len = 0;
@@ -24317,9 +24317,9 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     }
     return output.join("");
   }
-  function removeDotSegmentsRelative(path18) {
-    if (path18 === "" || path18[0] === "/") return removeDotSegments(path18);
-    const segments = path18.split("/");
+  function removeDotSegmentsRelative(path19) {
+    if (path19 === "" || path19[0] === "/") return removeDotSegments(path19);
+    const segments = path19.split("/");
     const last = segments.length - 1;
     const output = [];
     let trailingDirectory = false;
@@ -24607,8 +24607,8 @@ var require_schemes = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     }
     if (wsComponent.resourceName) {
       const queryIndex = wsComponent.resourceName.indexOf("?");
-      const path18 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-      wsComponent.path = path18 && path18 !== "/" ? path18 : void 0;
+      const path19 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+      wsComponent.path = path19 && path19 !== "/" ? path19 : void 0;
       wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
       wsComponent.resourceName = void 0;
     }
@@ -28731,11 +28731,11 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     if (!f) throw new Error(`Unknown format "${name}"`);
     return f;
   };
-  function addFormats2(ajv, list, fs16, exportName) {
+  function addFormats2(ajv, list, fs17, exportName) {
     var _a3;
     var _b;
     (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 || (_b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`);
-    for (const f of list) ajv.addFormat(f, fs16[f]);
+    for (const f of list) ajv.addFormat(f, fs17[f]);
   }
   module.exports = exports = formatsPlugin;
   Object.defineProperty(exports, "__esModule", { value: true });
@@ -31242,275 +31242,30 @@ function toError(value) {
   return value instanceof Error ? value : new Error(String(value));
 }
 
-// src/core/handlers.ts
-import * as fs14 from "node:fs/promises";
-import * as path14 from "node:path";
+// src/core/auto-sync-watcher.ts
+import * as fs8 from "node:fs/promises";
+import * as path8 from "node:path";
 
-// src/codex/models-catalog.ts
-import * as fs2 from "node:fs/promises";
-import * as path2 from "node:path";
+// src/core/github-pages-sync.ts
+import { execFile as execFile3 } from "node:child_process";
+import * as crypto5 from "node:crypto";
+import * as fs6 from "node:fs/promises";
+import * as os6 from "node:os";
+import * as path6 from "node:path";
+import { promisify as promisify2 } from "node:util";
 
-// src/codex/project-discovery.ts
-import * as crypto2 from "node:crypto";
+// src/core/github-wiki-sync.ts
+import { execFile } from "node:child_process";
+import * as crypto3 from "node:crypto";
+import * as fs3 from "node:fs/promises";
+import * as os3 from "node:os";
+import * as path3 from "node:path";
+import { promisify } from "node:util";
+
+// src/core/settings-store.ts
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-
-// src/core/process.ts
-import {
-  execFile,
-  spawn
-} from "node:child_process";
-function execCommand(command, args = [], options = {}) {
-  return new Promise((resolve14, reject) => {
-    execFile(
-      command,
-      args,
-      {
-        cwd: options.cwd,
-        env: options.env,
-        timeout: options.timeout,
-        maxBuffer: options.maxBuffer ?? 8 * 1024 * 1024,
-        windowsHide: true,
-        encoding: "utf8"
-      },
-      (error51, stdout, stderr) => {
-        if (error51) {
-          const err = error51;
-          err.stdout = typeof stdout === "string" ? stdout : String(stdout ?? "");
-          err.stderr = typeof stderr === "string" ? stderr : String(stderr ?? "");
-          reject(err);
-          return;
-        }
-        resolve14({
-          stdout: typeof stdout === "string" ? stdout : String(stdout ?? ""),
-          stderr: typeof stderr === "string" ? stderr : String(stderr ?? ""),
-          exitCode: 0
-        });
-      }
-    );
-  });
-}
-function spawnProcess(command, args = [], options = {}) {
-  return spawn(command, args, {
-    ...options,
-    stdio: "pipe",
-    windowsHide: true
-  });
-}
-async function terminateProcess(child, graceMs = 3e3) {
-  if (!child || child.exitCode !== null || child.signalCode !== null) {
-    return;
-  }
-  await new Promise((resolve14) => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve14();
-    };
-    child.once("exit", finish);
-    child.once("close", finish);
-    try {
-      child.kill("SIGTERM");
-    } catch {
-      finish();
-      return;
-    }
-    const timer = setTimeout(() => {
-      if (child.exitCode === null && child.signalCode === null) {
-        try {
-          child.kill("SIGKILL");
-        } catch {
-        }
-      }
-      setTimeout(finish, 150);
-    }, graceMs);
-    timer.unref?.();
-  });
-}
-
-// src/codex/project-discovery.ts
-function getCodexHome(override, env = process.env) {
-  const explicit = override?.trim() || env.CODEX_HOME?.trim();
-  return explicit ? path.resolve(explicit) : path.join(os.homedir(), ".codex");
-}
-function stableProjectId(rootPath) {
-  return `codex-${crypto2.createHash("sha256").update(rootPath).digest("hex").slice(0, 12)}`;
-}
-async function isDirectory(dirPath) {
-  try {
-    const stat4 = await fs.stat(dirPath);
-    return stat4.isDirectory();
-  } catch {
-    return false;
-  }
-}
-async function findHighestStateSqlite(codexHome) {
-  try {
-    const entries = await fs.readdir(codexHome);
-    let bestVersion = -1;
-    let bestFile = null;
-    for (const entry of entries) {
-      const m = /^state_(\d+)\.sqlite$/.exec(entry);
-      if (!m) continue;
-      const version2 = Number(m[1]);
-      if (Number.isFinite(version2) && version2 > bestVersion) {
-        bestVersion = version2;
-        bestFile = path.join(codexHome, entry);
-      }
-    }
-    return bestFile;
-  } catch {
-    return null;
-  }
-}
-async function querySqliteProjects(dbPath) {
-  const sql = `
-    SELECT p.id AS id, p.name AS name, r.path AS rootPath
-    FROM projects p
-    INNER JOIN project_roots r ON r.project_id = p.id
-    ORDER BY p.position ASC, r.position ASC
-  `;
-  try {
-    const mod = await import("node:sqlite");
-    if (mod?.DatabaseSync) {
-      const db = new mod.DatabaseSync(dbPath, { readOnly: true });
-      try {
-        return db.prepare(sql).all();
-      } finally {
-        db.close();
-      }
-    }
-  } catch {
-  }
-  try {
-    const { stdout } = await execCommand("sqlite3", ["-readonly", "-json", dbPath, sql], {
-      timeout: 3e3
-    });
-    const parsed = JSON.parse(stdout.trim() || "[]");
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-async function parseConfigTomlProjects(codexHome) {
-  try {
-    const raw = await fs.readFile(path.join(codexHome, "config.toml"), "utf8");
-    const roots = [];
-    const regex = /^\s*\[projects\."([^"]+)"\]\s*$/gm;
-    let match;
-    while ((match = regex.exec(raw)) !== null) {
-      const candidate = match[1]?.replace(/\\"/g, '"').replace(/\\\\/g, "\\").trim();
-      if (candidate) roots.push(candidate);
-    }
-    return roots;
-  } catch {
-    return [];
-  }
-}
-async function discoverCodexProjects(opts = {}) {
-  const codexHome = getCodexHome(opts.codexHome);
-  const filterExisting = opts.filterExisting ?? true;
-  const seen = /* @__PURE__ */ new Map();
-  const stateDb = await findHighestStateSqlite(codexHome);
-  if (stateDb) {
-    const rows = await querySqliteProjects(stateDb);
-    for (const row of rows) {
-      if (!row.rootPath || typeof row.rootPath !== "string") continue;
-      const normalized = path.resolve(row.rootPath);
-      if (seen.has(normalized)) continue;
-      if (filterExisting && !await isDirectory(normalized)) continue;
-      seen.set(normalized, {
-        id: row.id?.trim() || stableProjectId(normalized),
-        name: row.name?.trim() || path.basename(normalized) || normalized,
-        rootPath: normalized,
-        source: "codex-sqlite"
-      });
-    }
-  }
-  const configPaths = await parseConfigTomlProjects(codexHome);
-  for (const rawPath of configPaths) {
-    const normalized = path.resolve(rawPath);
-    if (seen.has(normalized)) continue;
-    if (filterExisting && !await isDirectory(normalized)) continue;
-    seen.set(normalized, {
-      id: stableProjectId(normalized),
-      name: path.basename(normalized) || normalized,
-      rootPath: normalized,
-      source: "codex-config"
-    });
-  }
-  return Array.from(seen.values());
-}
-
-// src/codex/models-catalog.ts
-function parseTopLevelTomlString(raw, key) {
-  const lines = raw.split(/\r?\n/);
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    if (trimmed.startsWith("[")) break;
-    const match = new RegExp(`^${key}\\s*=\\s*"([^"]*)"`).exec(trimmed);
-    if (match) return match[1].trim();
-  }
-  return "";
-}
-async function loadCodexModelsCatalog(opts = {}) {
-  const codexHome = getCodexHome(opts.codexHome);
-  let defaultModel = "";
-  let defaultReasoningEffort = "";
-  try {
-    const toml = await fs2.readFile(path2.join(codexHome, "config.toml"), "utf8");
-    defaultModel = parseTopLevelTomlString(toml, "model");
-    defaultReasoningEffort = parseTopLevelTomlString(toml, "model_reasoning_effort");
-  } catch {
-  }
-  const seen = /* @__PURE__ */ new Map();
-  if (defaultModel) {
-    seen.set(defaultModel, {
-      id: defaultModel,
-      label: defaultModel,
-      isDefault: true
-    });
-  }
-  try {
-    const rawCache = await fs2.readFile(path2.join(codexHome, "models_cache.json"), "utf8");
-    const parsed = JSON.parse(rawCache);
-    const list = Array.isArray(parsed?.models) ? parsed.models : [];
-    for (const item of list) {
-      const id = (item.slug || item.id || item.name || "").trim();
-      if (!id) continue;
-      const label = (item.display_name || item.displayName || id).trim();
-      if (!seen.has(id)) {
-        seen.set(id, {
-          id,
-          label,
-          isDefault: id === defaultModel
-        });
-      } else if (id === defaultModel) {
-        seen.set(id, { id, label, isDefault: true });
-      }
-    }
-  } catch {
-  }
-  return {
-    defaultModel,
-    defaultReasoningEffort,
-    models: Array.from(seen.values())
-  };
-}
-
-// src/core/agy-accounts.ts
-import * as fs5 from "node:fs/promises";
-import * as os4 from "node:os";
-import * as path5 from "node:path";
-
-// src/core/settings-store.ts
-import * as fs3 from "node:fs/promises";
-import * as os2 from "node:os";
-import * as path3 from "node:path";
 
 // src/shared/protocol.ts
 function defineRpc(def) {
@@ -31608,19 +31363,19 @@ var repowikiSettings = defineSettings({
 });
 
 // src/core/settings-store.ts
-function getConfigDir(platform = process.platform, env = process.env, homeDir = os2.homedir()) {
+function getConfigDir(platform = process.platform, env = process.env, homeDir = os.homedir()) {
   const override = env.CODEX_REPOWIKI_CONFIG_DIR?.trim();
   if (override) {
-    return path3.resolve(override);
+    return path.resolve(override);
   }
   if (platform === "win32") {
-    const appData = env.APPDATA?.trim() || path3.win32.join(homeDir, "AppData", "Roaming");
-    return path3.win32.join(appData, "codex-repowiki");
+    const appData = env.APPDATA?.trim() || path.win32.join(homeDir, "AppData", "Roaming");
+    return path.win32.join(appData, "codex-repowiki");
   }
-  return path3.join(homeDir, ".config", "codex-repowiki");
+  return path.join(homeDir, ".config", "codex-repowiki");
 }
 function getDefaultSettingsFilePath() {
-  return path3.join(getConfigDir(), "settings.json");
+  return path.join(getConfigDir(), "settings.json");
 }
 var LocalSettingsStore = class {
   filePath;
@@ -31637,7 +31392,7 @@ var LocalSettingsStore = class {
       return { status: "ready", values: { ...this.cached } };
     }
     try {
-      const raw = await fs3.readFile(this.filePath, "utf8");
+      const raw = await fs.readFile(this.filePath, "utf8");
       const parsed = JSON.parse(raw);
       const normalized = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
       if (normalized.executorMode === "paseo") {
@@ -31668,24 +31423,24 @@ var LocalSettingsStore = class {
     };
   }
   async writeAtomically(values) {
-    const dir = path3.dirname(this.filePath);
-    await fs3.mkdir(dir, { recursive: true, mode: 448 });
+    const dir = path.dirname(this.filePath);
+    await fs.mkdir(dir, { recursive: true, mode: 448 });
     const tmpPath = `${this.filePath}.tmp-${process.pid}-${Date.now()}`;
     const payload = `${JSON.stringify(values, null, 2)}
 `;
-    await fs3.writeFile(tmpPath, payload, { encoding: "utf8", mode: 384 });
-    await fs3.rename(tmpPath, this.filePath);
+    await fs.writeFile(tmpPath, payload, { encoding: "utf8", mode: 384 });
+    await fs.rename(tmpPath, this.filePath);
     if (process.platform !== "win32") {
-      await fs3.chmod(this.filePath, 384);
+      await fs.chmod(this.filePath, 384);
     }
   }
 };
 
 // src/core/workspace-registry.ts
-import * as crypto3 from "node:crypto";
-import * as fs4 from "node:fs/promises";
-import * as os3 from "node:os";
-import * as path4 from "node:path";
+import * as crypto2 from "node:crypto";
+import * as fs2 from "node:fs/promises";
+import * as os2 from "node:os";
+import * as path2 from "node:path";
 function emptyGithubWikiSyncRecord() {
   return {
     autoPush: false,
@@ -31693,12 +31448,14 @@ function emptyGithubWikiSyncRecord() {
     lastPushOk: null,
     lastPushMessage: null,
     lastPushPages: null,
+    lastAutoPushRunId: null,
     autoPublishPages: false,
     lastPagesAt: null,
     lastPagesOk: null,
     lastPagesUrl: null,
     lastPagesMessage: null,
-    lastPagesCount: null
+    lastPagesCount: null,
+    lastAutoPagesRunId: null
   };
 }
 var SKIP_SCAN_DIRS = /* @__PURE__ */ new Set([
@@ -31732,47 +31489,47 @@ var SKIP_SCAN_DIRS = /* @__PURE__ */ new Set([
 ]);
 function getPluginDataDir() {
   const override = process.env.RWIKI_PLUGIN_DATA_DIR?.trim();
-  if (override) return path4.resolve(override);
-  return path4.join(getConfigDir(), "data");
+  if (override) return path2.resolve(override);
+  return path2.join(getConfigDir(), "data");
 }
 function getRegistryFilePath() {
-  return path4.join(getPluginDataDir(), "workspaces-registry.json");
+  return path2.join(getPluginDataDir(), "workspaces-registry.json");
 }
 function getCompositeMirrorsBaseDir() {
-  return path4.join(getPluginDataDir(), "composite-wikis");
+  return path2.join(getPluginDataDir(), "composite-wikis");
 }
 function getLangWikisBaseDir() {
-  return path4.join(getPluginDataDir(), "lang-wikis");
+  return path2.join(getPluginDataDir(), "lang-wikis");
 }
 function isInsideDir(baseDir, candidatePath) {
-  const rel = path4.relative(path4.resolve(baseDir), path4.resolve(candidatePath));
-  return Boolean(rel && !rel.startsWith("..") && !path4.isAbsolute(rel));
+  const rel = path2.relative(path2.resolve(baseDir), path2.resolve(candidatePath));
+  return Boolean(rel && !rel.startsWith("..") && !path2.isAbsolute(rel));
 }
 async function assertConfinedNoSymlinkPath(baseDir, candidatePath, label = "Path") {
   const canonicalBase = await canonicalizeDir(baseDir);
-  const rawExpanded = candidatePath.trim().replace(/^~(?=$|[\\/])/, os3.homedir());
+  const rawExpanded = candidatePath.trim().replace(/^~(?=$|[\\/])/, os2.homedir());
   if (!rawExpanded) {
     throw new Error(`${label} cannot be empty`);
   }
-  const resolvedCandidate = path4.resolve(rawExpanded);
-  let rel = path4.relative(canonicalBase, resolvedCandidate);
-  if (!rel || rel.startsWith("..") || path4.isAbsolute(rel)) {
-    const rawBase = path4.resolve(baseDir);
-    const relFromRaw = path4.relative(rawBase, resolvedCandidate);
-    if (!relFromRaw || relFromRaw.startsWith("..") || path4.isAbsolute(relFromRaw)) {
+  const resolvedCandidate = path2.resolve(rawExpanded);
+  let rel = path2.relative(canonicalBase, resolvedCandidate);
+  if (!rel || rel.startsWith("..") || path2.isAbsolute(rel)) {
+    const rawBase = path2.resolve(baseDir);
+    const relFromRaw = path2.relative(rawBase, resolvedCandidate);
+    if (!relFromRaw || relFromRaw.startsWith("..") || path2.isAbsolute(relFromRaw)) {
       throw new Error(`${label} escapes allowed directory: ${candidatePath}`);
     }
     rel = relFromRaw;
   }
-  const segments = rel.split(path4.sep).filter(Boolean);
+  const segments = rel.split(path2.sep).filter(Boolean);
   if (segments.length === 0) {
     throw new Error(`${label} cannot target the base directory itself: ${candidatePath}`);
   }
   let cur = canonicalBase;
   for (const seg of segments) {
-    cur = path4.join(cur, seg);
+    cur = path2.join(cur, seg);
     try {
-      const st = await fs4.lstat(cur);
+      const st = await fs2.lstat(cur);
       if (st.isSymbolicLink()) {
         throw new Error(`${label} contains a symbolic link: ${cur}`);
       }
@@ -31783,35 +31540,35 @@ async function assertConfinedNoSymlinkPath(baseDir, candidatePath, label = "Path
       throw err;
     }
   }
-  const resolvedTarget = path4.join(canonicalBase, ...segments);
+  const resolvedTarget = path2.join(canonicalBase, ...segments);
   if (!isInsideDir(canonicalBase, resolvedTarget)) {
     throw new Error(`${label} escapes allowed directory: ${candidatePath}`);
   }
   return { canonicalBase, resolvedTarget };
 }
 async function canonicalizeDir(rawPath) {
-  const expanded = rawPath.trim().replace(/^~(?=$|[\\/])/, os3.homedir());
-  const resolved = path4.resolve(expanded);
+  const expanded = rawPath.trim().replace(/^~(?=$|[\\/])/, os2.homedir());
+  const resolved = path2.resolve(expanded);
   try {
-    return await fs4.realpath(resolved);
+    return await fs2.realpath(resolved);
   } catch {
     const missingParts = [];
     let cur = resolved;
     while (true) {
-      const parent = path4.dirname(cur);
+      const parent = path2.dirname(cur);
       if (parent === cur) return resolved;
-      missingParts.unshift(path4.basename(cur));
+      missingParts.unshift(path2.basename(cur));
       cur = parent;
       try {
-        const realAncestor = await fs4.realpath(cur);
-        return path4.join(realAncestor, ...missingParts);
+        const realAncestor = await fs2.realpath(cur);
+        return path2.join(realAncestor, ...missingParts);
       } catch {
       }
     }
   }
 }
 function stablePathId(canonicalPath) {
-  return crypto3.createHash("sha256").update(canonicalPath).digest("hex").slice(0, 12);
+  return crypto2.createHash("sha256").update(canonicalPath).digest("hex").slice(0, 12);
 }
 var RESERVED_MODULE_SEGMENTS = /* @__PURE__ */ new Set([
   ".",
@@ -31842,25 +31599,25 @@ function sanitizeModuleName(raw, fallback = "module") {
 }
 async function isExistingDirectory(dirPath) {
   try {
-    const st = await fs4.stat(dirPath);
+    const st = await fs2.stat(dirPath);
     return st.isDirectory();
   } catch {
     return false;
   }
 }
 async function detectGitRepoInfo(dirPath) {
-  const dotGit = path4.join(dirPath, ".git");
+  const dotGit = path2.join(dirPath, ".git");
   try {
-    const st = await fs4.lstat(dotGit);
+    const st = await fs2.lstat(dotGit);
     let headPath = "";
     if (st.isDirectory()) {
-      headPath = path4.join(dotGit, "HEAD");
+      headPath = path2.join(dotGit, "HEAD");
     } else if (st.isFile()) {
-      const raw = await fs4.readFile(dotGit, "utf8");
+      const raw = await fs2.readFile(dotGit, "utf8");
       const m = raw.match(/^\s*gitdir:\s*(.+)$/m);
       if (m?.[1]) {
-        const gitDir = path4.resolve(dirPath, m[1].trim());
-        headPath = path4.join(gitDir, "HEAD");
+        const gitDir = path2.resolve(dirPath, m[1].trim());
+        headPath = path2.join(gitDir, "HEAD");
       }
     } else {
       return { isGitRepo: false, branch: "" };
@@ -31868,9 +31625,9 @@ async function detectGitRepoInfo(dirPath) {
     let branch = "";
     if (headPath) {
       try {
-        const headStat = await fs4.lstat(headPath);
+        const headStat = await fs2.lstat(headPath);
         if (headStat.isFile()) {
-          const head = (await fs4.readFile(headPath, "utf8")).trim();
+          const head = (await fs2.readFile(headPath, "utf8")).trim();
           if (head.startsWith("ref: refs/heads/")) {
             branch = head.slice("ref: refs/heads/".length);
           } else if (head.startsWith("ref:")) {
@@ -31889,7 +31646,7 @@ async function detectGitRepoInfo(dirPath) {
 }
 async function hasRwikiConfig(dirPath) {
   try {
-    const st = await fs4.lstat(path4.join(dirPath, ".rwiki", "config.yaml"));
+    const st = await fs2.lstat(path2.join(dirPath, ".rwiki", "config.yaml"));
     return st.isFile();
   } catch {
     return false;
@@ -31962,7 +31719,7 @@ function sanitizeCustomProjects(raw) {
     }
     out.push({
       id: item.id,
-      name: item.name || path4.basename(item.rootPath) || item.rootPath,
+      name: item.name || path2.basename(item.rootPath) || item.rootPath,
       rootPath: item.rootPath,
       addedAt: typeof item.addedAt === "string" ? item.addedAt : ""
     });
@@ -31983,7 +31740,7 @@ function sanitizeProjectSpaces(raw) {
         }
         folders.push({
           id: f.id,
-          name: typeof f.name === "string" && f.name ? f.name : path4.basename(f.path),
+          name: typeof f.name === "string" && f.name ? f.name : path2.basename(f.path),
           path: f.path,
           isGitRepo: Boolean(f.isGitRepo),
           relativePath: typeof f.relativePath === "string" ? f.relativePath : void 0,
@@ -32074,12 +31831,14 @@ function sanitizeGithubWikiSync(raw) {
       lastPushOk: typeof v.lastPushOk === "boolean" ? v.lastPushOk : null,
       lastPushMessage: typeof v.lastPushMessage === "string" ? v.lastPushMessage.slice(0, 1e3) : null,
       lastPushPages: typeof v.lastPushPages === "number" && Number.isFinite(v.lastPushPages) ? Math.max(0, Math.round(v.lastPushPages)) : null,
+      lastAutoPushRunId: typeof v.lastAutoPushRunId === "string" && v.lastAutoPushRunId.trim() ? v.lastAutoPushRunId.trim().slice(0, 128) : null,
       autoPublishPages: Boolean(v.autoPublishPages),
       lastPagesAt: typeof v.lastPagesAt === "string" ? v.lastPagesAt : null,
       lastPagesOk: typeof v.lastPagesOk === "boolean" ? v.lastPagesOk : null,
       lastPagesUrl: typeof v.lastPagesUrl === "string" ? v.lastPagesUrl.slice(0, 500) : null,
       lastPagesMessage: typeof v.lastPagesMessage === "string" ? v.lastPagesMessage.slice(0, 1e3) : null,
-      lastPagesCount: typeof v.lastPagesCount === "number" && Number.isFinite(v.lastPagesCount) ? Math.max(0, Math.round(v.lastPagesCount)) : null
+      lastPagesCount: typeof v.lastPagesCount === "number" && Number.isFinite(v.lastPagesCount) ? Math.max(0, Math.round(v.lastPagesCount)) : null,
+      lastAutoPagesRunId: typeof v.lastAutoPagesRunId === "string" && v.lastAutoPagesRunId.trim() ? v.lastAutoPagesRunId.trim().slice(0, 128) : null
     };
   }
   return out;
@@ -32087,7 +31846,7 @@ function sanitizeGithubWikiSync(raw) {
 async function readRegistryUnlocked() {
   const filePath = getRegistryFilePath();
   try {
-    const raw = await fs4.readFile(filePath, "utf8");
+    const raw = await fs2.readFile(filePath, "utf8");
     const parsed = JSON.parse(raw);
     return {
       version: 1,
@@ -32104,10 +31863,10 @@ async function readRegistryUnlocked() {
 }
 async function writeRegistryUnlocked(data) {
   const filePath = getRegistryFilePath();
-  await fs4.mkdir(path4.dirname(filePath), { recursive: true });
-  const tmpPath = `${filePath}.tmp-${process.pid}-${crypto3.randomUUID()}`;
-  await fs4.writeFile(tmpPath, JSON.stringify(data, null, 2) + "\n", "utf8");
-  await fs4.rename(tmpPath, filePath);
+  await fs2.mkdir(path2.dirname(filePath), { recursive: true });
+  const tmpPath = `${filePath}.tmp-${process.pid}-${crypto2.randomUUID()}`;
+  await fs2.writeFile(tmpPath, JSON.stringify(data, null, 2) + "\n", "utf8");
+  await fs2.rename(tmpPath, filePath);
 }
 async function readWorkspaceRegistry() {
   return withRegistryLock(() => readRegistryUnlocked());
@@ -32194,6 +31953,30 @@ async function recordGithubPagesPublishResult(rootPath, result) {
     };
   });
 }
+async function markGithubWikiAutoPushRun(rootPath, runId) {
+  const trimmed = runId.trim().slice(0, 128);
+  if (!rootPath.trim() || !trimmed) return;
+  const canonical = await canonicalizeDir(rootPath);
+  await updateWorkspaceRegistry((data) => {
+    const prev = data.githubWikiSync[canonical] ?? emptyGithubWikiSyncRecord();
+    data.githubWikiSync[canonical] = {
+      ...prev,
+      lastAutoPushRunId: trimmed
+    };
+  });
+}
+async function markGithubPagesAutoPublishRun(rootPath, runId) {
+  const trimmed = runId.trim().slice(0, 128);
+  if (!rootPath.trim() || !trimmed) return;
+  const canonical = await canonicalizeDir(rootPath);
+  await updateWorkspaceRegistry((data) => {
+    const prev = data.githubWikiSync[canonical] ?? emptyGithubWikiSyncRecord();
+    data.githubWikiSync[canonical] = {
+      ...prev,
+      lastAutoPagesRunId: trimmed
+    };
+  });
+}
 async function updateWorkspaceRegistry(updater) {
   return withRegistryLock(async () => {
     const data = await readRegistryUnlocked();
@@ -32213,7 +31996,7 @@ async function upsertCustomProjects(projects) {
       errors.push(`\u76EE\u5F55\u4E0D\u5B58\u5728\u6216\u4E0D\u53EF\u8BBF\u95EE: ${raw}`);
       continue;
     }
-    const name = item.name?.trim() || path4.basename(canonical) || canonical;
+    const name = item.name?.trim() || path2.basename(canonical) || canonical;
     validated.push({ rootPath: canonical, name });
   }
   const { data, result } = await updateWorkspaceRegistry((reg) => {
@@ -32261,7 +32044,7 @@ async function setWorkspaceIgnored(rootPath, ignored) {
     };
   }
   const canonical = await canonicalizeDir(rawTrimmed);
-  const resolved = path4.resolve(rawTrimmed.replace(/^~(?=$|[\\/])/, os3.homedir()));
+  const resolved = path2.resolve(rawTrimmed.replace(/^~(?=$|[\\/])/, os2.homedir()));
   const { data } = await updateWorkspaceRegistry((reg) => {
     const next = new Set(reg.ignoredWorkspaces);
     if (ignored) {
@@ -32280,6 +32063,20 @@ async function setWorkspaceIgnored(rootPath, ignored) {
     ignoredWorkspaces: data.ignoredWorkspaces
   };
 }
+async function isWorkspaceIgnored(candidatePath) {
+  const raw = candidatePath?.trim();
+  if (!raw) return false;
+  const reg = await readWorkspaceRegistry();
+  if (reg.ignoredWorkspaces.length === 0) return false;
+  const canonical = await canonicalizeDir(raw);
+  const resolved = path2.resolve(raw.replace(/^~(?=$|[\\/])/, os2.homedir()));
+  for (const ignored of reg.ignoredWorkspaces) {
+    if (ignored === canonical || ignored === resolved || isInsideDir(ignored, canonical)) {
+      return true;
+    }
+  }
+  return false;
+}
 async function upsertProjectSpaceFolders(projectRootPath, folders) {
   const canonicalProject = await canonicalizeDir(projectRootPath);
   const validated = [];
@@ -32296,10 +32093,10 @@ async function upsertProjectSpaceFolders(projectRootPath, folders) {
       continue;
     }
     const gitInfo = await detectGitRepoInfo(canonical);
-    const rel = path4.relative(canonicalProject, canonical);
-    const isInside = Boolean(rel && !rel.startsWith("..") && !path4.isAbsolute(rel));
+    const rel = path2.relative(canonicalProject, canonical);
+    const isInside = Boolean(rel && !rel.startsWith("..") && !path2.isAbsolute(rel));
     const relativePath = isInside ? rel.replace(/\\/g, "/") : void 0;
-    const name = f.name?.trim() || relativePath || path4.basename(canonical) || canonical;
+    const name = f.name?.trim() || relativePath || path2.basename(canonical) || canonical;
     validated.push({
       canonical,
       name,
@@ -32370,7 +32167,7 @@ async function saveSpaceExportConfig(rootPath, config2) {
     format: config2.format === "json" ? "json" : "markdown",
     splitByLanguage: Boolean(config2.splitByLanguage),
     moduleExports: (config2.moduleExports ?? []).map((rule) => ({
-      id: rule.id.trim() || crypto3.randomUUID().slice(0, 8),
+      id: rule.id.trim() || crypto2.randomUUID().slice(0, 8),
       label: rule.label.trim() || rule.entryPrefix.trim() || "All",
       entryPrefix: rule.entryPrefix.trim().replace(/^\/+|\/+$/g, ""),
       targetDir: rule.targetDir.trim(),
@@ -32423,7 +32220,7 @@ async function scanDirectories(options) {
       }
       let entries;
       try {
-        entries = await fs4.readdir(dir, { withFileTypes: true });
+        entries = await fs2.readdir(dir, { withFileTypes: true });
       } catch {
         return;
       }
@@ -32435,11 +32232,11 @@ async function scanDirectories(options) {
         if (entry.isSymbolicLink() || !entry.isDirectory()) continue;
         if (SKIP_SCAN_DIRS.has(entry.name)) continue;
         if (entry.name.startsWith(".") && entry.name !== ".github") continue;
-        const childPath = path4.join(dir, entry.name);
+        const childPath = path2.join(dir, entry.name);
         const canonicalChild = await canonicalizeDir(childPath);
         if (seenPaths.has(canonicalChild)) continue;
         const gitInfo = await detectGitRepoInfo(canonicalChild);
-        const rel = path4.relative(scanRoot, canonicalChild).replace(/\\/g, "/");
+        const rel = path2.relative(scanRoot, canonicalChild).replace(/\\/g, "/");
         if (gitInfo.isGitRepo) {
           seenPaths.add(canonicalChild);
           const hasRwiki = await hasRwikiConfig(canonicalChild);
@@ -32486,2985 +32283,8 @@ async function scanDirectories(options) {
   return { items, errors };
 }
 
-// src/core/agy-accounts.ts
-var SYSTEM_AGY_ACCOUNT_ID = "default";
-var AUTO_AGY_ACCOUNT_ID = "auto";
-var FAKE_SSH_CONNECTION = "127.0.0.1 0 127.0.0.1 0";
-var VALID_ACCOUNT_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
-var MAX_JSON_BYTES = 1024 * 1024;
-function getPaseoHomeDir() {
-  const configured = process.env.PASEO_HOME?.trim();
-  return configured ? path5.resolve(configured) : path5.join(os4.homedir(), ".paseo");
-}
-function getAntigravityAccountsDir() {
-  return path5.join(getPaseoHomeDir(), "plugin-data", "antigravity-accounts");
-}
-async function readSafeJsonFile(filePath) {
-  try {
-    const st = await fs5.lstat(filePath);
-    if (st.isSymbolicLink() || !st.isFile() || st.size > MAX_JSON_BYTES) {
-      return null;
-    }
-    const raw = await fs5.readFile(filePath, "utf8");
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-async function verifyProfileHomeDir(accountId) {
-  if (!VALID_ACCOUNT_ID_RE.test(accountId) || accountId === SYSTEM_AGY_ACCOUNT_ID || accountId === AUTO_AGY_ACCOUNT_ID) {
-    return null;
-  }
-  const profilesRoot = path5.join(getAntigravityAccountsDir(), "profiles");
-  try {
-    const rootStat = await fs5.lstat(profilesRoot);
-    if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) return null;
-    const realProfilesRoot = await fs5.realpath(profilesRoot);
-    const profileRoot = path5.join(profilesRoot, accountId);
-    const profStat = await fs5.lstat(profileRoot);
-    if (profStat.isSymbolicLink() || !profStat.isDirectory()) return null;
-    const homeDir = path5.join(profileRoot, "home");
-    const homeStat = await fs5.lstat(homeDir);
-    if (homeStat.isSymbolicLink() || !homeStat.isDirectory()) return null;
-    const realHomeDir = await fs5.realpath(homeDir);
-    if (!isInsideDir(realProfilesRoot, realHomeDir)) return null;
-    return {
-      homeDir: realHomeDir,
-      cliDir: path5.join(realHomeDir, ".gemini", "antigravity-cli")
-    };
-  } catch {
-    return null;
-  }
-}
-function asNonEmptyString(value) {
-  return typeof value === "string" ? value.trim() : "";
-}
-async function listAntigravityAccounts() {
-  const dir = getAntigravityAccountsDir();
-  const store = await readSafeJsonFile(path5.join(dir, "accounts.json"));
-  if (!store) {
-    return {
-      installed: false,
-      defaultAccountId: SYSTEM_AGY_ACCOUNT_ID,
-      resolvedDefaultAccountId: SYSTEM_AGY_ACCOUNT_ID,
-      accounts: []
-    };
-  }
-  const statusMap = await readSafeJsonFile(
-    path5.join(dir, "status.json")
-  ) ?? {};
-  const rawDefault = asNonEmptyString(store.defaultAccountId) || SYSTEM_AGY_ACCOUNT_ID;
-  const systemHidden = store.systemHidden === true;
-  const systemStatusEntry = statusMap[SYSTEM_AGY_ACCOUNT_ID];
-  const systemEmail = asNonEmptyString(store.systemEmail) || asNonEmptyString(systemStatusEntry?.quotaEmail);
-  const systemLabel = asNonEmptyString(store.systemLabel) || systemEmail || "System";
-  const systemStatus = asNonEmptyString(systemStatusEntry?.status) || "unknown";
-  const systemPlan = asNonEmptyString(systemStatusEntry?.plan?.name);
-  const byId = /* @__PURE__ */ new Map();
-  const rawProfiles = Array.isArray(store.accounts) ? store.accounts : [];
-  for (const item of rawProfiles) {
-    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-    const entry = item;
-    const id = asNonEmptyString(entry.id);
-    if (!id || !VALID_ACCOUNT_ID_RE.test(id) || id === SYSTEM_AGY_ACCOUNT_ID || id === AUTO_AGY_ACCOUNT_ID) {
-      continue;
-    }
-    const verified = await verifyProfileHomeDir(id);
-    const st = statusMap[id];
-    const email3 = asNonEmptyString(entry.email) || asNonEmptyString(st?.quotaEmail);
-    const label = asNonEmptyString(entry.label) || email3 || id;
-    const status = asNonEmptyString(st?.status) || "unknown";
-    const planName = asNonEmptyString(st?.plan?.name);
-    const unsafe = Boolean(asNonEmptyString(entry.unsafeDetail));
-    byId.set(id, {
-      id,
-      kind: "profile",
-      label,
-      email: email3,
-      planName,
-      status,
-      usable: Boolean(verified) && !unsafe && status !== "signed-out",
-      isDefault: false
-    });
-  }
-  if (!systemHidden || byId.size === 0) {
-    byId.set(SYSTEM_AGY_ACCOUNT_ID, {
-      id: SYSTEM_AGY_ACCOUNT_ID,
-      kind: "system",
-      label: systemLabel,
-      email: systemEmail,
-      planName: systemPlan,
-      status: systemStatus,
-      usable: systemStatus !== "signed-out",
-      isDefault: false
-    });
-  }
-  const ordered = [];
-  const seen = /* @__PURE__ */ new Set();
-  const rawOrder = Array.isArray(store.order) ? store.order : [];
-  for (const idVal of rawOrder) {
-    const id = asNonEmptyString(idVal);
-    const found = id ? byId.get(id) : void 0;
-    if (found && !seen.has(id)) {
-      seen.add(id);
-      ordered.push(found);
-    }
-  }
-  for (const [id, item] of byId) {
-    if (!seen.has(id)) {
-      seen.add(id);
-      ordered.push(item);
-    }
-  }
-  let resolvedDefault = SYSTEM_AGY_ACCOUNT_ID;
-  if (rawDefault === AUTO_AGY_ACCOUNT_ID) {
-    resolvedDefault = ordered.find((a) => a.usable)?.id ?? ordered[0]?.id ?? SYSTEM_AGY_ACCOUNT_ID;
-  } else if (byId.has(rawDefault)) {
-    resolvedDefault = rawDefault;
-  } else if (ordered[0]) {
-    resolvedDefault = ordered[0].id;
-  }
-  const accounts = ordered.map((a) => ({
-    ...a,
-    isDefault: a.id === resolvedDefault
-  }));
-  return {
-    installed: true,
-    defaultAccountId: rawDefault,
-    resolvedDefaultAccountId: resolvedDefault,
-    accounts
-  };
-}
-async function resolveAntigravityAccountEnv(accountId) {
-  const trimmed = accountId.trim();
-  let targetId = trimmed;
-  if (!targetId || targetId === AUTO_AGY_ACCOUNT_ID) {
-    const snapshot = await listAntigravityAccounts();
-    if (!snapshot.installed) {
-      return {};
-    }
-    targetId = snapshot.resolvedDefaultAccountId;
-    if (!targetId || targetId === SYSTEM_AGY_ACCOUNT_ID) {
-      return {};
-    }
-    const verified2 = await verifyProfileHomeDir(targetId);
-    if (!verified2) {
-      return {};
-    }
-    return {
-      HOME: verified2.homeDir,
-      SSH_CONNECTION: process.env.SSH_CONNECTION || FAKE_SSH_CONNECTION,
-      AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1",
-      ANTIGRAVITY_HOME: verified2.cliDir
-    };
-  }
-  if (targetId === SYSTEM_AGY_ACCOUNT_ID) {
-    return {};
-  }
-  const verified = await verifyProfileHomeDir(targetId);
-  if (!verified) {
-    throw new Error(
-      `Antigravity account "${targetId}" is unavailable or its profile home directory does not exist.`
-    );
-  }
-  return {
-    HOME: verified.homeDir,
-    SSH_CONNECTION: process.env.SSH_CONNECTION || FAKE_SSH_CONNECTION,
-    AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1",
-    ANTIGRAVITY_HOME: verified.cliDir
-  };
-}
-
-// src/core/composite-workspace.ts
-import * as crypto4 from "node:crypto";
-import * as fs6 from "node:fs/promises";
-import * as path6 from "node:path";
-var SKIP_MIRROR_DIRS = /* @__PURE__ */ new Set([
-  ".git",
-  ".rwiki",
-  ".repowiki",
-  "node_modules",
-  "bower_components",
-  "dist",
-  "build",
-  "out",
-  "target",
-  ".venv",
-  "venv",
-  "__pycache__",
-  ".next",
-  ".nuxt",
-  ".svelte-kit",
-  ".turbo",
-  ".cache",
-  ".gradle",
-  ".terraform",
-  "coverage",
-  "Pods",
-  "DerivedData"
-]);
-var mirrorSyncLocks = /* @__PURE__ */ new Map();
-async function withMirrorLock(key, fn) {
-  let release;
-  const next = new Promise((resolve14) => {
-    release = resolve14;
-  });
-  const prev = mirrorSyncLocks.get(key) ?? Promise.resolve();
-  const chained = prev.then(() => next, () => next);
-  mirrorSyncLocks.set(key, chained);
-  await prev;
-  try {
-    return await fn();
-  } finally {
-    release();
-    if (mirrorSyncLocks.get(key) === chained) {
-      mirrorSyncLocks.delete(key);
-    }
-  }
-}
-function findSharedParentRoot(projectRoot, enabledMembers) {
-  if (enabledMembers.length === 0) return null;
-  const allInsideProject = enabledMembers.every(
-    (m) => isInsideDir(projectRoot, m.sourcePath)
-  );
-  return allInsideProject ? projectRoot : null;
-}
-function makeCompositeSlug(name, id) {
-  const base = name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
-  return `${base || "composite"}-${id.slice(0, 8)}`;
-}
-async function upsertCompositeSpace(input) {
-  const canonicalProject = await canonicalizeDir(input.projectRootPath);
-  const name = input.name.trim();
-  if (!name) {
-    return {
-      ok: false,
-      error: "\u7EC4\u5408 Wiki \u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A",
-      composite: null,
-      spaces: emptyProjectSpaces()
-    };
-  }
-  if (!input.members.length) {
-    return {
-      ok: false,
-      error: "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u4E2A\u76EE\u5F55\u6216 Git \u4ED3\u5E93\u6210\u5458",
-      composite: null,
-      spaces: emptyProjectSpaces()
-    };
-  }
-  const normalizedMembers = [];
-  const usedModuleNames = /* @__PURE__ */ new Set();
-  const usedSourcePaths = /* @__PURE__ */ new Set();
-  for (const m of input.members) {
-    const rawPath = m.sourcePath.trim();
-    if (!rawPath) continue;
-    const canonicalSource = await canonicalizeDir(rawPath);
-    if (!await isExistingDirectory(canonicalSource)) {
-      return {
-        ok: false,
-        error: `\u6210\u5458\u76EE\u5F55\u4E0D\u5B58\u5728: ${rawPath}`,
-        composite: null,
-        spaces: emptyProjectSpaces()
-      };
-    }
-    if (usedSourcePaths.has(canonicalSource)) {
-      continue;
-    }
-    usedSourcePaths.add(canonicalSource);
-    const gitInfo = await detectGitRepoInfo(canonicalSource);
-    let modName = sanitizeModuleName(
-      m.moduleName || path6.basename(canonicalSource),
-      path6.basename(canonicalSource) || "module"
-    );
-    if (usedModuleNames.has(modName)) {
-      let idx = 2;
-      while (usedModuleNames.has(`${modName}-${idx}`)) idx++;
-      modName = `${modName}-${idx}`;
-    }
-    usedModuleNames.add(modName);
-    normalizedMembers.push({
-      id: m.id?.trim() || stablePathId(canonicalSource),
-      moduleName: modName,
-      sourcePath: canonicalSource,
-      isGitRepo: gitInfo.isGitRepo,
-      enabled: m.enabled ?? true,
-      exportDir: m.exportDir?.trim() || void 0
-    });
-  }
-  const enabledMembers = normalizedMembers.filter((m) => m.enabled);
-  if (enabledMembers.length === 0) {
-    return {
-      ok: false,
-      error: "\u8BF7\u81F3\u5C11\u542F\u7528\u4E00\u4E2A\u6210\u5458\u76EE\u5F55",
-      composite: null,
-      spaces: emptyProjectSpaces()
-    };
-  }
-  const now = (/* @__PURE__ */ new Date()).toISOString();
-  const compositeId = input.id?.trim() || crypto4.randomUUID().slice(0, 12);
-  const { data, result } = await updateWorkspaceRegistry((reg) => {
-    const spaces = reg.projectSpaces[canonicalProject] ?? emptyProjectSpaces();
-    const existing = spaces.composites.find((c) => c.id === compositeId);
-    const candidateSharedParent = input.forceMirror ? null : findSharedParentRoot(canonicalProject, enabledMembers);
-    let sharedParentClaimedByOther = false;
-    if (candidateSharedParent) {
-      for (const ps of Object.values(reg.projectSpaces)) {
-        for (const c of ps.composites ?? []) {
-          if (c.id !== compositeId && c.mode === "shared-parent" && c.rootPath === candidateSharedParent) {
-            sharedParentClaimedByOther = true;
-            break;
-          }
-        }
-        if (sharedParentClaimedByOther) break;
-      }
-    }
-    const useSharedParent = Boolean(
-      candidateSharedParent && !sharedParentClaimedByOther
-    );
-    const mode = useSharedParent ? "shared-parent" : "composite-mirror";
-    const mirrorsBaseDir = getCompositeMirrorsBaseDir();
-    const canReuseMirrorRoot = existing?.mode === "composite-mirror" && Boolean(existing.rootPath) && isInsideDir(mirrorsBaseDir, existing.rootPath);
-    const rootPath = useSharedParent ? candidateSharedParent : canReuseMirrorRoot ? existing.rootPath : path6.join(mirrorsBaseDir, makeCompositeSlug(name, compositeId));
-    const composite = {
-      id: compositeId,
-      name,
-      mode,
-      rootPath,
-      sharedParentRoot: useSharedParent ? candidateSharedParent : void 0,
-      members: normalizedMembers,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now
-    };
-    if (existing) {
-      const idx = spaces.composites.findIndex((c) => c.id === compositeId);
-      spaces.composites[idx] = composite;
-    } else {
-      spaces.composites.push(composite);
-    }
-    spaces.composites.sort((a, b) => a.name.localeCompare(b.name));
-    reg.projectSpaces[canonicalProject] = spaces;
-    return composite;
-  });
-  try {
-    await prepareCompositeForRun(result.rootPath, { syncMirrorIfInitialized: false });
-  } catch {
-  }
-  return {
-    ok: true,
-    error: null,
-    composite: result,
-    spaces: data.projectSpaces[canonicalProject] ?? emptyProjectSpaces()
-  };
-}
-async function removeCompositeSpace(input) {
-  const canonicalProject = await canonicalizeDir(input.projectRootPath);
-  let removedMirrorRoot = null;
-  const { data } = await updateWorkspaceRegistry((reg) => {
-    const spaces = reg.projectSpaces[canonicalProject];
-    if (!spaces) return;
-    const target = spaces.composites.find((c) => c.id === input.compositeId);
-    if (target) {
-      if (target.mode === "composite-mirror" && input.cleanupMirror) {
-        removedMirrorRoot = target.rootPath;
-      }
-      if (spaces.lastActiveRootPath === target.rootPath) {
-        spaces.lastActiveRootPath = canonicalProject;
-      }
-    }
-    spaces.composites = spaces.composites.filter((c) => c.id !== input.compositeId);
-    reg.projectSpaces[canonicalProject] = spaces;
-  });
-  if (removedMirrorRoot) {
-    try {
-      const { resolvedTarget } = await assertConfinedNoSymlinkPath(
-        getCompositeMirrorsBaseDir(),
-        removedMirrorRoot,
-        "Composite mirror root"
-      );
-      await fs6.rm(resolvedTarget, { recursive: true, force: true }).catch(() => {
-      });
-    } catch {
-    }
-  }
-  return data.projectSpaces[canonicalProject] ?? emptyProjectSpaces();
-}
-function yamlQuote(value) {
-  return JSON.stringify(value);
-}
-async function syncRwikiConfigModulesAndExclude(dir, modules, excludes, options) {
-  const canonicalDir = await canonicalizeDir(dir);
-  const rwikiDir = path6.join(canonicalDir, ".rwiki");
-  const cfgPath = path6.join(rwikiDir, "config.yaml");
-  try {
-    const rwikiStat = await fs6.lstat(rwikiDir);
-    if (rwikiStat.isSymbolicLink() || !rwikiStat.isDirectory()) {
-      throw new Error(`Refusing to modify non-directory or symlinked .rwiki: ${rwikiDir}`);
-    }
-  } catch (err) {
-    if (err?.code !== "ENOENT") {
-      throw err;
-    }
-  }
-  let existing = "";
-  let fileExists = false;
-  try {
-    const cfgStat = await fs6.lstat(cfgPath);
-    if (cfgStat.isSymbolicLink() || !cfgStat.isFile()) {
-      throw new Error(`Refusing to modify symlinked or non-file config.yaml: ${cfgPath}`);
-    }
-    existing = await fs6.readFile(cfgPath, "utf8");
-    fileExists = true;
-  } catch (err) {
-    if (err?.code === "ENOENT") {
-      fileExists = false;
-    } else {
-      throw err;
-    }
-  }
-  if (!fileExists && !options?.createIfMissing) {
-    return;
-  }
-  if (!fileExists) {
-    await fs6.mkdir(path6.join(rwikiDir, "knowledge"), { recursive: true });
-    existing = [
-      "version: 1",
-      options?.projectName ? `name: ${yamlQuote(options.projectName)}` : "",
-      `language: ${yamlQuote(options?.defaultLanguage || "zh-CN")}`
-    ].filter(Boolean).join("\n").concat("\n");
-  }
-  const lines = existing.split(/\r?\n/);
-  const kept = [];
-  let skippingKey = null;
-  for (const line of lines) {
-    const topKeyMatch = line.match(/^([A-Za-z0-9_-]+)\s*:/);
-    if (topKeyMatch) {
-      const key = topKeyMatch[1];
-      if (key === "modules" || key === "exclude") {
-        skippingKey = key;
-        continue;
-      }
-      skippingKey = null;
-      kept.push(line);
-      continue;
-    }
-    if (skippingKey) {
-      if (/^\s*-\s+/.test(line) || /^\s+#/.test(line) || line.trim() === "") {
-        continue;
-      }
-      skippingKey = null;
-    }
-    kept.push(line);
-  }
-  while (kept.length > 0 && kept[kept.length - 1]?.trim() === "") {
-    kept.pop();
-  }
-  if (modules.length > 0) {
-    kept.push("modules:");
-    for (const m of modules) {
-      kept.push(`  - ${yamlQuote(m)}`);
-    }
-  }
-  if (excludes.length > 0) {
-    kept.push("exclude:");
-    for (const ex of excludes) {
-      kept.push(`  - ${yamlQuote(ex)}`);
-    }
-  }
-  const nextContent = kept.join("\n") + "\n";
-  const tmpPath = `${cfgPath}.tmp-${process.pid}-${crypto4.randomUUID()}`;
-  await fs6.writeFile(tmpPath, nextContent, "utf8");
-  await fs6.rename(tmpPath, cfgPath);
-}
-async function syncDirIncremental(srcDir, dstDir, mirrorRoot) {
-  const { resolvedTarget: safeDstDir } = await assertConfinedNoSymlinkPath(
-    mirrorRoot,
-    dstDir,
-    "Mirror directory"
-  );
-  await fs6.mkdir(safeDstDir, { recursive: true });
-  const dstDirStat = await fs6.lstat(safeDstDir);
-  if (dstDirStat.isSymbolicLink() || !dstDirStat.isDirectory()) {
-    throw new Error(`Mirror target is not a real directory: ${safeDstDir}`);
-  }
-  const srcEntries = await fs6.readdir(srcDir, { withFileTypes: true });
-  const keepNames = /* @__PURE__ */ new Set();
-  for (const entry of srcEntries) {
-    if (entry.isSymbolicLink()) continue;
-    if (entry.isDirectory() && SKIP_MIRROR_DIRS.has(entry.name)) continue;
-    if (entry.name === ".git" || entry.name === ".rwiki" || entry.name === ".repowiki") {
-      continue;
-    }
-    keepNames.add(entry.name);
-    const srcPath = path6.join(srcDir, entry.name);
-    const dstPath = path6.join(safeDstDir, entry.name);
-    if (entry.isDirectory()) {
-      await syncDirIncremental(srcPath, dstPath, mirrorRoot);
-    } else if (entry.isFile()) {
-      const srcStat = await fs6.lstat(srcPath);
-      if (srcStat.isSymbolicLink() || !srcStat.isFile()) continue;
-      let needsCopy = true;
-      let dstIsSymlinkOrDir = false;
-      try {
-        const dstStat = await fs6.lstat(dstPath);
-        if (dstStat.isSymbolicLink() || dstStat.isDirectory()) {
-          dstIsSymlinkOrDir = true;
-          needsCopy = true;
-        } else if (dstStat.isFile() && dstStat.size === srcStat.size && Math.abs(dstStat.mtimeMs - srcStat.mtimeMs) < 10) {
-          needsCopy = false;
-        }
-      } catch {
-        needsCopy = true;
-      }
-      if (needsCopy) {
-        if (dstIsSymlinkOrDir) {
-          await fs6.rm(dstPath, { recursive: true, force: true });
-        }
-        const tmpDst = `${dstPath}.tmp-${process.pid}-${crypto4.randomUUID()}`;
-        try {
-          await fs6.copyFile(srcPath, tmpDst);
-          await fs6.utimes(tmpDst, srcStat.atime, srcStat.mtime).catch(() => {
-          });
-          await fs6.rename(tmpDst, dstPath);
-        } catch (err) {
-          await fs6.rm(tmpDst, { force: true }).catch(() => {
-          });
-          throw err;
-        }
-      }
-    }
-  }
-  const dstEntries = await fs6.readdir(safeDstDir, { withFileTypes: true });
-  for (const entry of dstEntries) {
-    if (!keepNames.has(entry.name)) {
-      const candidate = path6.join(safeDstDir, entry.name);
-      if (isInsideDir(mirrorRoot, candidate)) {
-        await fs6.rm(candidate, { recursive: true, force: true });
-      }
-    }
-  }
-}
-async function syncCompositeMirror(composite) {
-  await withMirrorLock(composite.id, async () => {
-    const mirrorsBaseDir = getCompositeMirrorsBaseDir();
-    await fs6.mkdir(mirrorsBaseDir, { recursive: true });
-    const { resolvedTarget: safeRoot } = await assertConfinedNoSymlinkPath(
-      mirrorsBaseDir,
-      composite.rootPath,
-      "Composite mirror root"
-    );
-    await fs6.mkdir(safeRoot, { recursive: true });
-    const rootStat = await fs6.lstat(safeRoot);
-    if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
-      throw new Error(`Composite mirror root is not a real directory: ${safeRoot}`);
-    }
-    const enabled = composite.members.filter((m) => m.enabled);
-    const activeTopSegments = /* @__PURE__ */ new Set([".rwiki"]);
-    const safeModuleGlobs = [];
-    for (const member of enabled) {
-      const safeModName = sanitizeModuleName(
-        member.moduleName,
-        path6.basename(member.sourcePath) || "module"
-      );
-      const parts = safeModName.split("/").filter(Boolean);
-      if (parts.length === 0) continue;
-      const topSegment = parts[0];
-      if (topSegment === ".rwiki" || topSegment === ".git" || topSegment === ".repowiki") {
-        continue;
-      }
-      activeTopSegments.add(topSegment);
-      safeModuleGlobs.push(safeModName);
-      const { resolvedTarget: memberDst } = await assertConfinedNoSymlinkPath(
-        safeRoot,
-        path6.join(safeRoot, ...parts),
-        `Composite member "${safeModName}"`
-      );
-      if (await isExistingDirectory(member.sourcePath)) {
-        await syncDirIncremental(member.sourcePath, memberDst, safeRoot);
-      }
-    }
-    const rootEntries = await fs6.readdir(safeRoot, { withFileTypes: true });
-    for (const entry of rootEntries) {
-      if (entry.name === ".rwiki") continue;
-      if (!activeTopSegments.has(entry.name)) {
-        const candidate = path6.join(safeRoot, entry.name);
-        if (isInsideDir(safeRoot, candidate)) {
-          await fs6.rm(candidate, { recursive: true, force: true });
-        }
-      }
-    }
-    await syncRwikiConfigModulesAndExclude(safeRoot, safeModuleGlobs, [], {
-      createIfMissing: false,
-      projectName: composite.name
-    });
-  });
-}
-async function prepareCompositeForRun(rootPath, options) {
-  const found = await findCompositeByRootPath(rootPath);
-  if (!found) {
-    return { isComposite: false, composite: null };
-  }
-  const { composite } = found;
-  const enabled = composite.members.filter((m) => m.enabled);
-  if (composite.mode === "shared-parent") {
-    const parentRoot = composite.sharedParentRoot || composite.rootPath;
-    const moduleRelPaths = enabled.map((m) => path6.relative(parentRoot, m.sourcePath).replace(/\\/g, "/")).filter((rel) => Boolean(rel && !rel.startsWith("..") && !path6.isAbsolute(rel)));
-    const selectedTopDirs = new Set(
-      moduleRelPaths.map((rel) => rel.split("/")[0]).filter(Boolean)
-    );
-    const excludes = [];
-    try {
-      const entries = await fs6.readdir(parentRoot, { withFileTypes: true });
-      for (const entry of entries) {
-        if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
-        if (entry.name === ".git" || entry.name === ".rwiki" || entry.name === ".repowiki") {
-          continue;
-        }
-        if (!selectedTopDirs.has(entry.name)) {
-          excludes.push(`${entry.name}/**`);
-        }
-      }
-    } catch {
-    }
-    excludes.sort();
-    await syncRwikiConfigModulesAndExclude(parentRoot, moduleRelPaths, excludes, {
-      createIfMissing: options?.createConfigIfMissing ?? false,
-      projectName: composite.name,
-      defaultLanguage: options?.defaultLanguage
-    });
-  } else {
-    if (options?.syncMirrorIfInitialized !== false) {
-      await syncCompositeMirror(composite);
-    }
-  }
-  return { isComposite: true, composite };
-}
-
-// src/core/export-engine.ts
-import * as crypto6 from "node:crypto";
-import { constants as fsConstants2 } from "node:fs";
-import * as fs8 from "node:fs/promises";
-import * as os6 from "node:os";
-import * as path8 from "node:path";
-
-// src/core/rwiki.ts
-import * as crypto5 from "node:crypto";
-import { constants as fsConstants } from "node:fs";
-import * as fs7 from "node:fs/promises";
-import * as os5 from "node:os";
-import * as path7 from "node:path";
-var MAX_OUTPUT_CHARS = 24e3;
-function getDefaultSettings() {
-  return repowikiSettingsSchema.parse({});
-}
-function isWindows() {
-  return process.platform === "win32";
-}
-function buildAugmentedEnv(extra) {
-  const env = { ...process.env };
-  const sep4 = isWindows() ? ";" : ":";
-  const pathKey = isWindows() ? Object.keys(env).find((k) => k.toLowerCase() === "path") ?? "Path" : "PATH";
-  const current = env[pathKey] ?? "";
-  const home = os5.homedir();
-  const localAppData = process.env.LOCALAPPDATA || path7.join(home, "AppData", "Local");
-  const candidates = isWindows() ? [path7.join(localAppData, "rwiki"), path7.join(home, "go", "bin")] : [
-    path7.join(home, ".local", "bin"),
-    path7.join(home, "go", "bin"),
-    "/opt/homebrew/bin",
-    "/usr/local/bin"
-  ];
-  const parts = current ? current.split(sep4) : [];
-  for (const dir of candidates) {
-    if (dir && !parts.includes(dir)) {
-      parts.push(dir);
-    }
-  }
-  env[pathKey] = parts.join(sep4);
-  if (extra) {
-    for (const [k, v] of Object.entries(extra)) {
-      env[k] = v;
-    }
-  }
-  return env;
-}
-async function isExecutableFile(filePath) {
-  try {
-    const stat4 = await fs7.stat(filePath);
-    if (!stat4.isFile()) return false;
-    if (!isWindows()) {
-      await fs7.access(filePath, fsConstants.X_OK);
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
-var BINARY_CACHE_TTL_MS = 3e4;
-var resolvedBinaryCache = /* @__PURE__ */ new Map();
-function invalidateRwikiBinaryCache() {
-  resolvedBinaryCache.clear();
-}
-async function resolveRwikiBinary(overridePath, options) {
-  const trimmedOverride = (overridePath ?? "").trim();
-  const cacheKey = trimmedOverride || "__auto__";
-  if (!options?.bypassCache) {
-    const cached2 = resolvedBinaryCache.get(cacheKey);
-    if (cached2 && cached2.expiresAt > Date.now()) {
-      return cached2.value;
-    }
-  }
-  const binName = isWindows() ? "rwiki.exe" : "rwiki";
-  const home = os5.homedir();
-  const candidatePaths = [];
-  if (trimmedOverride) {
-    candidatePaths.push(trimmedOverride);
-  } else {
-    const env = buildAugmentedEnv();
-    const pathVal = env[isWindows() ? Object.keys(env).find((k) => k.toLowerCase() === "path") ?? "Path" : "PATH"] ?? "";
-    const sep4 = isWindows() ? ";" : ":";
-    for (const dir of pathVal.split(sep4)) {
-      if (dir) {
-        candidatePaths.push(path7.join(dir, binName));
-      }
-    }
-    candidatePaths.push(path7.join(home, "go", "bin", binName));
-    if (isWindows()) {
-      const localAppData = process.env.LOCALAPPDATA || path7.join(home, "AppData", "Local");
-      candidatePaths.push(path7.join(localAppData, "rwiki", binName));
-    } else {
-      candidatePaths.push(
-        path7.join(home, ".local", "bin", binName),
-        "/opt/homebrew/bin/rwiki",
-        "/usr/local/bin/rwiki"
-      );
-    }
-  }
-  const seen = /* @__PURE__ */ new Set();
-  for (const candidate of candidatePaths) {
-    if (!candidate || seen.has(candidate)) continue;
-    seen.add(candidate);
-    if (!await isExecutableFile(candidate)) continue;
-    try {
-      const { stdout } = await execCommand(candidate, ["version"], {
-        env: buildAugmentedEnv(),
-        timeout: 5e3
-      });
-      const versionLine = stdout.trim().split(/\r?\n/)[0]?.trim() ?? "";
-      const found = {
-        available: true,
-        path: candidate,
-        version: versionLine || "rwiki"
-      };
-      resolvedBinaryCache.set(cacheKey, {
-        value: found,
-        expiresAt: Date.now() + BINARY_CACHE_TTL_MS
-      });
-      return found;
-    } catch {
-    }
-  }
-  const missing = {
-    available: false,
-    path: trimmedOverride || binName,
-    version: ""
-  };
-  resolvedBinaryCache.set(cacheKey, {
-    value: missing,
-    expiresAt: Date.now() + 5e3
-  });
-  return missing;
-}
-async function execRwiki(binPath, args, options = {}) {
-  try {
-    const result = await execCommand(binPath, args, {
-      cwd: options.cwd,
-      env: options.env ?? buildAugmentedEnv(),
-      timeout: options.timeoutMs ?? 2e4,
-      maxBuffer: 8 * 1024 * 1024
-    });
-    return { stdout: result.stdout, stderr: result.stderr, exitCode: 0 };
-  } catch (err) {
-    const e = err;
-    const stdout = typeof e.stdout === "string" ? e.stdout : "";
-    const stderr = typeof e.stderr === "string" ? e.stderr : e.message ?? String(err);
-    const exitCode = typeof e.code === "number" ? e.code : 1;
-    if (options.allowNonZero) {
-      return { stdout, stderr, exitCode };
-    }
-    throw new Error(stderr.trim() || stdout.trim() || `rwiki failed (exit ${exitCode})`);
-  }
-}
-function parseJsonSafe(raw) {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    const objIdx = trimmed.indexOf("{");
-    const arrIdx = trimmed.indexOf("[");
-    const start = objIdx === -1 ? arrIdx : arrIdx === -1 ? objIdx : Math.min(objIdx, arrIdx);
-    if (start > 0) {
-      try {
-        return JSON.parse(trimmed.slice(start));
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  }
-}
-function redactSecrets(text, secrets) {
-  let out = text;
-  for (const secret of secrets) {
-    if (secret && secret.length >= 6) {
-      out = out.split(secret).join("[REDACTED]");
-    }
-  }
-  return out;
-}
-var DENIED_API_KEY_ENV_PREFIXES = [
-  "LD_",
-  "DYLD_",
-  "GIT_",
-  "NODE_",
-  "NPM_",
-  "RWIKI_PLUGIN_"
-];
-var DENIED_API_KEY_ENV_EXACT = /* @__PURE__ */ new Set([
-  "PATH",
-  "HOME",
-  "USER",
-  "LOGNAME",
-  "SHELL",
-  "ENV",
-  "BASH_ENV",
-  "IFS",
-  "TMPDIR",
-  "TEMP",
-  "TMP",
-  "PWD",
-  "OLDPWD",
-  "HTTP_PROXY",
-  "HTTPS_PROXY",
-  "ALL_PROXY",
-  "NO_PROXY",
-  "SSL_CERT_FILE",
-  "SSL_CERT_DIR",
-  "XDG_CONFIG_HOME",
-  "XDG_DATA_HOME",
-  "LOCALAPPDATA",
-  "APPDATA",
-  "USERPROFILE",
-  "COMSPEC",
-  "PATHEXT"
-]);
-function isValidEnvName(name) {
-  const trimmed = name.trim();
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(trimmed)) return false;
-  const upper = trimmed.toUpperCase();
-  if (DENIED_API_KEY_ENV_EXACT.has(upper)) return false;
-  for (const prefix of DENIED_API_KEY_ENV_PREFIXES) {
-    if (upper.startsWith(prefix)) return false;
-  }
-  return true;
-}
-function sanitizeProfileName(raw) {
-  const cleaned = raw.trim().replace(/[^A-Za-z0-9_-]/g, "-");
-  return cleaned || "codex-default";
-}
-function yamlString(val) {
-  return JSON.stringify(val);
-}
-var VALID_RWIKI_EFFORTS = /* @__PURE__ */ new Set(["low", "medium", "high", "xhigh", "max"]);
-function normalizeRwikiEffort(raw) {
-  const v = raw.trim().toLowerCase();
-  return VALID_RWIKI_EFFORTS.has(v) ? v : "";
-}
-var AGENT_CAPABILITIES = {
-  codex: { supportsModel: true, supportsReasoning: true },
-  omp: { supportsModel: true, supportsReasoning: true },
-  claude: { supportsModel: true, supportsReasoning: false },
-  opencode: { supportsModel: true, supportsReasoning: false },
-  agy: { supportsModel: true, supportsReasoning: true },
-  cursor: { supportsModel: false, supportsReasoning: false }
-};
-function resolveEffectiveAgentProfile(settings) {
-  if (settings.executorMode === "codex") {
-    return {
-      preset: "codex",
-      model: settings.codexModel.trim(),
-      profile: "",
-      reasoningEffort: normalizeRwikiEffort(settings.codexReasoningEffort)
-    };
-  }
-  if (settings.executorMode === "agent") {
-    const cap = AGENT_CAPABILITIES[settings.agentPreset];
-    return {
-      preset: settings.agentPreset || "codex",
-      model: cap?.supportsModel !== false ? settings.agentModel.trim() : "",
-      profile: settings.agentPreset === "codex" || settings.agentPreset === "omp" ? settings.agentProfile.trim() : "",
-      reasoningEffort: cap?.supportsReasoning !== false ? normalizeRwikiEffort(settings.agentReasoningEffort) : ""
-    };
-  }
-  return null;
-}
-function buildRwikiConfigYaml(settings, extraAgentEnv) {
-  const profileName = sanitizeProfileName(settings.profileName);
-  const lines = [
-    "# Managed by codex-plugin-repowiki (API keys are never written to this file).",
-    "version: 1"
-  ];
-  if (settings.executorMode === "api") {
-    lines.push(`default_executor: ${yamlString(profileName)}`);
-    lines.push("executors:");
-    lines.push(`  ${profileName}:`);
-    lines.push('    type: "api"');
-    lines.push(`    protocol: ${yamlString(settings.protocol || "openai-chat")}`);
-    if (settings.baseUrl.trim()) {
-      lines.push(`    base_url: ${yamlString(settings.baseUrl.trim())}`);
-    }
-    if (settings.model.trim()) {
-      lines.push(`    model: ${yamlString(settings.model.trim())}`);
-    }
-    const keyEnv = settings.apiKeyEnv.trim();
-    if (keyEnv && isValidEnvName(keyEnv)) {
-      lines.push(`    api_key_env: ${yamlString(keyEnv)}`);
-    }
-    if (settings.contextTokens > 0) {
-      lines.push(`    context_tokens: ${settings.contextTokens}`);
-    }
-    if (settings.maxReadLines > 0) {
-      lines.push(`    max_read_lines: ${settings.maxReadLines}`);
-    }
-    if (settings.maxToolBytes > 0) {
-      lines.push(`    max_tool_bytes: ${settings.maxToolBytes}`);
-    }
-    if (settings.maxOutputTokens > 0) {
-      lines.push(`    max_output_tokens: ${settings.maxOutputTokens}`);
-    }
-    if (settings.reasoningEffort) {
-      lines.push(`    reasoning_effort: ${yamlString(settings.reasoningEffort)}`);
-    }
-    if (settings.timeoutSeconds > 0) {
-      lines.push(`    timeout_seconds: ${settings.timeoutSeconds}`);
-    }
-  } else if (settings.executorMode === "agent" || settings.executorMode === "codex") {
-    const agent = resolveEffectiveAgentProfile(settings);
-    if (!agent) {
-      throw new Error(
-        "\u65E0\u6CD5\u89E3\u6790\u5F53\u524D Codex / Agent \u6267\u884C\u5668\u914D\u7F6E\u3002"
-      );
-    }
-    lines.push(`default_executor: ${yamlString(profileName)}`);
-    lines.push("executors:");
-    lines.push(`  ${profileName}:`);
-    lines.push('    type: "agent"');
-    lines.push(`    preset: ${yamlString(agent.preset)}`);
-    if (agent.model) {
-      lines.push(`    model: ${yamlString(agent.model)}`);
-    }
-    if (agent.profile) {
-      lines.push(`    profile: ${yamlString(agent.profile)}`);
-    }
-    if (agent.reasoningEffort) {
-      lines.push(`    reasoning_effort: ${yamlString(agent.reasoningEffort)}`);
-    }
-    const envEntries = Object.entries(extraAgentEnv ?? {}).filter(
-      ([k, v]) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && v.length > 0
-    );
-    if (envEntries.length > 0) {
-      lines.push("    env:");
-      for (const [k, v] of envEntries) {
-        lines.push(`      ${k}: ${yamlString(v)}`);
-      }
-    }
-    if (settings.contextTokens > 0) {
-      lines.push(`    context_tokens: ${settings.contextTokens}`);
-    }
-    if (settings.maxReadLines > 0) {
-      lines.push(`    max_read_lines: ${settings.maxReadLines}`);
-    }
-    if (settings.maxToolBytes > 0) {
-      lines.push(`    max_tool_bytes: ${settings.maxToolBytes}`);
-    }
-    if (settings.timeoutSeconds > 0) {
-      lines.push(`    timeout_seconds: ${settings.timeoutSeconds}`);
-    }
-  }
-  if (settings.concurrency > 0) {
-    lines.push(`concurrency: ${settings.concurrency}`);
-  }
-  const effectiveMaxTokens = settings.maxTokens !== 0 ? settings.maxTokens : settings.executorMode === "codex" || settings.executorMode === "agent" ? -1 : 0;
-  if (settings.maxRequests !== 0 || effectiveMaxTokens !== 0) {
-    lines.push("budget:");
-    if (settings.maxRequests !== 0) {
-      lines.push(`  max_requests: ${settings.maxRequests}`);
-    }
-    if (effectiveMaxTokens !== 0) {
-      lines.push(`  max_tokens: ${effectiveMaxTokens}`);
-    }
-  }
-  lines.push("");
-  return lines.join("\n");
-}
-async function getRwikiConfigPath(binPath) {
-  const { stdout } = await execRwiki(binPath, ["config", "path"], {
-    timeoutMs: 5e3
-  });
-  return stdout.trim();
-}
-var configSyncChain = Promise.resolve();
-function syncSettingsToRwikiConfig(settings, configPathOverride) {
-  const next = configSyncChain.catch(() => void 0).then(() => syncSettingsToRwikiConfigInternal(settings, configPathOverride));
-  configSyncChain = next;
-  return next;
-}
-async function syncSettingsToRwikiConfigInternal(settings, configPathOverride) {
-  if (settings.executorMode === "rwiki-config") {
-    const bin = await resolveRwikiBinary(settings.rwikiPath);
-    const configPath2 = configPathOverride || (bin.available ? await getRwikiConfigPath(bin.path) : "");
-    return {
-      ok: true,
-      configPath: configPath2,
-      message: "Using existing rwiki config.yaml (sync skipped)."
-    };
-  }
-  let configPath = configPathOverride?.trim() || "";
-  let binPath = "";
-  if (!configPath) {
-    const bin = await resolveRwikiBinary(settings.rwikiPath);
-    if (!bin.available) {
-      return {
-        ok: false,
-        configPath: "",
-        message: `rwiki binary not found at "${bin.path}". Install rwiki or set its path in Settings.`
-      };
-    }
-    binPath = bin.path;
-    configPath = await getRwikiConfigPath(bin.path);
-  }
-  if (!configPath) {
-    return {
-      ok: false,
-      configPath: "",
-      message: "Could not resolve rwiki config path."
-    };
-  }
-  let yamlText;
-  try {
-    let extraAgentEnv;
-    const effectiveAgent = resolveEffectiveAgentProfile(settings);
-    if (effectiveAgent?.preset === "agy") {
-      extraAgentEnv = await resolveAntigravityAccountEnv(settings.agyAccount);
-    }
-    yamlText = buildRwikiConfigYaml(settings, extraAgentEnv);
-  } catch (err) {
-    return {
-      ok: false,
-      configPath,
-      message: err instanceof Error ? err.message : String(err)
-    };
-  }
-  const configDir = path7.dirname(configPath);
-  try {
-    const dirStat = await fs7.lstat(configDir);
-    if (dirStat.isSymbolicLink() || !dirStat.isDirectory()) {
-      return {
-        ok: false,
-        configPath,
-        message: `Refusing to write rwiki config through symlinked or non-directory parent: ${configDir}`
-      };
-    }
-  } catch (err) {
-    if (err?.code !== "ENOENT") {
-      return {
-        ok: false,
-        configPath,
-        message: `Cannot inspect rwiki config directory: ${configDir}`
-      };
-    }
-  }
-  let previousContent = null;
-  try {
-    const cfgStat = await fs7.lstat(configPath);
-    if (cfgStat.isSymbolicLink() || !cfgStat.isFile()) {
-      return {
-        ok: false,
-        configPath,
-        message: `Refusing to overwrite symlinked or non-regular rwiki config: ${configPath}`
-      };
-    }
-    previousContent = await fs7.readFile(configPath, "utf8");
-  } catch (err) {
-    if (err?.code === "ENOENT") {
-      previousContent = null;
-    } else {
-      return {
-        ok: false,
-        configPath,
-        message: `Cannot inspect rwiki config file: ${configPath}`
-      };
-    }
-  }
-  await fs7.mkdir(configDir, { recursive: true });
-  const tmpPath = `${configPath}.codex-tmp-${process.pid}-${Date.now()}-${crypto5.randomUUID()}`;
-  await fs7.writeFile(tmpPath, yamlText, { encoding: "utf8", mode: 384 });
-  await fs7.rename(tmpPath, configPath);
-  if (binPath) {
-    const check2 = await execRwiki(binPath, ["--json", "config", "show"], {
-      timeoutMs: 8e3,
-      allowNonZero: true
-    });
-    if (check2.exitCode !== 0) {
-      try {
-        if (previousContent !== null) {
-          const rbTmp = `${configPath}.codex-rb-${process.pid}-${Date.now()}-${crypto5.randomUUID()}`;
-          await fs7.writeFile(rbTmp, previousContent, {
-            encoding: "utf8",
-            mode: 384
-          });
-          await fs7.rename(rbTmp, configPath);
-        } else {
-          await fs7.unlink(configPath);
-        }
-      } catch {
-      }
-      return {
-        ok: false,
-        configPath,
-        message: `rwiki rejected generated config: ${(check2.stderr || check2.stdout).trim()}`
-      };
-    }
-  }
-  return {
-    ok: true,
-    configPath,
-    message: `Synced profile "${sanitizeProfileName(settings.profileName)}" to ${configPath}`
-  };
-}
-var WikiJobManager = class {
-  jobs = /* @__PURE__ */ new Map();
-  onJobSucceeded;
-  setOnJobSucceeded(cb) {
-    this.onJobSucceeded = cb;
-  }
-  getJob(rootPath) {
-    return this.jobs.get(rootPath)?.snapshot ?? null;
-  }
-  hasRunningJobs() {
-    for (const rec of this.jobs.values()) {
-      if (rec.snapshot.status === "running") return true;
-    }
-    return false;
-  }
-  getActiveJobsForRoot(rootPath) {
-    const out = [];
-    for (const [key, rec] of this.jobs.entries()) {
-      if (rec.snapshot.rootPath === rootPath && rec.snapshot.status === "running") {
-        out.push({
-          key,
-          language: rec.language || "",
-          effectiveRoot: rec.effectiveRoot || rootPath,
-          snapshot: rec.snapshot
-        });
-      }
-    }
-    return out;
-  }
-  async cancelJob(rootPath) {
-    const rec = this.jobs.get(rootPath);
-    if (!rec || rec.snapshot.status !== "running" || !rec.child) {
-      return false;
-    }
-    rec.snapshot = {
-      ...rec.snapshot,
-      status: "cancelled",
-      finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-      summary: "Cancelled by user"
-    };
-    const child = rec.child;
-    rec.child = null;
-    try {
-      child.kill("SIGINT");
-      await new Promise((resolve14) => {
-        const timer = setTimeout(resolve14, 1200);
-        child.once("exit", () => {
-          clearTimeout(timer);
-          resolve14();
-        });
-      });
-    } catch {
-    }
-    await terminateProcess(child);
-    return true;
-  }
-  hasActiveJobs() {
-    for (const record2 of this.jobs.values()) {
-      if (record2.snapshot.status === "running") return true;
-    }
-    return false;
-  }
-  async shutdownAll() {
-    const active = [...this.jobs.values()].filter(
-      (r) => r.snapshot.status === "running" && r.child
-    );
-    await Promise.all(
-      active.map(async (r) => {
-        if (r.child) {
-          await terminateProcess(r.child);
-          r.child = null;
-        }
-      })
-    );
-  }
-  async startAction(settings, input) {
-    const key = input.jobKey || input.rootPath;
-    const workRoot = input.effectiveRoot || input.rootPath;
-    const existing = this.jobs.get(key);
-    if (existing && existing.snapshot.status === "running") {
-      return existing.snapshot;
-    }
-    const bin = await resolveRwikiBinary(settings.rwikiPath);
-    if (!bin.available) {
-      const failed = {
-        jobId: `err-${Date.now()}`,
-        rootPath: input.rootPath,
-        action: input.action,
-        status: "failed",
-        startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-        finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-        exitCode: 127,
-        summary: `rwiki binary not found (${bin.path})`,
-        outputTail: "Install rwiki from verified GitHub Releases in RepoWiki Settings (or set the rwiki path manually)."
-      };
-      this.jobs.set(key, {
-        snapshot: failed,
-        child: null,
-        redactions: []
-      });
-      return failed;
-    }
-    const args = ["-C", workRoot];
-    const extraEnv = {};
-    const redactions = [];
-    let tempPromptFile = null;
-    const cleanupTempPrompt = () => {
-      if (!tempPromptFile) return;
-      const toRemove = tempPromptFile;
-      tempPromptFile = null;
-      void fs7.rm(toRemove, { force: true }).catch(() => {
-      });
-    };
-    if (input.action === "init") {
-      args.push("init", "--language", input.language || settings.defaultLanguage || "zh-CN");
-      if (input.privateMode) {
-        args.push("--private");
-      }
-    } else if (input.action === "verify") {
-      args.push("--json", "verify");
-    } else {
-      if (settings.syncToRwikiConfig && settings.executorMode !== "rwiki-config") {
-        const synced = await syncSettingsToRwikiConfig(settings);
-        if (!synced.ok) {
-          const failed = {
-            jobId: `cfg-${Date.now()}`,
-            rootPath: input.rootPath,
-            action: input.action,
-            status: "failed",
-            startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-            finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-            exitCode: 2,
-            summary: synced.message,
-            outputTail: synced.message
-          };
-          this.jobs.set(key, {
-            snapshot: failed,
-            child: null,
-            redactions: []
-          });
-          return failed;
-        }
-      }
-      if (input.action === "generate" && input.replanCatalog && !input.dryRun && !input.only?.trim()) {
-        const rwikiDir = path7.join(workRoot, ".rwiki");
-        let rwikiExists = false;
-        try {
-          const stat4 = await fs7.lstat(rwikiDir);
-          if (stat4.isSymbolicLink() || !stat4.isDirectory()) {
-            throw new Error(
-              `Refusing to regenerate: .rwiki is a symbolic link or not a directory (${rwikiDir})`
-            );
-          }
-          rwikiExists = true;
-        } catch (err) {
-          if (err?.code !== "ENOENT") {
-            throw err;
-          }
-        }
-        if (rwikiExists) {
-          const realWorkRoot = await fs7.realpath(workRoot);
-          const realRwikiDir = await fs7.realpath(rwikiDir);
-          const relRwiki = path7.relative(realWorkRoot, realRwikiDir);
-          if (!relRwiki || relRwiki.startsWith("..") || path7.isAbsolute(relRwiki)) {
-            throw new Error(
-              `Refusing to regenerate: .rwiki resolves outside workspace (${realRwikiDir})`
-            );
-          }
-          const knowledgeDir = path7.join(realRwikiDir, "knowledge");
-          try {
-            const kStat = await fs7.lstat(knowledgeDir);
-            if (kStat.isSymbolicLink()) {
-              throw new Error(
-                `Refusing to regenerate: .rwiki/knowledge is a symbolic link (${knowledgeDir})`
-              );
-            }
-          } catch (err) {
-            if (err?.code !== "ENOENT") {
-              throw err;
-            }
-          }
-          const txnDir = path7.join(realRwikiDir, ".txn");
-          try {
-            const tStat = await fs7.lstat(txnDir);
-            if (tStat.isSymbolicLink()) {
-              throw new Error(
-                `Refusing to regenerate: .rwiki/.txn is a symbolic link (${txnDir})`
-              );
-            }
-          } catch (err) {
-            if (err?.code !== "ENOENT") {
-              throw err;
-            }
-          }
-          await fs7.rm(knowledgeDir, { recursive: true, force: true });
-          await fs7.mkdir(knowledgeDir, { recursive: true });
-          await fs7.writeFile(path7.join(knowledgeDir, ".gitkeep"), "", "utf8");
-          await fs7.rm(txnDir, { recursive: true, force: true });
-        }
-      }
-      args.push(
-        input.action,
-        "--output",
-        "plain",
-        "--overview-first",
-        "--progressive-catalog",
-        "--catalog-depth",
-        "3"
-      );
-      if (input.replanCatalog) {
-        args.push("--replan-catalog");
-      }
-      if (input.action === "update" && input.createMissing) {
-        args.push("--create");
-      }
-      if (input.dryRun) {
-        args.push("--dry-run");
-      }
-      if (input.only?.trim()) {
-        args.push("--only", input.only.trim());
-      }
-      if (settings.concurrency > 0) {
-        args.push("--concurrency", String(settings.concurrency));
-      }
-      if (settings.contextTokens > 0) {
-        args.push("--context-tokens", String(settings.contextTokens));
-      }
-      if (settings.maxReadLines > 0) {
-        args.push("--max-read-lines", String(settings.maxReadLines));
-      }
-      if (settings.maxToolBytes > 0) {
-        args.push("--max-tool-bytes", String(settings.maxToolBytes));
-      }
-      if (settings.maxRequests !== 0) {
-        args.push("--max-requests", String(settings.maxRequests));
-      }
-      if (settings.maxTokens !== 0) {
-        args.push("--max-tokens", String(settings.maxTokens));
-      } else if (settings.executorMode === "codex" || settings.executorMode === "agent") {
-        args.push("--max-tokens", "-1");
-      }
-      const profileName = sanitizeProfileName(settings.profileName);
-      if (settings.executorMode === "api") {
-        if (settings.syncToRwikiConfig) {
-          args.push("--executor", profileName);
-        } else {
-          args.push("--executor", "model");
-          if (settings.baseUrl.trim()) extraEnv.RWIKI_LLM_BASE_URL = settings.baseUrl.trim();
-          if (settings.model.trim()) extraEnv.RWIKI_LLM_MODEL = settings.model.trim();
-          if (settings.protocol) extraEnv.RWIKI_LLM_PROTOCOL = settings.protocol;
-          if (settings.reasoningEffort) {
-            extraEnv.RWIKI_LLM_REASONING_EFFORT = settings.reasoningEffort;
-          }
-        }
-        if (settings.apiKey.trim()) {
-          const secret = settings.apiKey.trim();
-          redactions.push(secret);
-          extraEnv.RWIKI_LLM_API_KEY = secret;
-          const envName = settings.apiKeyEnv.trim();
-          if (envName && isValidEnvName(envName)) {
-            extraEnv[envName] = secret;
-          }
-        }
-      } else if (settings.executorMode === "agent" || settings.executorMode === "codex") {
-        const agent = resolveEffectiveAgentProfile(settings);
-        if (!agent) {
-          const failed = {
-            jobId: `cfg-${Date.now()}`,
-            rootPath: input.rootPath,
-            action: input.action,
-            status: "failed",
-            startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-            finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-            exitCode: 2,
-            summary: "\u65E0\u6CD5\u89E3\u6790\u5F53\u524D Codex / Agent \u6267\u884C\u5668\u914D\u7F6E",
-            outputTail: "\u8BF7\u5728 Provider \u8BBE\u7F6E\u4E2D\u9009\u62E9 codex / omp / antigravity / claude / opencode / cursor\uFF0C\u6216\u5207\u6362\u5230 Direct API \u6A21\u5F0F\u3002"
-          };
-          this.jobs.set(key, {
-            snapshot: failed,
-            child: null,
-            redactions: []
-          });
-          return failed;
-        }
-        let agyAccountEnv = {};
-        if (agent.preset === "agy") {
-          try {
-            agyAccountEnv = await resolveAntigravityAccountEnv(settings.agyAccount);
-          } catch (err) {
-            const msg = err instanceof Error ? err.message : String(err);
-            const failed = {
-              jobId: `cfg-${Date.now()}`,
-              rootPath: input.rootPath,
-              action: input.action,
-              status: "failed",
-              startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-              finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-              exitCode: 2,
-              summary: msg,
-              outputTail: msg
-            };
-            this.jobs.set(key, {
-              snapshot: failed,
-              child: null,
-              redactions: []
-            });
-            return failed;
-          }
-        }
-        if (settings.syncToRwikiConfig) {
-          if (agent.preset === "agy") {
-            const syncRes = await syncSettingsToRwikiConfig(settings);
-            if (!syncRes.ok) {
-              const failed = {
-                jobId: `cfg-${Date.now()}`,
-                rootPath: input.rootPath,
-                action: input.action,
-                status: "failed",
-                startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-                finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-                exitCode: 2,
-                summary: syncRes.message,
-                outputTail: syncRes.message
-              };
-              this.jobs.set(key, {
-                snapshot: failed,
-                child: null,
-                redactions: []
-              });
-              return failed;
-            }
-          }
-          args.push("--executor", profileName);
-        } else {
-          args.push("--executor", `agent:${agent.preset}`);
-          if (agent.model) {
-            args.push("--model", agent.model);
-          }
-          if (agent.reasoningEffort) {
-            args.push("--reasoning-effort", agent.reasoningEffort);
-          }
-          Object.assign(extraEnv, agyAccountEnv);
-        }
-      }
-      if ((input.action === "generate" || input.action === "update") && input.customPrompt?.trim()) {
-        tempPromptFile = path7.join(
-          os5.tmpdir(),
-          `rwiki-prompt-${process.pid}-${crypto5.randomUUID()}.txt`
-        );
-        await fs7.writeFile(tempPromptFile, input.customPrompt.trim(), {
-          encoding: "utf8",
-          mode: 384
-        });
-        args.push("--prompt-file", tempPromptFile);
-      }
-    }
-    const jobId = `wiki-${input.action}-${Date.now()}`;
-    const record2 = {
-      snapshot: {
-        jobId,
-        rootPath: input.rootPath,
-        action: input.action,
-        status: "running",
-        startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-        finishedAt: null,
-        exitCode: null,
-        summary: `Running rwiki ${input.action}...`,
-        outputTail: ""
-      },
-      child: null,
-      redactions,
-      effectiveRoot: workRoot,
-      language: input.language || ""
-    };
-    this.jobs.set(key, record2);
-    const child = (() => {
-      try {
-        return spawnProcess(bin.path, args, {
-          cwd: workRoot,
-          env: buildAugmentedEnv(extraEnv),
-          stdio: "pipe"
-        });
-      } catch (err) {
-        cleanupTempPrompt();
-        throw err;
-      }
-    })();
-    record2.child = child;
-    const appendOutput = (chunk) => {
-      const text = redactSecrets(chunk.toString(), record2.redactions);
-      const combined = record2.snapshot.outputTail + text;
-      record2.snapshot = {
-        ...record2.snapshot,
-        outputTail: combined.length > MAX_OUTPUT_CHARS ? combined.slice(combined.length - MAX_OUTPUT_CHARS) : combined
-      };
-    };
-    child.stdout.on("data", appendOutput);
-    child.stderr.on("data", appendOutput);
-    child.on("error", (err) => {
-      cleanupTempPrompt();
-      const safeMsg = redactSecrets(err.message, record2.redactions);
-      appendOutput(`
-[process error] ${safeMsg}
-`);
-      if (record2.snapshot.status === "running") {
-        record2.snapshot = {
-          ...record2.snapshot,
-          status: "failed",
-          finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-          exitCode: 1,
-          summary: safeMsg
-        };
-      }
-      record2.child = null;
-    });
-    child.on("close", (code) => {
-      cleanupTempPrompt();
-      record2.child = null;
-      if (record2.snapshot.status === "cancelled") {
-        return;
-      }
-      const exitCode = code ?? 1;
-      const ok = exitCode === 0;
-      record2.snapshot = {
-        ...record2.snapshot,
-        status: ok ? "succeeded" : "failed",
-        finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-        exitCode,
-        summary: ok ? `rwiki ${input.action} completed` : summarizeRwikiFailure(record2.snapshot.outputTail, input.action, exitCode)
-      };
-      if (ok && this.onJobSucceeded) {
-        void Promise.resolve(
-          this.onJobSucceeded({
-            rootPath: input.rootPath,
-            effectiveRoot: workRoot,
-            action: input.action,
-            language: input.language || ""
-          })
-        ).catch((err) => {
-          console.error(
-            `[codex-plugin-repowiki] post-job hook error: ${err instanceof Error ? err.message : String(err)}`
-          );
-        });
-      }
-    });
-    if (input.action === "init" || input.action === "verify") {
-      await new Promise((resolve14) => {
-        const timer = setTimeout(resolve14, 15e3);
-        child.once("close", () => {
-          clearTimeout(timer);
-          resolve14();
-        });
-        child.once("error", () => {
-          clearTimeout(timer);
-          resolve14();
-        });
-      });
-    }
-    if (input.action === "init" && input.autoGenerate && record2.snapshot.status === "succeeded") {
-      return this.startAction(settings, {
-        ...input,
-        action: "generate",
-        autoGenerate: false
-      });
-    }
-    return record2.snapshot;
-  }
-};
-function summarizeRwikiFailure(outputTail, action, exitCode) {
-  const lines = outputTail.trim().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const runSummaryRe = /planned\s+(\d+)\s*\|\s*(\d+)\s+published,\s*(\d+)\s+unchanged,\s*(\d+)\s+rejected,\s*(\d+)\s+failed,\s*(\d+)\s+skipped/i;
-  let runMatch = null;
-  const problemIds = [];
-  let stoppedLine = "";
-  for (const line of lines) {
-    const m = line.match(runSummaryRe);
-    if (m) runMatch = m;
-    const rej = line.match(/^(?:rejected|failed)\s+([^\s:]+):/i);
-    if (rej && !problemIds.includes(rej[1])) {
-      problemIds.push(rej[1]);
-    }
-    if (line.toLowerCase().startsWith("stopped:")) {
-      stoppedLine = line.slice("stopped:".length).trim();
-    }
-  }
-  if (runMatch) {
-    const published = Number(runMatch[2]);
-    const rejected = Number(runMatch[4]);
-    const failed = Number(runMatch[5]);
-    const parts = [];
-    if (published > 0) parts.push(`${published} \u5DF2\u53D1\u5E03`);
-    if (rejected > 0) parts.push(`${rejected} \u6821\u9A8C\u672A\u901A\u8FC7`);
-    if (failed > 0) parts.push(`${failed} \u6267\u884C\u5931\u8D25`);
-    const sample = problemIds.length > 0 ? `\uFF08${problemIds.slice(0, 2).join("\u3001")}${problemIds.length > 2 ? ` \u7B49 ${problemIds.length} \u9879` : ""}\uFF09` : "";
-    const stopSuffix = stoppedLine ? ` \xB7 ${stoppedLine}` : "";
-    return `\u90E8\u5206\u8BCD\u6761\u672A\u901A\u8FC7\uFF1A${parts.join("\uFF0C")}${sample}${stopSuffix}\uFF0C\u53EF\u70B9\u51FB\u300C\u7EED\u8DD1\u5931\u8D25\u8BCD\u6761\u300D\u6216\u5DE6\u4FA7\u7EA2\u70B9\u91CD\u8BD5`;
-  }
-  const meaningful = lines.filter(
-    (l) => !l.toLowerCase().startsWith("next:")
-  );
-  const last = meaningful.pop() ?? "";
-  return last || `rwiki ${action} failed (exit ${exitCode})`;
-}
-function getReleaseTargetSuffix() {
-  const osMap = {
-    darwin: "darwin",
-    linux: "linux",
-    win32: "windows"
-  };
-  const archMap = {
-    arm64: "arm64",
-    x64: "amd64"
-  };
-  const goOs = osMap[process.platform];
-  const goArch = archMap[process.arch];
-  if (!goOs || !goArch) return null;
-  const isZip = goOs === "windows";
-  return {
-    suffix: `_${goOs}_${goArch}.${isZip ? "zip" : "tar.gz"}`,
-    isZip
-  };
-}
-function getDefaultInstallDir() {
-  const home = os5.homedir();
-  if (isWindows()) {
-    const localAppData = process.env.LOCALAPPDATA || path7.join(home, "AppData", "Local");
-    return path7.join(localAppData, "rwiki");
-  }
-  return path7.join(home, ".local", "bin");
-}
-async function findBinaryInDir(dir, binName) {
-  const entries = await fs7.readdir(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    const full = path7.join(dir, entry.name);
-    if (entry.isFile() && entry.name === binName) {
-      return full;
-    }
-    if (entry.isDirectory()) {
-      const nested = await findBinaryInDir(full, binName);
-      if (nested) return nested;
-    }
-  }
-  return null;
-}
-async function fetchWithTimeout(url2, headers, timeoutMs) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url2, { headers, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-var FALLBACK_RWIKI_RELEASE_TAG = "v0.3.0";
-var SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
-function parseChecksumForAsset(checksumText, assetName) {
-  for (const rawLine of checksumText.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#")) continue;
-    const match = line.match(/^([0-9a-fA-F]{64})\s+\*?(.+)$/);
-    if (!match) continue;
-    const [, hash2, fileField] = match;
-    const normalizedFile = fileField.trim().replace(/^\.\//, "");
-    if (normalizedFile === assetName) {
-      return hash2.toLowerCase();
-    }
-  }
-  return null;
-}
-function verifyArchiveSha256(archiveBuf, checksumText, assetName) {
-  const expectedHash = parseChecksumForAsset(checksumText, assetName);
-  if (!expectedHash || !SHA256_HEX_RE.test(expectedHash)) {
-    return {
-      ok: false,
-      error: `\u6821\u9A8C\u4E2D\u6B62\uFF1Achecksums.txt \u4E2D\u7F3A\u5C11 ${assetName} \u7684\u6709\u6548 SHA-256 \u6821\u9A8C\u548C\uFF0C\u5DF2\u505C\u6B62\u5B89\u88C5`
-    };
-  }
-  const actualHash = crypto5.createHash("sha256").update(archiveBuf).digest("hex").toLowerCase();
-  const expectedBuf = Buffer.from(expectedHash, "hex");
-  const actualBuf = Buffer.from(actualHash, "hex");
-  if (expectedBuf.length !== actualBuf.length || !crypto5.timingSafeEqual(expectedBuf, actualBuf)) {
-    return {
-      ok: false,
-      error: `\u6821\u9A8C\u5931\u8D25\uFF1A${assetName} SHA-256 \u4E0D\u5339\u914D (expected ${expectedHash.slice(0, 12)}, got ${actualHash.slice(0, 12)})\uFF0C\u5DF2\u505C\u6B62\u5B89\u88C5`
-    };
-  }
-  return { ok: true, sha256: actualHash };
-}
-var RELEASE_TAG_RE = /^v?[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/;
-function isValidReleaseTag(tag) {
-  return RELEASE_TAG_RE.test(tag);
-}
-async function resolveLatestReleaseTag() {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15e3);
-  try {
-    const resp = await fetch(
-      "https://github.com/edynasty/RepoWiki/releases/latest",
-      {
-        method: "HEAD",
-        redirect: "manual",
-        headers: { "User-Agent": "codex-plugin-repowiki" },
-        signal: controller.signal
-      }
-    );
-    const loc = resp.headers.get("location") ?? resp.url ?? "";
-    const match = loc.match(/\/releases\/tag\/([^/?#]+)/);
-    if (match?.[1]) {
-      const decoded = decodeURIComponent(match[1]);
-      if (isValidReleaseTag(decoded)) {
-        return decoded;
-      }
-    }
-    return FALLBACK_RWIKI_RELEASE_TAG;
-  } catch {
-    return FALLBACK_RWIKI_RELEASE_TAG;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-async function installFromGithubRelease() {
-  const target = getReleaseTargetSuffix();
-  if (!target) {
-    return {
-      ok: false,
-      rwikiPath: "",
-      rwikiVersion: "",
-      message: `\u6682\u4E0D\u652F\u6301\u5F53\u524D\u5E73\u53F0\u9884\u7F16\u8BD1\u5305 (${process.platform}/${process.arch})`
-    };
-  }
-  const tag = await resolveLatestReleaseTag();
-  if (!isValidReleaseTag(tag)) {
-    throw new Error(`\u65E0\u6548\u7684 Release \u6807\u7B7E: ${tag}`);
-  }
-  const ver = tag.replace(/^v/, "");
-  const assetName = `rwiki_${ver}${target.suffix}`;
-  const baseDownload = `https://github.com/edynasty/RepoWiki/releases/download/${encodeURIComponent(tag)}`;
-  const assetUrl = `${baseDownload}/${assetName}`;
-  const checksumsUrl = `${baseDownload}/checksums.txt`;
-  const tmpDir = await fs7.mkdtemp(path7.join(os5.tmpdir(), "rwiki-install-"));
-  try {
-    const archivePath = path7.resolve(tmpDir, assetName);
-    if (path7.dirname(archivePath) !== path7.resolve(tmpDir)) {
-      throw new Error(`\u975E\u6CD5\u7684\u5B89\u88C5\u5305\u6587\u4EF6\u540D: ${assetName}`);
-    }
-    const dlResp = await fetchWithTimeout(
-      assetUrl,
-      { "User-Agent": "codex-plugin-repowiki" },
-      6e4
-    );
-    if (!dlResp.ok) {
-      throw new Error(`\u4E0B\u8F7D ${assetName} \u5931\u8D25 (HTTP ${dlResp.status})`);
-    }
-    const archiveBuf = Buffer.from(await dlResp.arrayBuffer());
-    await fs7.writeFile(archivePath, archiveBuf);
-    const sumResp = await fetchWithTimeout(
-      checksumsUrl,
-      { "User-Agent": "codex-plugin-repowiki" },
-      15e3
-    );
-    if (!sumResp.ok) {
-      throw new Error(
-        `\u6821\u9A8C\u4E2D\u6B62\uFF1A\u65E0\u6CD5\u83B7\u53D6 Release ${tag} \u7684 checksums.txt (HTTP ${sumResp.status})\uFF0C\u5DF2\u505C\u6B62\u5B89\u88C5`
-      );
-    }
-    const sumText = await sumResp.text();
-    const verifyResult = verifyArchiveSha256(archiveBuf, sumText, assetName);
-    if (!verifyResult.ok) {
-      throw new Error(verifyResult.error);
-    }
-    const extractDir = path7.join(tmpDir, "extract");
-    await fs7.mkdir(extractDir, { recursive: true });
-    if (target.isZip) {
-      await execCommand(
-        "powershell",
-        [
-          "-NoProfile",
-          "-Command",
-          "Expand-Archive -LiteralPath $env:RWIKI_ZIP -DestinationPath $env:RWIKI_DST -Force"
-        ],
-        {
-          env: buildAugmentedEnv({
-            RWIKI_ZIP: archivePath,
-            RWIKI_DST: extractDir
-          }),
-          timeout: 3e4
-        }
-      );
-    } else {
-      await execCommand("tar", ["-xzf", archivePath, "-C", extractDir], {
-        env: buildAugmentedEnv(),
-        timeout: 3e4
-      });
-    }
-    const binName = isWindows() ? "rwiki.exe" : "rwiki";
-    const extractedBin = await findBinaryInDir(extractDir, binName);
-    if (!extractedBin) {
-      throw new Error(`\u89E3\u538B\u540E\u672A\u627E\u5230 ${binName}`);
-    }
-    const binStat = await fs7.lstat(extractedBin);
-    if (binStat.isSymbolicLink() || !binStat.isFile()) {
-      throw new Error(`\u89E3\u538B\u51FA\u7684 ${binName} \u4E0D\u662F\u666E\u901A\u6587\u4EF6\u6216\u4E3A\u7B26\u53F7\u94FE\u63A5\uFF0C\u5DF2\u62D2\u7EDD\u5B89\u88C5`);
-    }
-    const realExtractDir = await fs7.realpath(extractDir);
-    const realExtractedBin = await fs7.realpath(extractedBin);
-    const relBin = path7.relative(realExtractDir, realExtractedBin);
-    if (!relBin || relBin.startsWith("..") || path7.isAbsolute(relBin)) {
-      throw new Error(`\u89E3\u538B\u51FA\u7684 ${binName} \u89E3\u6790\u5230\u89E3\u538B\u76EE\u5F55\u4E4B\u5916\uFF0C\u5DF2\u62D2\u7EDD\u5B89\u88C5`);
-    }
-    const installDir = getDefaultInstallDir();
-    await fs7.mkdir(installDir, { recursive: true });
-    const installDirStat = await fs7.lstat(installDir);
-    if (installDirStat.isSymbolicLink() || !installDirStat.isDirectory()) {
-      throw new Error(`\u5B89\u88C5\u76EE\u5F55\u4E0D\u662F\u6709\u6548\u76EE\u5F55\u6216\u4E3A\u7B26\u53F7\u94FE\u63A5: ${installDir}`);
-    }
-    const finalPath = path7.join(installDir, binName);
-    const stagingPath = path7.join(installDir, `.${binName}.tmp-${process.pid}-${Date.now()}`);
-    await fs7.copyFile(realExtractedBin, stagingPath);
-    if (!isWindows()) {
-      await fs7.chmod(stagingPath, 493);
-    }
-    await fs7.rename(stagingPath, finalPath);
-    const { stdout } = await execCommand(finalPath, ["version"], {
-      env: buildAugmentedEnv(),
-      timeout: 8e3
-    });
-    const version2 = stdout.trim().split(/\r?\n/)[0]?.trim() || tag || "rwiki";
-    return {
-      ok: true,
-      rwikiPath: finalPath,
-      rwikiVersion: version2,
-      message: `\u5DF2\u4ECE GitHub Release (${tag}) \u5B89\u88C5 ${version2} \u81F3 ${finalPath}`
-    };
-  } finally {
-    await fs7.rm(tmpDir, { recursive: true, force: true }).catch(() => {
-    });
-  }
-}
-async function installViaGo() {
-  await execCommand(
-    "go",
-    ["install", "github.com/edynasty/RepoWiki/cmd/rwiki@latest"],
-    {
-      env: buildAugmentedEnv(),
-      timeout: 18e4
-    }
-  );
-  const bin = await resolveRwikiBinary();
-  if (!bin.available) {
-    throw new Error("go install \u5DF2\u6267\u884C\uFF0C\u4F46\u672A\u5728 PATH \u6216 ~/go/bin \u4E2D\u68C0\u6D4B\u5230 rwiki");
-  }
-  return {
-    ok: true,
-    rwikiPath: bin.path,
-    rwikiVersion: bin.version,
-    message: `\u5DF2\u901A\u8FC7 go install \u5B89\u88C5 ${bin.version} \u81F3 ${bin.path}`
-  };
-}
-async function installRwikiBinary(method = "release") {
-  invalidateRwikiBinaryCache();
-  if (method === "release") {
-    try {
-      const res = await installFromGithubRelease();
-      invalidateRwikiBinaryCache();
-      return { ...res, method: "github-release" };
-    } catch (err) {
-      return {
-        ok: false,
-        rwikiPath: "",
-        rwikiVersion: "",
-        method: "github-release",
-        message: `GitHub Release \u5B89\u88C5\u5931\u8D25\uFF1A${err instanceof Error ? err.message : String(err)}`
-      };
-    }
-  }
-  try {
-    const res = await installViaGo();
-    invalidateRwikiBinaryCache();
-    return { ...res, method: "go-install" };
-  } catch (err) {
-    return {
-      ok: false,
-      rwikiPath: "",
-      rwikiVersion: "",
-      method: "go-install",
-      message: `go install \u5B89\u88C5\u5931\u8D25\uFF1A${err instanceof Error ? err.message : String(err)}`
-    };
-  }
-}
-
-// src/core/export-engine.ts
-var EXPORT_MARKER_NAME = "rwiki-export.json";
-function isInsideDir2(parentDir, candidateDir) {
-  const normParent = path8.resolve(parentDir);
-  const normCandidate = path8.resolve(candidateDir);
-  if (normCandidate === normParent) return true;
-  const rel = path8.relative(normParent, normCandidate);
-  return Boolean(rel && !rel.startsWith("..") && !path8.isAbsolute(rel));
-}
-function resolveExportTargetDir(baseRoot, rawTargetDir, options) {
-  const trimmed = rawTargetDir.trim() || "docs/wiki";
-  const expanded = trimmed.replace(/^~(?=$|[\\/])/, os6.homedir());
-  let resolved = path8.isAbsolute(expanded) ? path8.resolve(expanded) : path8.resolve(baseRoot, expanded);
-  if (options?.splitByLanguage && options.language) {
-    const safeLang = options.language.replace(/[^A-Za-z0-9._-]/g, "_");
-    resolved = path8.join(resolved, safeLang);
-  }
-  return resolved;
-}
-async function validateExportTargetDir(resolvedTargetDir, forbiddenRoots) {
-  const canonicalTarget = await canonicalizeDir(resolvedTargetDir);
-  for (const root of forbiddenRoots) {
-    if (!root) continue;
-    const canonicalRoot = await canonicalizeDir(root);
-    const rwikiDir = path8.join(canonicalRoot, ".rwiki");
-    if (isInsideDir2(rwikiDir, canonicalTarget)) {
-      return `\u5BFC\u51FA\u76EE\u5F55\u4E0D\u80FD\u4F4D\u4E8E .rwiki/ \u5185\u90E8 (${resolvedTargetDir})\uFF0C\u8BF7\u6307\u5B9A\u9879\u76EE\u5185\u5176\u4ED6\u76EE\u5F55\uFF08\u5982 docs/wiki\uFF09\u6216\u5916\u90E8\u7EDD\u5BF9\u8DEF\u5F84`;
-    }
-  }
-  return null;
-}
-function stampBuffer(relPath, data) {
-  return {
-    path: relPath.replace(/\\/g, "/"),
-    size: data.length,
-    sha256: crypto6.createHash("sha256").update(data).digest("hex")
-  };
-}
-async function listRelativeFiles(dir, prefix = "") {
-  const result = [];
-  let entries;
-  try {
-    entries = await fs8.readdir(dir, { withFileTypes: true });
-  } catch {
-    return result;
-  }
-  for (const entry of entries) {
-    if (entry.isSymbolicLink()) continue;
-    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-    const full = path8.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      result.push(...await listRelativeFiles(full, rel));
-    } else if (entry.isFile()) {
-      result.push(rel);
-    }
-  }
-  return result.sort();
-}
-async function listRelativeMarkdownFiles(dir) {
-  const all = await listRelativeFiles(dir);
-  return all.filter((rel) => rel.endsWith(".md") && rel !== "index.md");
-}
-function isValidExportMarker(raw) {
-  if (!raw || typeof raw !== "object") return false;
-  const obj = raw;
-  if (obj.format !== "markdown" && obj.format !== "json") return false;
-  if (!Array.isArray(obj.files) || !obj.files.includes(EXPORT_MARKER_NAME)) {
-    return false;
-  }
-  return true;
-}
-function isSafeRelativeMarkerPath(raw) {
-  const normalized = raw.replace(/\\/g, "/");
-  if (!normalized || normalized.startsWith("/") || /^[A-Za-z]:/.test(normalized)) {
-    return null;
-  }
-  const parts = normalized.split("/");
-  if (parts.some((seg) => !seg || seg === "." || seg === "..")) {
-    return null;
-  }
-  return parts.join("/");
-}
-async function readExistingExportMarker(targetDir) {
-  const ownedMap = /* @__PURE__ */ new Map();
-  const markerPath = path8.join(targetDir, EXPORT_MARKER_NAME);
-  try {
-    const st = await fs8.lstat(markerPath);
-    if (!st.isFile() || st.isSymbolicLink()) {
-      return { valid: false, marker: null, ownedMap };
-    }
-    const text = await fs8.readFile(markerPath, "utf8");
-    const parsed = JSON.parse(text);
-    if (!isValidExportMarker(parsed)) {
-      return { valid: false, marker: null, ownedMap };
-    }
-    if (Array.isArray(parsed.owned)) {
-      for (const item of parsed.owned) {
-        if (item && typeof item.path === "string" && typeof item.size === "number" && typeof item.sha256 === "string" && /^[0-9a-f]{64}$/i.test(item.sha256)) {
-          const safeRel = isSafeRelativeMarkerPath(item.path);
-          if (!safeRel) continue;
-          ownedMap.set(safeRel, {
-            path: safeRel,
-            size: item.size,
-            sha256: item.sha256.toLowerCase()
-          });
-        }
-      }
-    }
-    return { valid: true, marker: parsed, ownedMap };
-  } catch {
-    return { valid: false, marker: null, ownedMap };
-  }
-}
-async function findExportConflicts(targetDir, plannedRelPaths) {
-  const { valid: hasValidMarker, ownedMap } = await readExistingExportMarker(targetDir);
-  const conflicts = [];
-  for (const rawRel of plannedRelPaths) {
-    const safeRel = isSafeRelativeMarkerPath(rawRel);
-    if (!safeRel) {
-      conflicts.push(path8.resolve(targetDir, rawRel));
-      continue;
-    }
-    const rel = safeRel;
-    const fullPath = path8.join(targetDir, ...rel.split("/"));
-    let st;
-    try {
-      st = await fs8.lstat(fullPath);
-    } catch {
-      continue;
-    }
-    if (rel === EXPORT_MARKER_NAME && hasValidMarker && st.isFile() && !st.isSymbolicLink()) {
-      continue;
-    }
-    if (!st.isFile() || st.isSymbolicLink()) {
-      conflicts.push(fullPath);
-      continue;
-    }
-    const stamp = ownedMap.get(rel);
-    if (!hasValidMarker || !stamp) {
-      conflicts.push(fullPath);
-      continue;
-    }
-    if (st.size !== stamp.size) {
-      conflicts.push(fullPath);
-      continue;
-    }
-    try {
-      const existingBuf = await fs8.readFile(fullPath);
-      const actualSha = crypto6.createHash("sha256").update(existingBuf).digest("hex").toLowerCase();
-      if (actualSha !== stamp.sha256) {
-        conflicts.push(fullPath);
-      }
-    } catch {
-      conflicts.push(fullPath);
-    }
-  }
-  return {
-    conflicts: [...new Set(conflicts)].sort(),
-    hasValidMarker,
-    ownedMap
-  };
-}
-function matchesModuleRule(entryId, entryPrefix, rawMarkdown) {
-  const cleanPrefix = entryPrefix.trim().replace(/^\/+|\/+$/g, "");
-  if (!cleanPrefix || cleanPrefix === "*") return true;
-  const normId = entryId.replace(/^\/+|\/+$/g, "");
-  if (normId === cleanPrefix || normId.startsWith(`${cleanPrefix}/`)) {
-    return true;
-  }
-  if (rawMarkdown) {
-    const endFm = rawMarkdown.startsWith("---\n") ? rawMarkdown.indexOf("\n---\n", 4) : -1;
-    if (endFm > 0) {
-      const fm = rawMarkdown.slice(4, endFm);
-      if (fm.includes(` ${cleanPrefix}/`) || fm.includes(`'${cleanPrefix}/`) || fm.includes(`"${cleanPrefix}/`) || fm.includes(`path: ${cleanPrefix}/`)) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-function extractTitleAndSummary(rawMarkdown, fallbackId) {
-  if (!rawMarkdown.startsWith("---\n")) {
-    return { title: fallbackId, summary: "" };
-  }
-  const end = rawMarkdown.indexOf("\n---\n", 4);
-  if (end === -1) return { title: fallbackId, summary: "" };
-  const fm = rawMarkdown.slice(4, end);
-  const titleMatch = fm.match(/^title:\s*['"]?(.+?)['"]?\s*$/m);
-  const summaryMatch = fm.match(/^summary:\s*['"]?(.+?)['"]?\s*$/m);
-  return {
-    title: titleMatch?.[1]?.trim() || fallbackId,
-    summary: summaryMatch?.[1]?.trim() || ""
-  };
-}
-var DARWIN_SYSTEM_SYMLINK_ROOTS = /* @__PURE__ */ new Set(["/tmp", "/var", "/etc"]);
-function isErrnoCode(err, code) {
-  return err?.code === code;
-}
-function commonAncestorDir(a, b) {
-  const pa = path8.resolve(a);
-  const pb = path8.resolve(b);
-  const rootA = path8.parse(pa).root;
-  const rootB = path8.parse(pb).root;
-  if (rootA !== rootB) return rootB;
-  const partsA = pa.slice(rootA.length).split(path8.sep).filter(Boolean);
-  const partsB = pb.slice(rootB.length).split(path8.sep).filter(Boolean);
-  const shared2 = [];
-  const len = Math.min(partsA.length, partsB.length);
-  for (let i = 0; i < len; i++) {
-    if (partsA[i] !== partsB[i]) break;
-    shared2.push(partsA[i]);
-  }
-  return path8.join(rootB, ...shared2);
-}
-async function checkSegmentsForSymlinks(startDir, targetPath) {
-  const normStart = path8.resolve(startDir);
-  const normEnd = path8.resolve(targetPath);
-  const rel = path8.relative(normStart, normEnd);
-  if (!rel || rel.startsWith("..") || path8.isAbsolute(rel)) {
-    return null;
-  }
-  const segments = rel.split(path8.sep).filter(Boolean);
-  let cur = normStart;
-  for (const seg of segments) {
-    cur = path8.join(cur, seg);
-    const isDarwinRootAlias = process.platform === "darwin" && DARWIN_SYSTEM_SYMLINK_ROOTS.has(cur);
-    try {
-      const st = await fs8.lstat(cur);
-      if (st.isSymbolicLink() && !isDarwinRootAlias) {
-        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u5BFC\u51FA\u8DEF\u5F84\u5305\u542B\u7B26\u53F7\u94FE\u63A5\u76EE\u5F55 (${cur})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
-      }
-      if (!st.isDirectory() && !isDarwinRootAlias) {
-        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u5BFC\u51FA\u8DEF\u5F84\u5305\u542B\u975E\u76EE\u5F55 (${cur})`;
-      }
-    } catch (err) {
-      if (isErrnoCode(err, "ENOENT")) break;
-      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u5BFC\u51FA\u76EE\u5F55 (${cur})`;
-    }
-  }
-  return null;
-}
-async function assertSafeTargetDirRoot(resolvedDir, opts) {
-  const normTarget = path8.resolve(resolvedDir);
-  const walkStartFor = (dest) => {
-    if (opts?.baseRoot) {
-      const normBase = path8.resolve(opts.baseRoot);
-      if (isInsideDir2(normBase, dest)) return normBase;
-      return commonAncestorDir(normBase, dest);
-    }
-    return path8.parse(dest).root;
-  };
-  if (opts?.selectedBaseDir) {
-    const normSelected = path8.resolve(opts.selectedBaseDir);
-    if (normSelected !== normTarget) {
-      const selSegErr = await checkSegmentsForSymlinks(
-        walkStartFor(normSelected),
-        normSelected
-      );
-      if (selSegErr) return selSegErr;
-      try {
-        const st = await fs8.lstat(normSelected);
-        if (st.isSymbolicLink()) {
-          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u6240\u9009\u5BFC\u51FA\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${normSelected})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
-        }
-        if (!st.isDirectory()) {
-          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u6240\u9009\u5BFC\u51FA\u8DEF\u5F84\u5DF2\u5B58\u5728\u4E14\u4E0D\u662F\u76EE\u5F55 (${normSelected})`;
-        }
-      } catch (err) {
-        if (!isErrnoCode(err, "ENOENT")) {
-          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u6240\u9009\u5BFC\u51FA\u76EE\u5F55 (${normSelected})`;
-        }
-      }
-    }
-  }
-  const targetSegErr = await checkSegmentsForSymlinks(
-    walkStartFor(normTarget),
-    normTarget
-  );
-  if (targetSegErr) return targetSegErr;
-  let targetExists = false;
-  try {
-    const st = await fs8.lstat(normTarget);
-    targetExists = true;
-    if (st.isSymbolicLink()) {
-      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u5BFC\u51FA\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${normTarget})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
-    }
-    if (!st.isDirectory()) {
-      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u5BFC\u51FA\u8DEF\u5F84\u5DF2\u5B58\u5728\u4E14\u4E0D\u662F\u76EE\u5F55 (${normTarget})`;
-    }
-  } catch (err) {
-    if (!isErrnoCode(err, "ENOENT")) {
-      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u76EE\u6807\u5BFC\u51FA\u76EE\u5F55 (${normTarget})`;
-    }
-  }
-  if (!targetExists) {
-    let cur = path8.dirname(normTarget);
-    while (true) {
-      try {
-        const st = await fs8.lstat(cur);
-        const isDarwinRootAlias = process.platform === "darwin" && DARWIN_SYSTEM_SYMLINK_ROOTS.has(cur);
-        if (st.isSymbolicLink() && !isDarwinRootAlias) {
-          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u5BFC\u51FA\u76EE\u5F55\u7684\u7236\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${cur})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
-        }
-        if (!st.isDirectory() && !isDarwinRootAlias) {
-          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u5BFC\u51FA\u76EE\u5F55\u7684\u7236\u8DEF\u5F84\u4E0D\u662F\u76EE\u5F55 (${cur})`;
-        }
-        break;
-      } catch (err) {
-        if (!isErrnoCode(err, "ENOENT")) {
-          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u5BFC\u51FA\u7236\u76EE\u5F55 (${cur})`;
-        }
-      }
-      const parent = path8.dirname(cur);
-      if (parent === cur) break;
-      cur = parent;
-    }
-  }
-  if (opts?.selectedBaseDir) {
-    const normSelected = path8.resolve(opts.selectedBaseDir);
-    if (normSelected !== normTarget) {
-      const canonicalSelected = await canonicalizeDir(normSelected);
-      const canonicalTarget = await canonicalizeDir(normTarget);
-      if (!isInsideDir2(canonicalSelected, canonicalTarget)) {
-        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u76EE\u5F55\u89E3\u6790\u5230\u6240\u9009\u5BFC\u51FA\u76EE\u5F55\u4E4B\u5916 (${normTarget} -> ${canonicalTarget})`;
-      }
-    }
-  }
-  return null;
-}
-async function assertSafeExportPaths(targetDir, plannedRelPaths, rootOpts) {
-  const rootErr = await assertSafeTargetDirRoot(targetDir, rootOpts);
-  if (rootErr) return rootErr;
-  const normTarget = path8.resolve(targetDir);
-  const canonicalTarget = await canonicalizeDir(normTarget);
-  for (const rawRel of plannedRelPaths) {
-    const safeRel = isSafeRelativeMarkerPath(rawRel);
-    if (!safeRel) {
-      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u5305\u542B\u975E\u6CD5\u5BFC\u51FA\u8DEF\u5F84 (${rawRel})`;
-    }
-    const parts = safeRel.split("/");
-    let cur = normTarget;
-    for (let i = 0; i < parts.length - 1; i++) {
-      cur = path8.join(cur, parts[i]);
-      let exists = false;
-      try {
-        const st = await fs8.lstat(cur);
-        exists = true;
-        if (st.isSymbolicLink()) {
-          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${cur})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
-        }
-        if (!st.isDirectory()) {
-          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u8DEF\u5F84\u5DF2\u5B58\u5728\u4E14\u4E0D\u662F\u76EE\u5F55 (${cur})`;
-        }
-      } catch (err) {
-        if (!isErrnoCode(err, "ENOENT")) {
-          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u76EE\u6807\u7236\u76EE\u5F55 (${cur})`;
-        }
-      }
-      if (exists) {
-        const canonicalCur = await canonicalizeDir(cur);
-        if (canonicalCur === canonicalTarget || !isInsideDir2(canonicalTarget, canonicalCur)) {
-          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u76EE\u5F55\u89E3\u6790\u5230\u5BFC\u51FA\u76EE\u5F55\u4E4B\u5916 (${cur} -> ${canonicalCur})`;
-        }
-      } else {
-        break;
-      }
-    }
-    const fullPath = path8.join(normTarget, ...parts);
-    try {
-      const st = await fs8.lstat(fullPath);
-      if (st.isSymbolicLink()) {
-        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u6587\u4EF6\u662F\u7B26\u53F7\u94FE\u63A5 (${fullPath})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u8986\u76D6\u76EE\u6807`;
-      }
-      if (!st.isFile()) {
-        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u8DEF\u5F84\u5DF2\u5B58\u5728\u4E14\u4E0D\u662F\u666E\u901A\u6587\u4EF6 (${fullPath})`;
-      }
-    } catch (err) {
-      if (!isErrnoCode(err, "ENOENT")) {
-        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u76EE\u6807\u6587\u4EF6 (${fullPath})`;
-      }
-    }
-    const canonicalLeaf = await canonicalizeDir(fullPath);
-    if (canonicalLeaf === canonicalTarget || !isInsideDir2(canonicalTarget, canonicalLeaf)) {
-      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u6587\u4EF6\u89E3\u6790\u5230\u5BFC\u51FA\u76EE\u5F55\u4E4B\u5916 (${fullPath} -> ${canonicalLeaf})`;
-    }
-  }
-  return null;
-}
-async function ensureSafeTargetRootExists(targetDir, rootOpts) {
-  const rootErr = await assertSafeTargetDirRoot(targetDir, rootOpts);
-  if (rootErr) throw new Error(rootErr);
-  await fs8.mkdir(targetDir, { recursive: true });
-  const postErr = await assertSafeTargetDirRoot(targetDir, rootOpts);
-  if (postErr) throw new Error(postErr);
-  return fs8.realpath(targetDir);
-}
-async function writeFileNoFollow(targetDir, rel, data, opts) {
-  const safeRel = isSafeRelativeMarkerPath(rel);
-  if (!safeRel) {
-    throw new Error(`\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u5305\u542B\u975E\u6CD5\u5BFC\u51FA\u8DEF\u5F84 (${rel})`);
-  }
-  const safetyErr = await assertSafeExportPaths(
-    targetDir,
-    [safeRel],
-    opts.rootOpts
-  );
-  if (safetyErr) {
-    throw new Error(safetyErr);
-  }
-  const normTarget = path8.resolve(targetDir);
-  const canonicalTarget = await ensureSafeTargetRootExists(
-    normTarget,
-    opts.rootOpts
-  );
-  const parts = safeRel.split("/");
-  let cur = normTarget;
-  for (let i = 0; i < parts.length - 1; i++) {
-    cur = path8.join(cur, parts[i]);
-    try {
-      const st = await fs8.lstat(cur);
-      if (st.isSymbolicLink()) {
-        throw new Error(`\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${cur})`);
-      }
-      if (!st.isDirectory()) {
-        throw new Error(`\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u8DEF\u5F84\u4E0D\u662F\u76EE\u5F55 (${cur})`);
-      }
-    } catch (err) {
-      if (isErrnoCode(err, "ENOENT")) {
-        await fs8.mkdir(cur);
-      } else {
-        throw err;
-      }
-    }
-    const realCur = await fs8.realpath(cur);
-    if (realCur === canonicalTarget || !isInsideDir2(canonicalTarget, realCur)) {
-      throw new Error(
-        `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u76EE\u5F55\u89E3\u6790\u5230\u5BFC\u51FA\u76EE\u5F55\u4E4B\u5916 (${cur} -> ${realCur})`
-      );
-    }
-  }
-  const dstPath = path8.join(normTarget, ...parts);
-  const noFollow = fsConstants2.O_NOFOLLOW ?? 0;
-  const flags = fsConstants2.O_WRONLY | fsConstants2.O_CREAT | (opts.exclusive ? fsConstants2.O_EXCL : fsConstants2.O_TRUNC) | noFollow;
-  let handle = null;
-  try {
-    handle = await fs8.open(dstPath, flags, 420);
-    const fdStat = await handle.stat();
-    if (!fdStat.isFile()) {
-      throw new Error(`\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u8DEF\u5F84\u4E0D\u662F\u666E\u901A\u6587\u4EF6 (${dstPath})`);
-    }
-    let offset = 0;
-    while (offset < data.length) {
-      const { bytesWritten } = await handle.write(
-        data,
-        offset,
-        data.length - offset,
-        offset
-      );
-      if (bytesWritten <= 0) {
-        throw new Error(`\u5199\u5165\u5BFC\u51FA\u6587\u4EF6\u5931\u8D25 (${dstPath})`);
-      }
-      offset += bytesWritten;
-    }
-  } catch (err) {
-    if (isErrnoCode(err, "ELOOP")) {
-      throw new Error(
-        `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u6587\u4EF6\u662F\u7B26\u53F7\u94FE\u63A5 (${dstPath})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u8986\u76D6\u76EE\u6807`
-      );
-    }
-    throw err;
-  } finally {
-    await handle?.close().catch(() => {
-    });
-  }
-}
-async function copyStagedFilesSafely(stageDir, targetDir, relPaths, opts) {
-  const safetyErr = await assertSafeExportPaths(
-    targetDir,
-    relPaths,
-    opts.rootOpts
-  );
-  if (safetyErr) {
-    throw new Error(safetyErr);
-  }
-  await ensureSafeTargetRootExists(targetDir, opts.rootOpts);
-  for (const rel of relPaths) {
-    const src = path8.join(stageDir, ...rel.split("/"));
-    const data = await fs8.readFile(src);
-    await writeFileNoFollow(targetDir, rel, data, opts);
-  }
-}
-async function runWikiExport(params) {
-  const savedConfig = await getSpaceExportConfig(params.rootPath);
-  const format = params.formatOverride ?? savedConfig.format ?? "markdown";
-  const splitByLanguage = params.splitByLanguageOverride ?? savedConfig.splitByLanguage ?? false;
-  const allowOverwrite = Boolean(params.allowOverwrite);
-  const forbiddenRoots = [params.rootPath, params.effectiveRoot];
-  if (params.mode === "whole") {
-    const rawTarget = params.targetDirOverride?.trim() || savedConfig.defaultDir || "docs/wiki";
-    const selectedBaseDir = resolveExportTargetDir(params.rootPath, rawTarget);
-    const resolvedDir = resolveExportTargetDir(params.rootPath, rawTarget, {
-      splitByLanguage,
-      language: params.effectiveLanguage
-    });
-    const rootOpts = {
-      baseRoot: params.rootPath,
-      rawTargetDir: rawTarget,
-      selectedBaseDir
-    };
-    const validationErr = await validateExportTargetDir(resolvedDir, forbiddenRoots) ?? await assertSafeTargetDirRoot(resolvedDir, rootOpts);
-    if (validationErr) {
-      return {
-        ok: false,
-        targetDir: resolvedDir,
-        message: validationErr,
-        results: [
-          {
-            id: "whole",
-            label: "\u5168\u90E8\u6587\u6863",
-            entryPrefix: "",
-            targetDir: resolvedDir,
-            ok: false,
-            entries: 0,
-            message: validationErr
-          }
-        ]
-      };
-    }
-    const tmpStageDir2 = await fs8.mkdtemp(
-      path8.join(os6.tmpdir(), "rwiki-whole-export-")
-    );
-    try {
-      const stageRes = await execRwiki(
-        params.rwikiBinPath,
-        [
-          "-C",
-          params.effectiveRoot,
-          "export",
-          "--to",
-          tmpStageDir2,
-          "--format",
-          format
-        ],
-        { timeoutMs: 3e4, allowNonZero: true }
-      );
-      if (stageRes.exitCode !== 0) {
-        const msg2 = (stageRes.stderr || stageRes.stdout).trim() || "\u5BFC\u51FA\u5931\u8D25";
-        return {
-          ok: false,
-          targetDir: resolvedDir,
-          message: msg2,
-          results: [
-            {
-              id: "whole",
-              label: "\u5168\u90E8\u6587\u6863",
-              entryPrefix: "",
-              targetDir: resolvedDir,
-              ok: false,
-              entries: 0,
-              message: msg2
-            }
-          ]
-        };
-      }
-      const plannedFiles = await listRelativeFiles(tmpStageDir2);
-      const safetyErr = await assertSafeExportPaths(
-        resolvedDir,
-        plannedFiles,
-        rootOpts
-      );
-      if (safetyErr) {
-        return {
-          ok: false,
-          targetDir: resolvedDir,
-          message: safetyErr,
-          results: [
-            {
-              id: "whole",
-              label: "\u5168\u90E8\u6587\u6863",
-              entryPrefix: "",
-              targetDir: resolvedDir,
-              ok: false,
-              entries: 0,
-              message: safetyErr
-            }
-          ]
-        };
-      }
-      const { conflicts, hasValidMarker } = await findExportConflicts(
-        resolvedDir,
-        plannedFiles
-      );
-      if (conflicts.length > 0 && !allowOverwrite) {
-        const msg2 = `\u5BFC\u51FA\u5DF2\u4E2D\u6B62\uFF1A\u76EE\u6807\u76EE\u5F55\u5305\u542B ${conflicts.length} \u4E2A\u975E RepoWiki \u62E5\u6709\u6216\u5DF2\u88AB\u4FEE\u6539\u7684\u6587\u4EF6\uFF0C\u8BF7\u786E\u8BA4\u662F\u5426\u8986\u76D6`;
-        return {
-          ok: false,
-          targetDir: resolvedDir,
-          message: msg2,
-          requiresConfirmation: true,
-          conflictingFiles: conflicts,
-          results: [
-            {
-              id: "whole",
-              label: "\u5168\u90E8\u6587\u6863",
-              entryPrefix: "",
-              targetDir: resolvedDir,
-              ok: false,
-              entries: 0,
-              message: msg2
-            }
-          ]
-        };
-      }
-      try {
-        const exclusive = !hasValidMarker && !allowOverwrite && conflicts.length === 0;
-        await copyStagedFilesSafely(tmpStageDir2, resolvedDir, plannedFiles, {
-          exclusive,
-          rootOpts
-        });
-      } catch (err) {
-        const msg2 = err instanceof Error ? err.message : "\u5BFC\u51FA\u5199\u5165\u5931\u8D25";
-        return {
-          ok: false,
-          targetDir: resolvedDir,
-          message: msg2,
-          results: [
-            {
-              id: "whole",
-              label: "\u5168\u90E8\u6587\u6863",
-              entryPrefix: "",
-              targetDir: resolvedDir,
-              ok: false,
-              entries: 0,
-              message: msg2
-            }
-          ]
-        };
-      }
-      let exportedCount = 0;
-      try {
-        if (format === "json") {
-          const jsonRaw = await fs8.readFile(
-            path8.join(tmpStageDir2, "knowledge.json"),
-            "utf8"
-          );
-          const parsed = JSON.parse(jsonRaw);
-          exportedCount = Array.isArray(parsed.entries) ? parsed.entries.length : 0;
-        } else {
-          const markerRaw = await fs8.readFile(
-            path8.join(tmpStageDir2, EXPORT_MARKER_NAME),
-            "utf8"
-          );
-          const marker = JSON.parse(markerRaw);
-          exportedCount = Array.isArray(marker.entries) ? marker.entries.length : Array.isArray(marker.files) ? marker.files.filter(
-            (f) => f.endsWith(".md") && f !== "index.md"
-          ).length : 0;
-        }
-      } catch {
-      }
-      const msg = `\u5DF2\u5BFC\u51FA ${exportedCount > 0 ? `${exportedCount} \u7BC7\u6587\u6863` : "Wiki"}\u5230 ${resolvedDir}`;
-      return {
-        ok: true,
-        targetDir: resolvedDir,
-        message: msg,
-        results: [
-          {
-            id: "whole",
-            label: "\u5168\u90E8\u6587\u6863",
-            entryPrefix: "",
-            targetDir: resolvedDir,
-            ok: true,
-            entries: exportedCount,
-            message: msg
-          }
-        ]
-      };
-    } finally {
-      await fs8.rm(tmpStageDir2, { recursive: true, force: true }).catch(() => {
-      });
-    }
-  }
-  let rules = savedConfig.moduleExports ?? [];
-  const compositeInfo = await findCompositeByRootPath(params.rootPath);
-  if (rules.length === 0 && compositeInfo) {
-    rules = compositeInfo.composite.members.filter((m) => m.enabled && m.exportDir?.trim()).map((m) => ({
-      id: `member-${m.id}`,
-      label: m.moduleName,
-      entryPrefix: m.moduleName,
-      targetDir: m.exportDir.trim(),
-      enabled: true
-    }));
-  }
-  const selectedRules = params.moduleRuleIds?.length ? rules.filter((r) => params.moduleRuleIds.includes(r.id)) : rules.filter((r) => r.enabled);
-  if (selectedRules.length === 0) {
-    return {
-      ok: false,
-      targetDir: "",
-      message: "\u5C1A\u672A\u914D\u7F6E\u6216\u542F\u7528\u4EFB\u4F55\u6A21\u5757\u5BFC\u51FA\u89C4\u5219\uFF0C\u8BF7\u5148\u6DFB\u52A0\u6A21\u5757\u5BFC\u51FA\u76EE\u6807\u76EE\u5F55",
-      results: []
-    };
-  }
-  const tmpStageDir = await fs8.mkdtemp(
-    path8.join(os6.tmpdir(), "rwiki-mod-export-")
-  );
-  try {
-    const stageRes = await execRwiki(
-      params.rwikiBinPath,
-      [
-        "-C",
-        params.effectiveRoot,
-        "export",
-        "--to",
-        tmpStageDir,
-        "--format",
-        format
-      ],
-      { timeoutMs: 3e4, allowNonZero: true }
-    );
-    if (stageRes.exitCode !== 0) {
-      const msg = (stageRes.stderr || stageRes.stdout).trim() || "\u5BFC\u51FA\u6682\u5B58\u5931\u8D25";
-      return { ok: false, targetDir: "", message: msg, results: [] };
-    }
-    let stageMarker = {};
-    try {
-      const rawMarker = await fs8.readFile(
-        path8.join(tmpStageDir, EXPORT_MARKER_NAME),
-        "utf8"
-      );
-      stageMarker = JSON.parse(rawMarker);
-    } catch {
-      stageMarker = {};
-    }
-    let stageKnowledge = stageMarker;
-    if (format === "json") {
-      try {
-        const rawKnowledge = await fs8.readFile(
-          path8.join(tmpStageDir, "knowledge.json"),
-          "utf8"
-        );
-        stageKnowledge = JSON.parse(rawKnowledge);
-      } catch {
-        stageKnowledge = stageMarker;
-      }
-    }
-    const mdFiles = format === "markdown" ? await listRelativeMarkdownFiles(tmpStageDir) : [];
-    const mdContents = /* @__PURE__ */ new Map();
-    for (const rel of mdFiles) {
-      mdContents.set(
-        rel,
-        await fs8.readFile(path8.join(tmpStageDir, rel), "utf8")
-      );
-    }
-    const plans = [];
-    const allConflicts = [];
-    for (const rule of selectedRules) {
-      const matchingMember = compositeInfo?.composite.members.find(
-        (m) => m.moduleName === rule.entryPrefix || `member-${m.id}` === rule.id
-      );
-      const baseRoot = matchingMember?.sourcePath || params.rootPath;
-      const selectedBaseDir = resolveExportTargetDir(baseRoot, rule.targetDir);
-      const resolvedDir = resolveExportTargetDir(baseRoot, rule.targetDir, {
-        splitByLanguage,
-        language: params.effectiveLanguage
-      });
-      const rootOpts = {
-        baseRoot,
-        rawTargetDir: rule.targetDir,
-        selectedBaseDir
-      };
-      const validationErr = await validateExportTargetDir(resolvedDir, [
-        ...forbiddenRoots,
-        baseRoot
-      ]) ?? await assertSafeTargetDirRoot(resolvedDir, rootOpts);
-      if (validationErr) {
-        plans.push({
-          rule,
-          resolvedDir,
-          rootOpts,
-          validationErr,
-          filesToWrite: [],
-          entryCount: 0,
-          conflicts: [],
-          hasValidMarker: false
-        });
-        continue;
-      }
-      const filesToWrite = [];
-      let entryCount = 0;
-      if (format === "json") {
-        const allEntries = Array.isArray(stageKnowledge.entries) ? stageKnowledge.entries : [];
-        const matchedEntries = allEntries.filter((e) => {
-          const eid = String(e.id ?? "");
-          if (matchesModuleRule(eid, rule.entryPrefix)) return true;
-          const cleanPrefix = rule.entryPrefix.trim().replace(/^\/+|\/+$/g, "");
-          if (!cleanPrefix) return true;
-          const scopes = Array.isArray(e.scope) ? e.scope : [];
-          if (scopes.some((s) => s.replace(/^\//, "").startsWith(`${cleanPrefix}/`))) {
-            return true;
-          }
-          const sources = Array.isArray(e.sources) ? e.sources : [];
-          return sources.some(
-            (s) => String(s?.path ?? "").replace(/^\//, "").startsWith(`${cleanPrefix}/`)
-          );
-        });
-        entryCount = matchedEntries.length;
-        const subset = {
-          ...stageKnowledge,
-          moduleFilter: rule.entryPrefix || "*",
-          entries: matchedEntries
-        };
-        const knowledgeBuf = Buffer.from(
-          JSON.stringify(subset, null, 2) + "\n",
-          "utf8"
-        );
-        filesToWrite.push({ rel: "knowledge.json", data: knowledgeBuf });
-        const owned = [
-          stampBuffer("knowledge.json", knowledgeBuf)
-        ];
-        const markerBuf = Buffer.from(
-          JSON.stringify(
-            {
-              format: "json",
-              exported: stageMarker.exported ?? (/* @__PURE__ */ new Date()).toISOString(),
-              moduleFilter: rule.entryPrefix || "*",
-              label: rule.label,
-              files: ["knowledge.json", EXPORT_MARKER_NAME],
-              owned
-            },
-            null,
-            2
-          ) + "\n",
-          "utf8"
-        );
-        filesToWrite.push({ rel: EXPORT_MARKER_NAME, data: markerBuf });
-      } else {
-        const matchedRels = [];
-        for (const rel of mdFiles) {
-          const entryId = rel.replace(/\.md$/, "");
-          const content = mdContents.get(rel) ?? "";
-          if (matchesModuleRule(entryId, rule.entryPrefix, content)) {
-            matchedRels.push(rel);
-          }
-        }
-        entryCount = matchedRels.length;
-        const indexLines = [
-          `# ${rule.label} Wiki`,
-          "",
-          `Exported from RepoWiki (${params.effectiveLanguage}) \xB7 ${matchedRels.length} entries.`,
-          ""
-        ];
-        const writtenFiles = [];
-        const owned = [];
-        for (const rel of matchedRels) {
-          const content = mdContents.get(rel) ?? "";
-          const buf = Buffer.from(content, "utf8");
-          filesToWrite.push({ rel, data: buf });
-          writtenFiles.push(rel);
-          owned.push(stampBuffer(rel, buf));
-          const entryId = rel.replace(/\.md$/, "");
-          const { title, summary } = extractTitleAndSummary(content, entryId);
-          indexLines.push(
-            summary ? `- [${title}](${rel}): ${summary}` : `- [${title}](${rel})`
-          );
-        }
-        const indexBuf = Buffer.from(indexLines.join("\n") + "\n", "utf8");
-        filesToWrite.push({ rel: "index.md", data: indexBuf });
-        writtenFiles.push("index.md");
-        owned.push(stampBuffer("index.md", indexBuf));
-        writtenFiles.push(EXPORT_MARKER_NAME);
-        const markerBuf = Buffer.from(
-          JSON.stringify(
-            {
-              format: "markdown",
-              exported: stageMarker.exported ?? (/* @__PURE__ */ new Date()).toISOString(),
-              moduleFilter: rule.entryPrefix || "*",
-              label: rule.label,
-              files: writtenFiles,
-              owned
-            },
-            null,
-            2
-          ) + "\n",
-          "utf8"
-        );
-        filesToWrite.push({ rel: EXPORT_MARKER_NAME, data: markerBuf });
-      }
-      const safetyErr = await assertSafeExportPaths(
-        resolvedDir,
-        filesToWrite.map((f) => f.rel),
-        rootOpts
-      );
-      if (safetyErr) {
-        plans.push({
-          rule,
-          resolvedDir,
-          rootOpts,
-          validationErr: safetyErr,
-          filesToWrite: [],
-          entryCount: 0,
-          conflicts: [],
-          hasValidMarker: false
-        });
-        continue;
-      }
-      const { conflicts, hasValidMarker } = await findExportConflicts(
-        resolvedDir,
-        filesToWrite.map((f) => f.rel)
-      );
-      allConflicts.push(...conflicts);
-      plans.push({
-        rule,
-        resolvedDir,
-        rootOpts,
-        validationErr: null,
-        filesToWrite,
-        entryCount,
-        conflicts,
-        hasValidMarker
-      });
-    }
-    const firstHardErrPlan = plans.find((p) => p.validationErr !== null);
-    if (firstHardErrPlan) {
-      const results2 = plans.map((p) => ({
-        id: p.rule.id,
-        label: p.rule.label,
-        entryPrefix: p.rule.entryPrefix,
-        targetDir: p.resolvedDir,
-        ok: false,
-        entries: 0,
-        message: p.validationErr ?? "\u5BFC\u51FA\u5DF2\u4E2D\u6B62\uFF1A\u5176\u4ED6\u6A21\u5757\u5B58\u5728\u975E\u6CD5\u6216\u7B26\u53F7\u94FE\u63A5\u76EE\u6807\u8DEF\u5F84"
-      }));
-      return {
-        ok: false,
-        targetDir: firstHardErrPlan.resolvedDir,
-        message: firstHardErrPlan.validationErr,
-        results: results2
-      };
-    }
-    const uniqueConflicts = [...new Set(allConflicts)].sort();
-    if (uniqueConflicts.length > 0 && !allowOverwrite) {
-      const results2 = plans.map((p) => ({
-        id: p.rule.id,
-        label: p.rule.label,
-        entryPrefix: p.rule.entryPrefix,
-        targetDir: p.resolvedDir,
-        ok: false,
-        entries: 0,
-        message: p.conflicts.length > 0 ? `\u5B58\u5728 ${p.conflicts.length} \u4E2A\u51B2\u7A81\u6587\u4EF6\uFF0C\u5DF2\u505C\u6B62\u5199\u5165` : "\u7B49\u5F85\u8986\u76D6\u786E\u8BA4"
-      }));
-      return {
-        ok: false,
-        targetDir: plans[0]?.resolvedDir ?? "",
-        message: `\u5BFC\u51FA\u5DF2\u4E2D\u6B62\uFF1A\u76EE\u6807\u76EE\u5F55\u5305\u542B ${uniqueConflicts.length} \u4E2A\u975E RepoWiki \u62E5\u6709\u6216\u5DF2\u88AB\u4FEE\u6539\u7684\u6587\u4EF6\uFF0C\u8BF7\u786E\u8BA4\u662F\u5426\u8986\u76D6`,
-        requiresConfirmation: true,
-        conflictingFiles: uniqueConflicts,
-        results: results2
-      };
-    }
-    const results = [];
-    for (const plan of plans) {
-      try {
-        const safetyErr = await assertSafeExportPaths(
-          plan.resolvedDir,
-          plan.filesToWrite.map((f) => f.rel),
-          plan.rootOpts
-        );
-        if (safetyErr) {
-          throw new Error(safetyErr);
-        }
-        await ensureSafeTargetRootExists(plan.resolvedDir, plan.rootOpts);
-        const exclusive = !plan.hasValidMarker && !allowOverwrite && plan.conflicts.length === 0;
-        for (const file2 of plan.filesToWrite) {
-          await writeFileNoFollow(plan.resolvedDir, file2.rel, file2.data, {
-            exclusive,
-            rootOpts: plan.rootOpts
-          });
-        }
-        results.push({
-          id: plan.rule.id,
-          label: plan.rule.label,
-          entryPrefix: plan.rule.entryPrefix,
-          targetDir: plan.resolvedDir,
-          ok: true,
-          entries: plan.entryCount,
-          message: format === "json" ? `\u5DF2\u5BFC\u51FA ${plan.entryCount} \u6761 JSON \u8BCD\u6761\u5230 ${plan.resolvedDir}` : `\u5DF2\u5BFC\u51FA ${plan.entryCount} \u7BC7\u6587\u6863\u5230 ${plan.resolvedDir}`
-        });
-      } catch (err) {
-        const errMsg = err instanceof Error ? err.message : "\u6A21\u5757\u5BFC\u51FA\u5199\u5165\u5931\u8D25";
-        results.push({
-          id: plan.rule.id,
-          label: plan.rule.label,
-          entryPrefix: plan.rule.entryPrefix,
-          targetDir: plan.resolvedDir,
-          ok: false,
-          entries: 0,
-          message: errMsg
-        });
-      }
-    }
-    const okCount = results.filter((r) => r.ok).length;
-    const totalEntries = results.reduce((sum, r) => sum + r.entries, 0);
-    const firstFailed = results.find((r) => !r.ok);
-    return {
-      ok: okCount === results.length,
-      targetDir: results[0]?.targetDir ?? "",
-      message: okCount === results.length ? `\u5DF2\u5B8C\u6210 ${okCount} \u4E2A\u6A21\u5757\u5BFC\u51FA\uFF08\u5171 ${totalEntries} \u7BC7\u6587\u6863\uFF09` : firstFailed?.message || `${okCount}/${results.length} \u4E2A\u6A21\u5757\u5BFC\u51FA\u6210\u529F`,
-      results
-    };
-  } finally {
-    await fs8.rm(tmpStageDir, { recursive: true, force: true }).catch(() => {
-    });
-  }
-}
-
-// src/core/github-pages-sync.ts
-import { execFile as execFile3 } from "node:child_process";
-import * as crypto8 from "node:crypto";
-import * as fs10 from "node:fs/promises";
-import * as os8 from "node:os";
-import * as path10 from "node:path";
-import { promisify as promisify2 } from "node:util";
-
 // src/core/github-wiki-sync.ts
-import { execFile as execFile2 } from "node:child_process";
-import * as crypto7 from "node:crypto";
-import * as fs9 from "node:fs/promises";
-import * as os7 from "node:os";
-import * as path9 from "node:path";
-import { promisify } from "node:util";
-var execFileAsync = promisify(execFile2);
+var execFileAsync = promisify(execFile);
 var GITHUB_WIKI_WORKFLOW_REL_PATH = ".github/workflows/sync-wiki.yml";
 async function runGit(cwd, args, timeoutMs = 5e3) {
   try {
@@ -36008,10 +32828,10 @@ async function inspectGithubWikiSync(rootPath, options) {
   const parsed = parseGithubRemoteUrl(remoteUrl);
   const originBranch = originHead.replace(/^origin\//, "");
   const defaultBranch = sanitizeBranchName(originBranch) || sanitizeBranchName(curBranch) || "main";
-  const workflowPath = path9.join(rootPath, GITHUB_WIKI_WORKFLOW_REL_PATH);
+  const workflowPath = path3.join(rootPath, GITHUB_WIKI_WORKFLOW_REL_PATH);
   let workflowExists = false;
   try {
-    const st = await fs9.lstat(workflowPath);
+    const st = await fs3.lstat(workflowPath);
     workflowExists = !st.isSymbolicLink() && st.isFile();
   } catch {
     workflowExists = false;
@@ -36021,10 +32841,10 @@ async function inspectGithubWikiSync(rootPath, options) {
   const uncommittedKnowledgeCount = knowledgePorcelain ? knowledgePorcelain.split("\n").map((l) => l.trim()).filter((l) => l && !l.endsWith(".gitkeep")).length : 0;
   let hasKnowledge = false;
   try {
-    const kDir = path9.join(rootPath, ".rwiki", "knowledge");
-    const st = await fs9.lstat(kDir);
+    const kDir = path3.join(rootPath, ".rwiki", "knowledge");
+    const st = await fs3.lstat(kDir);
     if (!st.isSymbolicLink() && st.isDirectory()) {
-      const items = await fs9.readdir(kDir);
+      const items = await fs3.readdir(kDir);
       hasKnowledge = items.some((n) => n !== ".gitkeep");
     }
   } catch {
@@ -36119,13 +32939,13 @@ function rewriteBodyForGithubWiki(body, ownerRepo, branch, knownFileSet) {
   return out.join("\n");
 }
 async function renderKnowledgeToGithubWikiDir(rootPath, wikiDir, ownerRepo, branch, repoName, headSha) {
-  const rwikiDir = path9.join(rootPath, ".rwiki");
-  const rwikiStat = await fs9.lstat(rwikiDir);
+  const rwikiDir = path3.join(rootPath, ".rwiki");
+  const rwikiStat = await fs3.lstat(rwikiDir);
   if (rwikiStat.isSymbolicLink() || !rwikiStat.isDirectory()) {
     throw new Error(".rwiki is a symbolic link or not a regular directory");
   }
-  const knowledgeDir = path9.join(rwikiDir, "knowledge");
-  const knowledgeStat = await fs9.lstat(knowledgeDir);
+  const knowledgeDir = path3.join(rwikiDir, "knowledge");
+  const knowledgeStat = await fs3.lstat(knowledgeDir);
   if (knowledgeStat.isSymbolicLink() || !knowledgeStat.isDirectory()) {
     throw new Error(".rwiki/knowledge is a symbolic link or not a regular directory");
   }
@@ -36138,23 +32958,23 @@ async function renderKnowledgeToGithubWikiDir(rootPath, wikiDir, ownerRepo, bran
     if (depth > 5) return;
     let items;
     try {
-      items = await fs9.readdir(dir, { withFileTypes: true });
+      items = await fs3.readdir(dir, { withFileTypes: true });
     } catch {
       return;
     }
     for (const item of items) {
       if (item.isSymbolicLink()) continue;
-      const full = path9.join(dir, item.name);
+      const full = path3.join(dir, item.name);
       if (item.isDirectory()) {
         await walk(full, prefix ? `${prefix}/${item.name}` : item.name, depth + 1);
       } else if (item.isFile() && item.name.endsWith(".md")) {
-        const st = await fs9.lstat(full).catch(() => null);
+        const st = await fs3.lstat(full).catch(() => null);
         if (!st || st.isSymbolicLink() || !st.isFile() || st.size > 4 * 1024 * 1024) {
           continue;
         }
         const rel = prefix ? `${prefix}/${item.name}` : item.name;
         const id = rel.replace(/\.md$/i, "");
-        const raw = await fs9.readFile(full, "utf8");
+        const raw = await fs3.readFile(full, "utf8");
         const parsed = parseEntryFrontmatter(raw, id);
         entries.push({
           id,
@@ -36170,10 +32990,10 @@ async function renderKnowledgeToGithubWikiDir(rootPath, wikiDir, ownerRepo, bran
   };
   await walk(knowledgeDir, "", 0);
   entries.sort((a, b) => a.id.localeCompare(b.id));
-  const manifestPath = path9.join(wikiDir, ".repowiki-managed.json");
+  const manifestPath = path3.join(wikiDir, ".repowiki-managed.json");
   let prevManaged = [];
   try {
-    const raw = await fs9.readFile(manifestPath, "utf8");
+    const raw = await fs3.readFile(manifestPath, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
       prevManaged = parsed.filter((x) => typeof x === "string");
@@ -36262,14 +33082,14 @@ async function renderKnowledgeToGithubWikiDir(rootPath, wikiDir, ownerRepo, bran
   }
   for (const oldFile of prevManaged) {
     if (!nextFiles.has(oldFile) && !oldFile.includes("/") && !oldFile.includes("\\") && oldFile.endsWith(".md")) {
-      await fs9.rm(path9.join(wikiDir, oldFile), { force: true }).catch(() => {
+      await fs3.rm(path3.join(wikiDir, oldFile), { force: true }).catch(() => {
       });
     }
   }
   for (const [fileName, content] of nextFiles.entries()) {
-    await fs9.writeFile(path9.join(wikiDir, fileName), content, "utf8");
+    await fs3.writeFile(path3.join(wikiDir, fileName), content, "utf8");
   }
-  await fs9.writeFile(
+  await fs3.writeFile(
     manifestPath,
     JSON.stringify(Array.from(nextFiles.keys()).sort(), null, 2) + "\n",
     "utf8"
@@ -36278,7 +33098,7 @@ async function renderKnowledgeToGithubWikiDir(rootPath, wikiDir, ownerRepo, bran
 }
 var pushLocks = /* @__PURE__ */ new Map();
 function pushGithubWikiNow(rootPath) {
-  const key = path9.resolve(rootPath);
+  const key = path3.resolve(rootPath);
   const prev = pushLocks.get(key) ?? Promise.resolve();
   const next = prev.catch(() => void 0).then(() => pushGithubWikiNowInternal(rootPath));
   pushLocks.set(key, next);
@@ -36335,7 +33155,7 @@ async function pushGithubWikiNowInternal(rootPath) {
       message: msg
     };
   }
-  const tmpDir = await fs9.mkdtemp(path9.join(os7.tmpdir(), "rwiki-gh-wiki-"));
+  const tmpDir = await fs3.mkdtemp(path3.join(os3.tmpdir(), "rwiki-gh-wiki-"));
   try {
     const cloneRes = await runGitDetailed(
       tmpDir,
@@ -36372,7 +33192,7 @@ ${cloneRes.stdout}`.toLowerCase();
       checkedAt: Date.now()
     });
     const headSha = await runGit(rootPath, ["rev-parse", "HEAD"]);
-    const repoName = status.ownerRepo.split("/")[1] || path9.basename(rootPath);
+    const repoName = status.ownerRepo.split("/")[1] || path3.basename(rootPath);
     const { pages } = await renderKnowledgeToGithubWikiDir(
       rootPath,
       tmpDir,
@@ -36453,7 +33273,7 @@ ${cloneRes.stdout}`.toLowerCase();
       message: msg
     };
   } finally {
-    await fs9.rm(tmpDir, { recursive: true, force: true }).catch(() => {
+    await fs3.rm(tmpDir, { recursive: true, force: true }).catch(() => {
     });
   }
 }
@@ -36470,11 +33290,11 @@ async function installGithubWikiSyncWorkflow(rootPath, requestedBranches) {
     };
   }
   const branches = requestedBranches && requestedBranches.length > 0 ? requestedBranches : Array.from(new Set([status.defaultBranch, "main", "master"].filter(Boolean)));
-  const workflowsDir = path9.join(rootPath, ".github", "workflows");
-  const workflowPath = path9.join(workflowsDir, "sync-wiki.yml");
+  const workflowsDir = path3.join(rootPath, ".github", "workflows");
+  const workflowPath = path3.join(workflowsDir, "sync-wiki.yml");
   await assertConfinedNoSymlinkPath(
     rootPath,
-    path9.join(rootPath, ".github"),
+    path3.join(rootPath, ".github"),
     ".github directory"
   );
   await assertConfinedNoSymlinkPath(
@@ -36487,11 +33307,11 @@ async function installGithubWikiSyncWorkflow(rootPath, requestedBranches) {
     workflowPath,
     "GitHub Actions workflow file"
   );
-  await fs9.mkdir(workflowsDir, { recursive: true });
+  await fs3.mkdir(workflowsDir, { recursive: true });
   const content = buildGithubWikiSyncWorkflowYaml(branches);
-  const tmpPath = `${workflowPath}.tmp-${process.pid}-${crypto7.randomUUID()}`;
-  await fs9.writeFile(tmpPath, content, { encoding: "utf8", mode: 420 });
-  await fs9.rename(tmpPath, workflowPath);
+  const tmpPath = `${workflowPath}.tmp-${process.pid}-${crypto3.randomUUID()}`;
+  await fs3.writeFile(tmpPath, content, { encoding: "utf8", mode: 420 });
+  await fs3.rename(tmpPath, workflowPath);
   return {
     ok: true,
     workflowPath,
@@ -36500,6 +33320,1564 @@ async function installGithubWikiSyncWorkflow(rootPath, requestedBranches) {
     wikiUrl: status.wikiUrl,
     message: `\u5DF2\u751F\u6210 ${GITHUB_WIKI_WORKFLOW_REL_PATH}\uFF08\u76D1\u542C\u5206\u652F\uFF1A${branches.join(", ")}\uFF09`
   };
+}
+
+// src/core/rwiki.ts
+import * as crypto4 from "node:crypto";
+import { constants as fsConstants } from "node:fs";
+import * as fs5 from "node:fs/promises";
+import * as os5 from "node:os";
+import * as path5 from "node:path";
+
+// src/core/process.ts
+import {
+  execFile as execFile2,
+  spawn
+} from "node:child_process";
+function execCommand(command, args = [], options = {}) {
+  return new Promise((resolve14, reject) => {
+    execFile2(
+      command,
+      args,
+      {
+        cwd: options.cwd,
+        env: options.env,
+        timeout: options.timeout,
+        maxBuffer: options.maxBuffer ?? 8 * 1024 * 1024,
+        windowsHide: true,
+        encoding: "utf8"
+      },
+      (error51, stdout, stderr) => {
+        if (error51) {
+          const err = error51;
+          err.stdout = typeof stdout === "string" ? stdout : String(stdout ?? "");
+          err.stderr = typeof stderr === "string" ? stderr : String(stderr ?? "");
+          reject(err);
+          return;
+        }
+        resolve14({
+          stdout: typeof stdout === "string" ? stdout : String(stdout ?? ""),
+          stderr: typeof stderr === "string" ? stderr : String(stderr ?? ""),
+          exitCode: 0
+        });
+      }
+    );
+  });
+}
+function spawnProcess(command, args = [], options = {}) {
+  return spawn(command, args, {
+    ...options,
+    stdio: "pipe",
+    windowsHide: true
+  });
+}
+async function terminateProcess(child, graceMs = 3e3) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) {
+    return;
+  }
+  await new Promise((resolve14) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve14();
+    };
+    child.once("exit", finish);
+    child.once("close", finish);
+    try {
+      child.kill("SIGTERM");
+    } catch {
+      finish();
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (child.exitCode === null && child.signalCode === null) {
+        try {
+          child.kill("SIGKILL");
+        } catch {
+        }
+      }
+      setTimeout(finish, 150);
+    }, graceMs);
+    timer.unref?.();
+  });
+}
+
+// src/core/agy-accounts.ts
+import * as fs4 from "node:fs/promises";
+import * as os4 from "node:os";
+import * as path4 from "node:path";
+var SYSTEM_AGY_ACCOUNT_ID = "default";
+var AUTO_AGY_ACCOUNT_ID = "auto";
+var FAKE_SSH_CONNECTION = "127.0.0.1 0 127.0.0.1 0";
+var VALID_ACCOUNT_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+var MAX_JSON_BYTES = 1024 * 1024;
+function getPaseoHomeDir() {
+  const configured = process.env.PASEO_HOME?.trim();
+  return configured ? path4.resolve(configured) : path4.join(os4.homedir(), ".paseo");
+}
+function getAntigravityAccountsDir() {
+  return path4.join(getPaseoHomeDir(), "plugin-data", "antigravity-accounts");
+}
+async function readSafeJsonFile(filePath) {
+  try {
+    const st = await fs4.lstat(filePath);
+    if (st.isSymbolicLink() || !st.isFile() || st.size > MAX_JSON_BYTES) {
+      return null;
+    }
+    const raw = await fs4.readFile(filePath, "utf8");
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+async function verifyProfileHomeDir(accountId) {
+  if (!VALID_ACCOUNT_ID_RE.test(accountId) || accountId === SYSTEM_AGY_ACCOUNT_ID || accountId === AUTO_AGY_ACCOUNT_ID) {
+    return null;
+  }
+  const profilesRoot = path4.join(getAntigravityAccountsDir(), "profiles");
+  try {
+    const rootStat = await fs4.lstat(profilesRoot);
+    if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) return null;
+    const realProfilesRoot = await fs4.realpath(profilesRoot);
+    const profileRoot = path4.join(profilesRoot, accountId);
+    const profStat = await fs4.lstat(profileRoot);
+    if (profStat.isSymbolicLink() || !profStat.isDirectory()) return null;
+    const homeDir = path4.join(profileRoot, "home");
+    const homeStat = await fs4.lstat(homeDir);
+    if (homeStat.isSymbolicLink() || !homeStat.isDirectory()) return null;
+    const realHomeDir = await fs4.realpath(homeDir);
+    if (!isInsideDir(realProfilesRoot, realHomeDir)) return null;
+    return {
+      homeDir: realHomeDir,
+      cliDir: path4.join(realHomeDir, ".gemini", "antigravity-cli")
+    };
+  } catch {
+    return null;
+  }
+}
+function asNonEmptyString(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+async function listAntigravityAccounts() {
+  const dir = getAntigravityAccountsDir();
+  const store = await readSafeJsonFile(path4.join(dir, "accounts.json"));
+  if (!store) {
+    return {
+      installed: false,
+      defaultAccountId: SYSTEM_AGY_ACCOUNT_ID,
+      resolvedDefaultAccountId: SYSTEM_AGY_ACCOUNT_ID,
+      accounts: []
+    };
+  }
+  const statusMap = await readSafeJsonFile(
+    path4.join(dir, "status.json")
+  ) ?? {};
+  const rawDefault = asNonEmptyString(store.defaultAccountId) || SYSTEM_AGY_ACCOUNT_ID;
+  const systemHidden = store.systemHidden === true;
+  const systemStatusEntry = statusMap[SYSTEM_AGY_ACCOUNT_ID];
+  const systemEmail = asNonEmptyString(store.systemEmail) || asNonEmptyString(systemStatusEntry?.quotaEmail);
+  const systemLabel = asNonEmptyString(store.systemLabel) || systemEmail || "System";
+  const systemStatus = asNonEmptyString(systemStatusEntry?.status) || "unknown";
+  const systemPlan = asNonEmptyString(systemStatusEntry?.plan?.name);
+  const byId = /* @__PURE__ */ new Map();
+  const rawProfiles = Array.isArray(store.accounts) ? store.accounts : [];
+  for (const item of rawProfiles) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const entry = item;
+    const id = asNonEmptyString(entry.id);
+    if (!id || !VALID_ACCOUNT_ID_RE.test(id) || id === SYSTEM_AGY_ACCOUNT_ID || id === AUTO_AGY_ACCOUNT_ID) {
+      continue;
+    }
+    const verified = await verifyProfileHomeDir(id);
+    const st = statusMap[id];
+    const email3 = asNonEmptyString(entry.email) || asNonEmptyString(st?.quotaEmail);
+    const label = asNonEmptyString(entry.label) || email3 || id;
+    const status = asNonEmptyString(st?.status) || "unknown";
+    const planName = asNonEmptyString(st?.plan?.name);
+    const unsafe = Boolean(asNonEmptyString(entry.unsafeDetail));
+    byId.set(id, {
+      id,
+      kind: "profile",
+      label,
+      email: email3,
+      planName,
+      status,
+      usable: Boolean(verified) && !unsafe && status !== "signed-out",
+      isDefault: false
+    });
+  }
+  if (!systemHidden || byId.size === 0) {
+    byId.set(SYSTEM_AGY_ACCOUNT_ID, {
+      id: SYSTEM_AGY_ACCOUNT_ID,
+      kind: "system",
+      label: systemLabel,
+      email: systemEmail,
+      planName: systemPlan,
+      status: systemStatus,
+      usable: systemStatus !== "signed-out",
+      isDefault: false
+    });
+  }
+  const ordered = [];
+  const seen = /* @__PURE__ */ new Set();
+  const rawOrder = Array.isArray(store.order) ? store.order : [];
+  for (const idVal of rawOrder) {
+    const id = asNonEmptyString(idVal);
+    const found = id ? byId.get(id) : void 0;
+    if (found && !seen.has(id)) {
+      seen.add(id);
+      ordered.push(found);
+    }
+  }
+  for (const [id, item] of byId) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      ordered.push(item);
+    }
+  }
+  let resolvedDefault = SYSTEM_AGY_ACCOUNT_ID;
+  if (rawDefault === AUTO_AGY_ACCOUNT_ID) {
+    resolvedDefault = ordered.find((a) => a.usable)?.id ?? ordered[0]?.id ?? SYSTEM_AGY_ACCOUNT_ID;
+  } else if (byId.has(rawDefault)) {
+    resolvedDefault = rawDefault;
+  } else if (ordered[0]) {
+    resolvedDefault = ordered[0].id;
+  }
+  const accounts = ordered.map((a) => ({
+    ...a,
+    isDefault: a.id === resolvedDefault
+  }));
+  return {
+    installed: true,
+    defaultAccountId: rawDefault,
+    resolvedDefaultAccountId: resolvedDefault,
+    accounts
+  };
+}
+async function resolveAntigravityAccountEnv(accountId) {
+  const trimmed = accountId.trim();
+  let targetId = trimmed;
+  if (!targetId || targetId === AUTO_AGY_ACCOUNT_ID) {
+    const snapshot = await listAntigravityAccounts();
+    if (!snapshot.installed) {
+      return {};
+    }
+    targetId = snapshot.resolvedDefaultAccountId;
+    if (!targetId || targetId === SYSTEM_AGY_ACCOUNT_ID) {
+      return {};
+    }
+    const verified2 = await verifyProfileHomeDir(targetId);
+    if (!verified2) {
+      return {};
+    }
+    return {
+      HOME: verified2.homeDir,
+      SSH_CONNECTION: process.env.SSH_CONNECTION || FAKE_SSH_CONNECTION,
+      AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1",
+      ANTIGRAVITY_HOME: verified2.cliDir
+    };
+  }
+  if (targetId === SYSTEM_AGY_ACCOUNT_ID) {
+    return {};
+  }
+  const verified = await verifyProfileHomeDir(targetId);
+  if (!verified) {
+    throw new Error(
+      `Antigravity account "${targetId}" is unavailable or its profile home directory does not exist.`
+    );
+  }
+  return {
+    HOME: verified.homeDir,
+    SSH_CONNECTION: process.env.SSH_CONNECTION || FAKE_SSH_CONNECTION,
+    AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1",
+    ANTIGRAVITY_HOME: verified.cliDir
+  };
+}
+
+// src/core/rwiki.ts
+var MAX_OUTPUT_CHARS = 24e3;
+function getDefaultSettings() {
+  return repowikiSettingsSchema.parse({});
+}
+function isWindows() {
+  return process.platform === "win32";
+}
+function buildAugmentedEnv(extra) {
+  const env = { ...process.env };
+  const sep4 = isWindows() ? ";" : ":";
+  const pathKey = isWindows() ? Object.keys(env).find((k) => k.toLowerCase() === "path") ?? "Path" : "PATH";
+  const current = env[pathKey] ?? "";
+  const home = os5.homedir();
+  const localAppData = process.env.LOCALAPPDATA || path5.join(home, "AppData", "Local");
+  const candidates = isWindows() ? [path5.join(localAppData, "rwiki"), path5.join(home, "go", "bin")] : [
+    path5.join(home, ".local", "bin"),
+    path5.join(home, "go", "bin"),
+    "/opt/homebrew/bin",
+    "/usr/local/bin"
+  ];
+  const parts = current ? current.split(sep4) : [];
+  for (const dir of candidates) {
+    if (dir && !parts.includes(dir)) {
+      parts.push(dir);
+    }
+  }
+  env[pathKey] = parts.join(sep4);
+  if (extra) {
+    for (const [k, v] of Object.entries(extra)) {
+      env[k] = v;
+    }
+  }
+  return env;
+}
+async function isExecutableFile(filePath) {
+  try {
+    const stat5 = await fs5.stat(filePath);
+    if (!stat5.isFile()) return false;
+    if (!isWindows()) {
+      await fs5.access(filePath, fsConstants.X_OK);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+var BINARY_CACHE_TTL_MS = 3e4;
+var resolvedBinaryCache = /* @__PURE__ */ new Map();
+function invalidateRwikiBinaryCache() {
+  resolvedBinaryCache.clear();
+}
+async function resolveRwikiBinary(overridePath, options) {
+  const trimmedOverride = (overridePath ?? "").trim();
+  const cacheKey = trimmedOverride || "__auto__";
+  if (!options?.bypassCache) {
+    const cached2 = resolvedBinaryCache.get(cacheKey);
+    if (cached2 && cached2.expiresAt > Date.now()) {
+      return cached2.value;
+    }
+  }
+  const binName = isWindows() ? "rwiki.exe" : "rwiki";
+  const home = os5.homedir();
+  const candidatePaths = [];
+  if (trimmedOverride) {
+    candidatePaths.push(trimmedOverride);
+  } else {
+    const env = buildAugmentedEnv();
+    const pathVal = env[isWindows() ? Object.keys(env).find((k) => k.toLowerCase() === "path") ?? "Path" : "PATH"] ?? "";
+    const sep4 = isWindows() ? ";" : ":";
+    for (const dir of pathVal.split(sep4)) {
+      if (dir) {
+        candidatePaths.push(path5.join(dir, binName));
+      }
+    }
+    candidatePaths.push(path5.join(home, "go", "bin", binName));
+    if (isWindows()) {
+      const localAppData = process.env.LOCALAPPDATA || path5.join(home, "AppData", "Local");
+      candidatePaths.push(path5.join(localAppData, "rwiki", binName));
+    } else {
+      candidatePaths.push(
+        path5.join(home, ".local", "bin", binName),
+        "/opt/homebrew/bin/rwiki",
+        "/usr/local/bin/rwiki"
+      );
+    }
+  }
+  const seen = /* @__PURE__ */ new Set();
+  for (const candidate of candidatePaths) {
+    if (!candidate || seen.has(candidate)) continue;
+    seen.add(candidate);
+    if (!await isExecutableFile(candidate)) continue;
+    try {
+      const { stdout } = await execCommand(candidate, ["version"], {
+        env: buildAugmentedEnv(),
+        timeout: 5e3
+      });
+      const versionLine = stdout.trim().split(/\r?\n/)[0]?.trim() ?? "";
+      const found = {
+        available: true,
+        path: candidate,
+        version: versionLine || "rwiki"
+      };
+      resolvedBinaryCache.set(cacheKey, {
+        value: found,
+        expiresAt: Date.now() + BINARY_CACHE_TTL_MS
+      });
+      return found;
+    } catch {
+    }
+  }
+  const missing = {
+    available: false,
+    path: trimmedOverride || binName,
+    version: ""
+  };
+  resolvedBinaryCache.set(cacheKey, {
+    value: missing,
+    expiresAt: Date.now() + 5e3
+  });
+  return missing;
+}
+async function execRwiki(binPath, args, options = {}) {
+  try {
+    const result = await execCommand(binPath, args, {
+      cwd: options.cwd,
+      env: options.env ?? buildAugmentedEnv(),
+      timeout: options.timeoutMs ?? 2e4,
+      maxBuffer: 8 * 1024 * 1024
+    });
+    return { stdout: result.stdout, stderr: result.stderr, exitCode: 0 };
+  } catch (err) {
+    const e = err;
+    const stdout = typeof e.stdout === "string" ? e.stdout : "";
+    const stderr = typeof e.stderr === "string" ? e.stderr : e.message ?? String(err);
+    const exitCode = typeof e.code === "number" ? e.code : 1;
+    if (options.allowNonZero) {
+      return { stdout, stderr, exitCode };
+    }
+    throw new Error(stderr.trim() || stdout.trim() || `rwiki failed (exit ${exitCode})`);
+  }
+}
+function parseJsonSafe(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const objIdx = trimmed.indexOf("{");
+    const arrIdx = trimmed.indexOf("[");
+    const start = objIdx === -1 ? arrIdx : arrIdx === -1 ? objIdx : Math.min(objIdx, arrIdx);
+    if (start > 0) {
+      try {
+        return JSON.parse(trimmed.slice(start));
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+function redactSecrets(text, secrets) {
+  let out = text;
+  for (const secret of secrets) {
+    if (secret && secret.length >= 6) {
+      out = out.split(secret).join("[REDACTED]");
+    }
+  }
+  return out;
+}
+var DENIED_API_KEY_ENV_PREFIXES = [
+  "LD_",
+  "DYLD_",
+  "GIT_",
+  "NODE_",
+  "NPM_",
+  "RWIKI_PLUGIN_"
+];
+var DENIED_API_KEY_ENV_EXACT = /* @__PURE__ */ new Set([
+  "PATH",
+  "HOME",
+  "USER",
+  "LOGNAME",
+  "SHELL",
+  "ENV",
+  "BASH_ENV",
+  "IFS",
+  "TMPDIR",
+  "TEMP",
+  "TMP",
+  "PWD",
+  "OLDPWD",
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "ALL_PROXY",
+  "NO_PROXY",
+  "SSL_CERT_FILE",
+  "SSL_CERT_DIR",
+  "XDG_CONFIG_HOME",
+  "XDG_DATA_HOME",
+  "LOCALAPPDATA",
+  "APPDATA",
+  "USERPROFILE",
+  "COMSPEC",
+  "PATHEXT"
+]);
+function isValidEnvName(name) {
+  const trimmed = name.trim();
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(trimmed)) return false;
+  const upper = trimmed.toUpperCase();
+  if (DENIED_API_KEY_ENV_EXACT.has(upper)) return false;
+  for (const prefix of DENIED_API_KEY_ENV_PREFIXES) {
+    if (upper.startsWith(prefix)) return false;
+  }
+  return true;
+}
+function sanitizeProfileName(raw) {
+  const cleaned = raw.trim().replace(/[^A-Za-z0-9_-]/g, "-");
+  return cleaned || "codex-default";
+}
+function yamlString(val) {
+  return JSON.stringify(val);
+}
+var VALID_RWIKI_EFFORTS = /* @__PURE__ */ new Set(["low", "medium", "high", "xhigh", "max"]);
+function normalizeRwikiEffort(raw) {
+  const v = raw.trim().toLowerCase();
+  return VALID_RWIKI_EFFORTS.has(v) ? v : "";
+}
+var AGENT_CAPABILITIES = {
+  codex: { supportsModel: true, supportsReasoning: true },
+  omp: { supportsModel: true, supportsReasoning: true },
+  claude: { supportsModel: true, supportsReasoning: false },
+  opencode: { supportsModel: true, supportsReasoning: false },
+  agy: { supportsModel: true, supportsReasoning: true },
+  cursor: { supportsModel: false, supportsReasoning: false }
+};
+function resolveEffectiveAgentProfile(settings) {
+  if (settings.executorMode === "codex") {
+    return {
+      preset: "codex",
+      model: settings.codexModel.trim(),
+      profile: "",
+      reasoningEffort: normalizeRwikiEffort(settings.codexReasoningEffort)
+    };
+  }
+  if (settings.executorMode === "agent") {
+    const cap = AGENT_CAPABILITIES[settings.agentPreset];
+    return {
+      preset: settings.agentPreset || "codex",
+      model: cap?.supportsModel !== false ? settings.agentModel.trim() : "",
+      profile: settings.agentPreset === "codex" || settings.agentPreset === "omp" ? settings.agentProfile.trim() : "",
+      reasoningEffort: cap?.supportsReasoning !== false ? normalizeRwikiEffort(settings.agentReasoningEffort) : ""
+    };
+  }
+  return null;
+}
+function buildRwikiConfigYaml(settings, extraAgentEnv) {
+  const profileName = sanitizeProfileName(settings.profileName);
+  const lines = [
+    "# Managed by codex-plugin-repowiki (API keys are never written to this file).",
+    "version: 1"
+  ];
+  if (settings.executorMode === "api") {
+    lines.push(`default_executor: ${yamlString(profileName)}`);
+    lines.push("executors:");
+    lines.push(`  ${profileName}:`);
+    lines.push('    type: "api"');
+    lines.push(`    protocol: ${yamlString(settings.protocol || "openai-chat")}`);
+    if (settings.baseUrl.trim()) {
+      lines.push(`    base_url: ${yamlString(settings.baseUrl.trim())}`);
+    }
+    if (settings.model.trim()) {
+      lines.push(`    model: ${yamlString(settings.model.trim())}`);
+    }
+    const keyEnv = settings.apiKeyEnv.trim();
+    if (keyEnv && isValidEnvName(keyEnv)) {
+      lines.push(`    api_key_env: ${yamlString(keyEnv)}`);
+    }
+    if (settings.contextTokens > 0) {
+      lines.push(`    context_tokens: ${settings.contextTokens}`);
+    }
+    if (settings.maxReadLines > 0) {
+      lines.push(`    max_read_lines: ${settings.maxReadLines}`);
+    }
+    if (settings.maxToolBytes > 0) {
+      lines.push(`    max_tool_bytes: ${settings.maxToolBytes}`);
+    }
+    if (settings.maxOutputTokens > 0) {
+      lines.push(`    max_output_tokens: ${settings.maxOutputTokens}`);
+    }
+    if (settings.reasoningEffort) {
+      lines.push(`    reasoning_effort: ${yamlString(settings.reasoningEffort)}`);
+    }
+    if (settings.timeoutSeconds > 0) {
+      lines.push(`    timeout_seconds: ${settings.timeoutSeconds}`);
+    }
+  } else if (settings.executorMode === "agent" || settings.executorMode === "codex") {
+    const agent = resolveEffectiveAgentProfile(settings);
+    if (!agent) {
+      throw new Error(
+        "\u65E0\u6CD5\u89E3\u6790\u5F53\u524D Codex / Agent \u6267\u884C\u5668\u914D\u7F6E\u3002"
+      );
+    }
+    lines.push(`default_executor: ${yamlString(profileName)}`);
+    lines.push("executors:");
+    lines.push(`  ${profileName}:`);
+    lines.push('    type: "agent"');
+    lines.push(`    preset: ${yamlString(agent.preset)}`);
+    if (agent.model) {
+      lines.push(`    model: ${yamlString(agent.model)}`);
+    }
+    if (agent.profile) {
+      lines.push(`    profile: ${yamlString(agent.profile)}`);
+    }
+    if (agent.reasoningEffort) {
+      lines.push(`    reasoning_effort: ${yamlString(agent.reasoningEffort)}`);
+    }
+    const envEntries = Object.entries(extraAgentEnv ?? {}).filter(
+      ([k, v]) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && v.length > 0
+    );
+    if (envEntries.length > 0) {
+      lines.push("    env:");
+      for (const [k, v] of envEntries) {
+        lines.push(`      ${k}: ${yamlString(v)}`);
+      }
+    }
+    if (settings.contextTokens > 0) {
+      lines.push(`    context_tokens: ${settings.contextTokens}`);
+    }
+    if (settings.maxReadLines > 0) {
+      lines.push(`    max_read_lines: ${settings.maxReadLines}`);
+    }
+    if (settings.maxToolBytes > 0) {
+      lines.push(`    max_tool_bytes: ${settings.maxToolBytes}`);
+    }
+    if (settings.timeoutSeconds > 0) {
+      lines.push(`    timeout_seconds: ${settings.timeoutSeconds}`);
+    }
+  }
+  if (settings.concurrency > 0) {
+    lines.push(`concurrency: ${settings.concurrency}`);
+  }
+  const effectiveMaxTokens = settings.maxTokens !== 0 ? settings.maxTokens : settings.executorMode === "codex" || settings.executorMode === "agent" ? -1 : 0;
+  if (settings.maxRequests !== 0 || effectiveMaxTokens !== 0) {
+    lines.push("budget:");
+    if (settings.maxRequests !== 0) {
+      lines.push(`  max_requests: ${settings.maxRequests}`);
+    }
+    if (effectiveMaxTokens !== 0) {
+      lines.push(`  max_tokens: ${effectiveMaxTokens}`);
+    }
+  }
+  lines.push("");
+  return lines.join("\n");
+}
+async function getRwikiConfigPath(binPath) {
+  const { stdout } = await execRwiki(binPath, ["config", "path"], {
+    timeoutMs: 5e3
+  });
+  return stdout.trim();
+}
+var configSyncChain = Promise.resolve();
+function syncSettingsToRwikiConfig(settings, configPathOverride) {
+  const next = configSyncChain.catch(() => void 0).then(() => syncSettingsToRwikiConfigInternal(settings, configPathOverride));
+  configSyncChain = next;
+  return next;
+}
+async function syncSettingsToRwikiConfigInternal(settings, configPathOverride) {
+  if (settings.executorMode === "rwiki-config") {
+    const bin = await resolveRwikiBinary(settings.rwikiPath);
+    const configPath2 = configPathOverride || (bin.available ? await getRwikiConfigPath(bin.path) : "");
+    return {
+      ok: true,
+      configPath: configPath2,
+      message: "Using existing rwiki config.yaml (sync skipped)."
+    };
+  }
+  let configPath = configPathOverride?.trim() || "";
+  let binPath = "";
+  if (!configPath) {
+    const bin = await resolveRwikiBinary(settings.rwikiPath);
+    if (!bin.available) {
+      return {
+        ok: false,
+        configPath: "",
+        message: `rwiki binary not found at "${bin.path}". Install rwiki or set its path in Settings.`
+      };
+    }
+    binPath = bin.path;
+    configPath = await getRwikiConfigPath(bin.path);
+  }
+  if (!configPath) {
+    return {
+      ok: false,
+      configPath: "",
+      message: "Could not resolve rwiki config path."
+    };
+  }
+  let yamlText;
+  try {
+    let extraAgentEnv;
+    const effectiveAgent = resolveEffectiveAgentProfile(settings);
+    if (effectiveAgent?.preset === "agy") {
+      extraAgentEnv = await resolveAntigravityAccountEnv(settings.agyAccount);
+    }
+    yamlText = buildRwikiConfigYaml(settings, extraAgentEnv);
+  } catch (err) {
+    return {
+      ok: false,
+      configPath,
+      message: err instanceof Error ? err.message : String(err)
+    };
+  }
+  const configDir = path5.dirname(configPath);
+  try {
+    const dirStat = await fs5.lstat(configDir);
+    if (dirStat.isSymbolicLink() || !dirStat.isDirectory()) {
+      return {
+        ok: false,
+        configPath,
+        message: `Refusing to write rwiki config through symlinked or non-directory parent: ${configDir}`
+      };
+    }
+  } catch (err) {
+    if (err?.code !== "ENOENT") {
+      return {
+        ok: false,
+        configPath,
+        message: `Cannot inspect rwiki config directory: ${configDir}`
+      };
+    }
+  }
+  let previousContent = null;
+  try {
+    const cfgStat = await fs5.lstat(configPath);
+    if (cfgStat.isSymbolicLink() || !cfgStat.isFile()) {
+      return {
+        ok: false,
+        configPath,
+        message: `Refusing to overwrite symlinked or non-regular rwiki config: ${configPath}`
+      };
+    }
+    previousContent = await fs5.readFile(configPath, "utf8");
+  } catch (err) {
+    if (err?.code === "ENOENT") {
+      previousContent = null;
+    } else {
+      return {
+        ok: false,
+        configPath,
+        message: `Cannot inspect rwiki config file: ${configPath}`
+      };
+    }
+  }
+  await fs5.mkdir(configDir, { recursive: true });
+  const tmpPath = `${configPath}.codex-tmp-${process.pid}-${Date.now()}-${crypto4.randomUUID()}`;
+  await fs5.writeFile(tmpPath, yamlText, { encoding: "utf8", mode: 384 });
+  await fs5.rename(tmpPath, configPath);
+  if (binPath) {
+    const check2 = await execRwiki(binPath, ["--json", "config", "show"], {
+      timeoutMs: 8e3,
+      allowNonZero: true
+    });
+    if (check2.exitCode !== 0) {
+      try {
+        if (previousContent !== null) {
+          const rbTmp = `${configPath}.codex-rb-${process.pid}-${Date.now()}-${crypto4.randomUUID()}`;
+          await fs5.writeFile(rbTmp, previousContent, {
+            encoding: "utf8",
+            mode: 384
+          });
+          await fs5.rename(rbTmp, configPath);
+        } else {
+          await fs5.unlink(configPath);
+        }
+      } catch {
+      }
+      return {
+        ok: false,
+        configPath,
+        message: `rwiki rejected generated config: ${(check2.stderr || check2.stdout).trim()}`
+      };
+    }
+  }
+  return {
+    ok: true,
+    configPath,
+    message: `Synced profile "${sanitizeProfileName(settings.profileName)}" to ${configPath}`
+  };
+}
+var WikiJobManager = class {
+  jobs = /* @__PURE__ */ new Map();
+  onJobSucceeded;
+  setOnJobSucceeded(cb) {
+    this.onJobSucceeded = cb;
+  }
+  getJob(rootPath) {
+    return this.jobs.get(rootPath)?.snapshot ?? null;
+  }
+  hasRunningJobs() {
+    for (const rec of this.jobs.values()) {
+      if (rec.snapshot.status === "running") return true;
+    }
+    return false;
+  }
+  getActiveJobsForRoot(rootPath) {
+    const out = [];
+    for (const [key, rec] of this.jobs.entries()) {
+      if (rec.snapshot.rootPath === rootPath && rec.snapshot.status === "running") {
+        out.push({
+          key,
+          language: rec.language || "",
+          effectiveRoot: rec.effectiveRoot || rootPath,
+          snapshot: rec.snapshot
+        });
+      }
+    }
+    return out;
+  }
+  async cancelJob(rootPath) {
+    const rec = this.jobs.get(rootPath);
+    if (!rec || rec.snapshot.status !== "running" || !rec.child) {
+      return false;
+    }
+    rec.snapshot = {
+      ...rec.snapshot,
+      status: "cancelled",
+      finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      summary: "Cancelled by user"
+    };
+    const child = rec.child;
+    rec.child = null;
+    try {
+      child.kill("SIGINT");
+      await new Promise((resolve14) => {
+        const timer = setTimeout(resolve14, 1200);
+        child.once("exit", () => {
+          clearTimeout(timer);
+          resolve14();
+        });
+      });
+    } catch {
+    }
+    await terminateProcess(child);
+    return true;
+  }
+  hasActiveJobs() {
+    for (const record2 of this.jobs.values()) {
+      if (record2.snapshot.status === "running") return true;
+    }
+    return false;
+  }
+  async shutdownAll() {
+    const active = [...this.jobs.values()].filter(
+      (r) => r.snapshot.status === "running" && r.child
+    );
+    await Promise.all(
+      active.map(async (r) => {
+        if (r.child) {
+          await terminateProcess(r.child);
+          r.child = null;
+        }
+      })
+    );
+  }
+  async startAction(settings, input) {
+    const key = input.jobKey || input.rootPath;
+    const workRoot = input.effectiveRoot || input.rootPath;
+    const existing = this.jobs.get(key);
+    if (existing && existing.snapshot.status === "running") {
+      return existing.snapshot;
+    }
+    const bin = await resolveRwikiBinary(settings.rwikiPath);
+    if (!bin.available) {
+      const failed = {
+        jobId: `err-${Date.now()}`,
+        rootPath: input.rootPath,
+        action: input.action,
+        status: "failed",
+        startedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        exitCode: 127,
+        summary: `rwiki binary not found (${bin.path})`,
+        outputTail: "Install rwiki from verified GitHub Releases in RepoWiki Settings (or set the rwiki path manually)."
+      };
+      this.jobs.set(key, {
+        snapshot: failed,
+        child: null,
+        redactions: []
+      });
+      return failed;
+    }
+    const args = ["-C", workRoot];
+    const extraEnv = {};
+    const redactions = [];
+    let tempPromptFile = null;
+    const cleanupTempPrompt = () => {
+      if (!tempPromptFile) return;
+      const toRemove = tempPromptFile;
+      tempPromptFile = null;
+      void fs5.rm(toRemove, { force: true }).catch(() => {
+      });
+    };
+    if (input.action === "init") {
+      args.push("init", "--language", input.language || settings.defaultLanguage || "zh-CN");
+      if (input.privateMode) {
+        args.push("--private");
+      }
+    } else if (input.action === "verify") {
+      args.push("--json", "verify");
+    } else {
+      if (settings.syncToRwikiConfig && settings.executorMode !== "rwiki-config") {
+        const synced = await syncSettingsToRwikiConfig(settings);
+        if (!synced.ok) {
+          const failed = {
+            jobId: `cfg-${Date.now()}`,
+            rootPath: input.rootPath,
+            action: input.action,
+            status: "failed",
+            startedAt: (/* @__PURE__ */ new Date()).toISOString(),
+            finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+            exitCode: 2,
+            summary: synced.message,
+            outputTail: synced.message
+          };
+          this.jobs.set(key, {
+            snapshot: failed,
+            child: null,
+            redactions: []
+          });
+          return failed;
+        }
+      }
+      if (input.action === "generate" && input.replanCatalog && !input.dryRun && !input.only?.trim()) {
+        const rwikiDir = path5.join(workRoot, ".rwiki");
+        let rwikiExists = false;
+        try {
+          const stat5 = await fs5.lstat(rwikiDir);
+          if (stat5.isSymbolicLink() || !stat5.isDirectory()) {
+            throw new Error(
+              `Refusing to regenerate: .rwiki is a symbolic link or not a directory (${rwikiDir})`
+            );
+          }
+          rwikiExists = true;
+        } catch (err) {
+          if (err?.code !== "ENOENT") {
+            throw err;
+          }
+        }
+        if (rwikiExists) {
+          const realWorkRoot = await fs5.realpath(workRoot);
+          const realRwikiDir = await fs5.realpath(rwikiDir);
+          const relRwiki = path5.relative(realWorkRoot, realRwikiDir);
+          if (!relRwiki || relRwiki.startsWith("..") || path5.isAbsolute(relRwiki)) {
+            throw new Error(
+              `Refusing to regenerate: .rwiki resolves outside workspace (${realRwikiDir})`
+            );
+          }
+          const knowledgeDir = path5.join(realRwikiDir, "knowledge");
+          try {
+            const kStat = await fs5.lstat(knowledgeDir);
+            if (kStat.isSymbolicLink()) {
+              throw new Error(
+                `Refusing to regenerate: .rwiki/knowledge is a symbolic link (${knowledgeDir})`
+              );
+            }
+          } catch (err) {
+            if (err?.code !== "ENOENT") {
+              throw err;
+            }
+          }
+          const txnDir = path5.join(realRwikiDir, ".txn");
+          try {
+            const tStat = await fs5.lstat(txnDir);
+            if (tStat.isSymbolicLink()) {
+              throw new Error(
+                `Refusing to regenerate: .rwiki/.txn is a symbolic link (${txnDir})`
+              );
+            }
+          } catch (err) {
+            if (err?.code !== "ENOENT") {
+              throw err;
+            }
+          }
+          await fs5.rm(knowledgeDir, { recursive: true, force: true });
+          await fs5.mkdir(knowledgeDir, { recursive: true });
+          await fs5.writeFile(path5.join(knowledgeDir, ".gitkeep"), "", "utf8");
+          await fs5.rm(txnDir, { recursive: true, force: true });
+        }
+      }
+      args.push(
+        input.action,
+        "--output",
+        "plain",
+        "--overview-first",
+        "--progressive-catalog",
+        "--catalog-depth",
+        "3"
+      );
+      if (input.replanCatalog) {
+        args.push("--replan-catalog");
+      }
+      if (input.action === "update" && input.createMissing) {
+        args.push("--create");
+      }
+      if (input.dryRun) {
+        args.push("--dry-run");
+      }
+      if (input.only?.trim()) {
+        args.push("--only", input.only.trim());
+      }
+      if (settings.concurrency > 0) {
+        args.push("--concurrency", String(settings.concurrency));
+      }
+      if (settings.contextTokens > 0) {
+        args.push("--context-tokens", String(settings.contextTokens));
+      }
+      if (settings.maxReadLines > 0) {
+        args.push("--max-read-lines", String(settings.maxReadLines));
+      }
+      if (settings.maxToolBytes > 0) {
+        args.push("--max-tool-bytes", String(settings.maxToolBytes));
+      }
+      if (settings.maxRequests !== 0) {
+        args.push("--max-requests", String(settings.maxRequests));
+      }
+      if (settings.maxTokens !== 0) {
+        args.push("--max-tokens", String(settings.maxTokens));
+      } else if (settings.executorMode === "codex" || settings.executorMode === "agent") {
+        args.push("--max-tokens", "-1");
+      }
+      const profileName = sanitizeProfileName(settings.profileName);
+      if (settings.executorMode === "api") {
+        if (settings.syncToRwikiConfig) {
+          args.push("--executor", profileName);
+        } else {
+          args.push("--executor", "model");
+          if (settings.baseUrl.trim()) extraEnv.RWIKI_LLM_BASE_URL = settings.baseUrl.trim();
+          if (settings.model.trim()) extraEnv.RWIKI_LLM_MODEL = settings.model.trim();
+          if (settings.protocol) extraEnv.RWIKI_LLM_PROTOCOL = settings.protocol;
+          if (settings.reasoningEffort) {
+            extraEnv.RWIKI_LLM_REASONING_EFFORT = settings.reasoningEffort;
+          }
+        }
+        if (settings.apiKey.trim()) {
+          const secret = settings.apiKey.trim();
+          redactions.push(secret);
+          extraEnv.RWIKI_LLM_API_KEY = secret;
+          const envName = settings.apiKeyEnv.trim();
+          if (envName && isValidEnvName(envName)) {
+            extraEnv[envName] = secret;
+          }
+        }
+      } else if (settings.executorMode === "agent" || settings.executorMode === "codex") {
+        const agent = resolveEffectiveAgentProfile(settings);
+        if (!agent) {
+          const failed = {
+            jobId: `cfg-${Date.now()}`,
+            rootPath: input.rootPath,
+            action: input.action,
+            status: "failed",
+            startedAt: (/* @__PURE__ */ new Date()).toISOString(),
+            finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+            exitCode: 2,
+            summary: "\u65E0\u6CD5\u89E3\u6790\u5F53\u524D Codex / Agent \u6267\u884C\u5668\u914D\u7F6E",
+            outputTail: "\u8BF7\u5728 Provider \u8BBE\u7F6E\u4E2D\u9009\u62E9 codex / omp / antigravity / claude / opencode / cursor\uFF0C\u6216\u5207\u6362\u5230 Direct API \u6A21\u5F0F\u3002"
+          };
+          this.jobs.set(key, {
+            snapshot: failed,
+            child: null,
+            redactions: []
+          });
+          return failed;
+        }
+        let agyAccountEnv = {};
+        if (agent.preset === "agy") {
+          try {
+            agyAccountEnv = await resolveAntigravityAccountEnv(settings.agyAccount);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            const failed = {
+              jobId: `cfg-${Date.now()}`,
+              rootPath: input.rootPath,
+              action: input.action,
+              status: "failed",
+              startedAt: (/* @__PURE__ */ new Date()).toISOString(),
+              finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+              exitCode: 2,
+              summary: msg,
+              outputTail: msg
+            };
+            this.jobs.set(key, {
+              snapshot: failed,
+              child: null,
+              redactions: []
+            });
+            return failed;
+          }
+        }
+        if (settings.syncToRwikiConfig) {
+          if (agent.preset === "agy") {
+            const syncRes = await syncSettingsToRwikiConfig(settings);
+            if (!syncRes.ok) {
+              const failed = {
+                jobId: `cfg-${Date.now()}`,
+                rootPath: input.rootPath,
+                action: input.action,
+                status: "failed",
+                startedAt: (/* @__PURE__ */ new Date()).toISOString(),
+                finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+                exitCode: 2,
+                summary: syncRes.message,
+                outputTail: syncRes.message
+              };
+              this.jobs.set(key, {
+                snapshot: failed,
+                child: null,
+                redactions: []
+              });
+              return failed;
+            }
+          }
+          args.push("--executor", profileName);
+        } else {
+          args.push("--executor", `agent:${agent.preset}`);
+          if (agent.model) {
+            args.push("--model", agent.model);
+          }
+          if (agent.reasoningEffort) {
+            args.push("--reasoning-effort", agent.reasoningEffort);
+          }
+          Object.assign(extraEnv, agyAccountEnv);
+        }
+      }
+      if ((input.action === "generate" || input.action === "update") && input.customPrompt?.trim()) {
+        tempPromptFile = path5.join(
+          os5.tmpdir(),
+          `rwiki-prompt-${process.pid}-${crypto4.randomUUID()}.txt`
+        );
+        await fs5.writeFile(tempPromptFile, input.customPrompt.trim(), {
+          encoding: "utf8",
+          mode: 384
+        });
+        args.push("--prompt-file", tempPromptFile);
+      }
+    }
+    const jobId = `wiki-${input.action}-${Date.now()}`;
+    const record2 = {
+      snapshot: {
+        jobId,
+        rootPath: input.rootPath,
+        action: input.action,
+        status: "running",
+        startedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        finishedAt: null,
+        exitCode: null,
+        summary: `Running rwiki ${input.action}...`,
+        outputTail: ""
+      },
+      child: null,
+      redactions,
+      effectiveRoot: workRoot,
+      language: input.language || ""
+    };
+    this.jobs.set(key, record2);
+    const child = (() => {
+      try {
+        return spawnProcess(bin.path, args, {
+          cwd: workRoot,
+          env: buildAugmentedEnv(extraEnv),
+          stdio: "pipe"
+        });
+      } catch (err) {
+        cleanupTempPrompt();
+        throw err;
+      }
+    })();
+    record2.child = child;
+    const appendOutput = (chunk) => {
+      const text = redactSecrets(chunk.toString(), record2.redactions);
+      const combined = record2.snapshot.outputTail + text;
+      record2.snapshot = {
+        ...record2.snapshot,
+        outputTail: combined.length > MAX_OUTPUT_CHARS ? combined.slice(combined.length - MAX_OUTPUT_CHARS) : combined
+      };
+    };
+    child.stdout.on("data", appendOutput);
+    child.stderr.on("data", appendOutput);
+    child.on("error", (err) => {
+      cleanupTempPrompt();
+      const safeMsg = redactSecrets(err.message, record2.redactions);
+      appendOutput(`
+[process error] ${safeMsg}
+`);
+      if (record2.snapshot.status === "running") {
+        record2.snapshot = {
+          ...record2.snapshot,
+          status: "failed",
+          finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          exitCode: 1,
+          summary: safeMsg
+        };
+      }
+      record2.child = null;
+    });
+    child.on("close", (code) => {
+      cleanupTempPrompt();
+      record2.child = null;
+      if (record2.snapshot.status === "cancelled") {
+        return;
+      }
+      const exitCode = code ?? 1;
+      const ok = exitCode === 0;
+      record2.snapshot = {
+        ...record2.snapshot,
+        status: ok ? "succeeded" : "failed",
+        finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        exitCode,
+        summary: ok ? `rwiki ${input.action} completed` : summarizeRwikiFailure(record2.snapshot.outputTail, input.action, exitCode)
+      };
+      if (ok && this.onJobSucceeded) {
+        void Promise.resolve(
+          this.onJobSucceeded({
+            rootPath: input.rootPath,
+            effectiveRoot: workRoot,
+            action: input.action,
+            language: input.language || ""
+          })
+        ).catch((err) => {
+          console.error(
+            `[codex-plugin-repowiki] post-job hook error: ${err instanceof Error ? err.message : String(err)}`
+          );
+        });
+      }
+    });
+    if (input.action === "init" || input.action === "verify") {
+      await new Promise((resolve14) => {
+        const timer = setTimeout(resolve14, 15e3);
+        child.once("close", () => {
+          clearTimeout(timer);
+          resolve14();
+        });
+        child.once("error", () => {
+          clearTimeout(timer);
+          resolve14();
+        });
+      });
+    }
+    if (input.action === "init" && input.autoGenerate && record2.snapshot.status === "succeeded") {
+      return this.startAction(settings, {
+        ...input,
+        action: "generate",
+        autoGenerate: false
+      });
+    }
+    return record2.snapshot;
+  }
+};
+function summarizeRwikiFailure(outputTail, action, exitCode) {
+  const lines = outputTail.trim().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const runSummaryRe = /planned\s+(\d+)\s*\|\s*(\d+)\s+published,\s*(\d+)\s+unchanged,\s*(\d+)\s+rejected,\s*(\d+)\s+failed,\s*(\d+)\s+skipped/i;
+  let runMatch = null;
+  const problemIds = [];
+  let stoppedLine = "";
+  for (const line of lines) {
+    const m = line.match(runSummaryRe);
+    if (m) runMatch = m;
+    const rej = line.match(/^(?:rejected|failed)\s+([^\s:]+):/i);
+    if (rej && !problemIds.includes(rej[1])) {
+      problemIds.push(rej[1]);
+    }
+    if (line.toLowerCase().startsWith("stopped:")) {
+      stoppedLine = line.slice("stopped:".length).trim();
+    }
+  }
+  if (runMatch) {
+    const published = Number(runMatch[2]);
+    const rejected = Number(runMatch[4]);
+    const failed = Number(runMatch[5]);
+    const parts = [];
+    if (published > 0) parts.push(`${published} \u5DF2\u53D1\u5E03`);
+    if (rejected > 0) parts.push(`${rejected} \u6821\u9A8C\u672A\u901A\u8FC7`);
+    if (failed > 0) parts.push(`${failed} \u6267\u884C\u5931\u8D25`);
+    const sample = problemIds.length > 0 ? `\uFF08${problemIds.slice(0, 2).join("\u3001")}${problemIds.length > 2 ? ` \u7B49 ${problemIds.length} \u9879` : ""}\uFF09` : "";
+    const stopSuffix = stoppedLine ? ` \xB7 ${stoppedLine}` : "";
+    return `\u90E8\u5206\u8BCD\u6761\u672A\u901A\u8FC7\uFF1A${parts.join("\uFF0C")}${sample}${stopSuffix}\uFF0C\u53EF\u70B9\u51FB\u300C\u7EED\u8DD1\u5931\u8D25\u8BCD\u6761\u300D\u6216\u5DE6\u4FA7\u7EA2\u70B9\u91CD\u8BD5`;
+  }
+  const meaningful = lines.filter(
+    (l) => !l.toLowerCase().startsWith("next:")
+  );
+  const last = meaningful.pop() ?? "";
+  return last || `rwiki ${action} failed (exit ${exitCode})`;
+}
+function getReleaseTargetSuffix() {
+  const osMap = {
+    darwin: "darwin",
+    linux: "linux",
+    win32: "windows"
+  };
+  const archMap = {
+    arm64: "arm64",
+    x64: "amd64"
+  };
+  const goOs = osMap[process.platform];
+  const goArch = archMap[process.arch];
+  if (!goOs || !goArch) return null;
+  const isZip = goOs === "windows";
+  return {
+    suffix: `_${goOs}_${goArch}.${isZip ? "zip" : "tar.gz"}`,
+    isZip
+  };
+}
+function getDefaultInstallDir() {
+  const home = os5.homedir();
+  if (isWindows()) {
+    const localAppData = process.env.LOCALAPPDATA || path5.join(home, "AppData", "Local");
+    return path5.join(localAppData, "rwiki");
+  }
+  return path5.join(home, ".local", "bin");
+}
+async function findBinaryInDir(dir, binName) {
+  const entries = await fs5.readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path5.join(dir, entry.name);
+    if (entry.isFile() && entry.name === binName) {
+      return full;
+    }
+    if (entry.isDirectory()) {
+      const nested = await findBinaryInDir(full, binName);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+async function fetchWithTimeout(url2, headers, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url2, { headers, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+var FALLBACK_RWIKI_RELEASE_TAG = "v0.3.1";
+var SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
+function parseChecksumForAsset(checksumText, assetName) {
+  for (const rawLine of checksumText.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const match = line.match(/^([0-9a-fA-F]{64})\s+\*?(.+)$/);
+    if (!match) continue;
+    const [, hash2, fileField] = match;
+    const normalizedFile = fileField.trim().replace(/^\.\//, "");
+    if (normalizedFile === assetName) {
+      return hash2.toLowerCase();
+    }
+  }
+  return null;
+}
+function verifyArchiveSha256(archiveBuf, checksumText, assetName) {
+  const expectedHash = parseChecksumForAsset(checksumText, assetName);
+  if (!expectedHash || !SHA256_HEX_RE.test(expectedHash)) {
+    return {
+      ok: false,
+      error: `\u6821\u9A8C\u4E2D\u6B62\uFF1Achecksums.txt \u4E2D\u7F3A\u5C11 ${assetName} \u7684\u6709\u6548 SHA-256 \u6821\u9A8C\u548C\uFF0C\u5DF2\u505C\u6B62\u5B89\u88C5`
+    };
+  }
+  const actualHash = crypto4.createHash("sha256").update(archiveBuf).digest("hex").toLowerCase();
+  const expectedBuf = Buffer.from(expectedHash, "hex");
+  const actualBuf = Buffer.from(actualHash, "hex");
+  if (expectedBuf.length !== actualBuf.length || !crypto4.timingSafeEqual(expectedBuf, actualBuf)) {
+    return {
+      ok: false,
+      error: `\u6821\u9A8C\u5931\u8D25\uFF1A${assetName} SHA-256 \u4E0D\u5339\u914D (expected ${expectedHash.slice(0, 12)}, got ${actualHash.slice(0, 12)})\uFF0C\u5DF2\u505C\u6B62\u5B89\u88C5`
+    };
+  }
+  return { ok: true, sha256: actualHash };
+}
+var RELEASE_TAG_RE = /^v?[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/;
+function isValidReleaseTag(tag) {
+  return RELEASE_TAG_RE.test(tag);
+}
+async function resolveLatestReleaseTag() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15e3);
+  try {
+    const resp = await fetch(
+      "https://github.com/edynasty/RepoWiki/releases/latest",
+      {
+        method: "HEAD",
+        redirect: "manual",
+        headers: { "User-Agent": "codex-plugin-repowiki" },
+        signal: controller.signal
+      }
+    );
+    const loc = resp.headers.get("location") ?? resp.url ?? "";
+    const match = loc.match(/\/releases\/tag\/([^/?#]+)/);
+    if (match?.[1]) {
+      const decoded = decodeURIComponent(match[1]);
+      if (isValidReleaseTag(decoded)) {
+        return decoded;
+      }
+    }
+    return FALLBACK_RWIKI_RELEASE_TAG;
+  } catch {
+    return FALLBACK_RWIKI_RELEASE_TAG;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function installFromGithubRelease() {
+  const target = getReleaseTargetSuffix();
+  if (!target) {
+    return {
+      ok: false,
+      rwikiPath: "",
+      rwikiVersion: "",
+      message: `\u6682\u4E0D\u652F\u6301\u5F53\u524D\u5E73\u53F0\u9884\u7F16\u8BD1\u5305 (${process.platform}/${process.arch})`
+    };
+  }
+  const tag = await resolveLatestReleaseTag();
+  if (!isValidReleaseTag(tag)) {
+    throw new Error(`\u65E0\u6548\u7684 Release \u6807\u7B7E: ${tag}`);
+  }
+  const ver = tag.replace(/^v/, "");
+  const assetName = `rwiki_${ver}${target.suffix}`;
+  const baseDownload = `https://github.com/edynasty/RepoWiki/releases/download/${encodeURIComponent(tag)}`;
+  const assetUrl = `${baseDownload}/${assetName}`;
+  const checksumsUrl = `${baseDownload}/checksums.txt`;
+  const tmpDir = await fs5.mkdtemp(path5.join(os5.tmpdir(), "rwiki-install-"));
+  try {
+    const archivePath = path5.resolve(tmpDir, assetName);
+    if (path5.dirname(archivePath) !== path5.resolve(tmpDir)) {
+      throw new Error(`\u975E\u6CD5\u7684\u5B89\u88C5\u5305\u6587\u4EF6\u540D: ${assetName}`);
+    }
+    const dlResp = await fetchWithTimeout(
+      assetUrl,
+      { "User-Agent": "codex-plugin-repowiki" },
+      6e4
+    );
+    if (!dlResp.ok) {
+      throw new Error(`\u4E0B\u8F7D ${assetName} \u5931\u8D25 (HTTP ${dlResp.status})`);
+    }
+    const archiveBuf = Buffer.from(await dlResp.arrayBuffer());
+    await fs5.writeFile(archivePath, archiveBuf);
+    const sumResp = await fetchWithTimeout(
+      checksumsUrl,
+      { "User-Agent": "codex-plugin-repowiki" },
+      15e3
+    );
+    if (!sumResp.ok) {
+      throw new Error(
+        `\u6821\u9A8C\u4E2D\u6B62\uFF1A\u65E0\u6CD5\u83B7\u53D6 Release ${tag} \u7684 checksums.txt (HTTP ${sumResp.status})\uFF0C\u5DF2\u505C\u6B62\u5B89\u88C5`
+      );
+    }
+    const sumText = await sumResp.text();
+    const verifyResult = verifyArchiveSha256(archiveBuf, sumText, assetName);
+    if (!verifyResult.ok) {
+      throw new Error(verifyResult.error);
+    }
+    const extractDir = path5.join(tmpDir, "extract");
+    await fs5.mkdir(extractDir, { recursive: true });
+    if (target.isZip) {
+      await execCommand(
+        "powershell",
+        [
+          "-NoProfile",
+          "-Command",
+          "Expand-Archive -LiteralPath $env:RWIKI_ZIP -DestinationPath $env:RWIKI_DST -Force"
+        ],
+        {
+          env: buildAugmentedEnv({
+            RWIKI_ZIP: archivePath,
+            RWIKI_DST: extractDir
+          }),
+          timeout: 3e4
+        }
+      );
+    } else {
+      await execCommand("tar", ["-xzf", archivePath, "-C", extractDir], {
+        env: buildAugmentedEnv(),
+        timeout: 3e4
+      });
+    }
+    const binName = isWindows() ? "rwiki.exe" : "rwiki";
+    const extractedBin = await findBinaryInDir(extractDir, binName);
+    if (!extractedBin) {
+      throw new Error(`\u89E3\u538B\u540E\u672A\u627E\u5230 ${binName}`);
+    }
+    const binStat = await fs5.lstat(extractedBin);
+    if (binStat.isSymbolicLink() || !binStat.isFile()) {
+      throw new Error(`\u89E3\u538B\u51FA\u7684 ${binName} \u4E0D\u662F\u666E\u901A\u6587\u4EF6\u6216\u4E3A\u7B26\u53F7\u94FE\u63A5\uFF0C\u5DF2\u62D2\u7EDD\u5B89\u88C5`);
+    }
+    const realExtractDir = await fs5.realpath(extractDir);
+    const realExtractedBin = await fs5.realpath(extractedBin);
+    const relBin = path5.relative(realExtractDir, realExtractedBin);
+    if (!relBin || relBin.startsWith("..") || path5.isAbsolute(relBin)) {
+      throw new Error(`\u89E3\u538B\u51FA\u7684 ${binName} \u89E3\u6790\u5230\u89E3\u538B\u76EE\u5F55\u4E4B\u5916\uFF0C\u5DF2\u62D2\u7EDD\u5B89\u88C5`);
+    }
+    const installDir = getDefaultInstallDir();
+    await fs5.mkdir(installDir, { recursive: true });
+    const installDirStat = await fs5.lstat(installDir);
+    if (installDirStat.isSymbolicLink() || !installDirStat.isDirectory()) {
+      throw new Error(`\u5B89\u88C5\u76EE\u5F55\u4E0D\u662F\u6709\u6548\u76EE\u5F55\u6216\u4E3A\u7B26\u53F7\u94FE\u63A5: ${installDir}`);
+    }
+    const finalPath = path5.join(installDir, binName);
+    const stagingPath = path5.join(installDir, `.${binName}.tmp-${process.pid}-${Date.now()}`);
+    await fs5.copyFile(realExtractedBin, stagingPath);
+    if (!isWindows()) {
+      await fs5.chmod(stagingPath, 493);
+    }
+    await fs5.rename(stagingPath, finalPath);
+    const { stdout } = await execCommand(finalPath, ["version"], {
+      env: buildAugmentedEnv(),
+      timeout: 8e3
+    });
+    const version2 = stdout.trim().split(/\r?\n/)[0]?.trim() || tag || "rwiki";
+    return {
+      ok: true,
+      rwikiPath: finalPath,
+      rwikiVersion: version2,
+      message: `\u5DF2\u4ECE GitHub Release (${tag}) \u5B89\u88C5 ${version2} \u81F3 ${finalPath}`
+    };
+  } finally {
+    await fs5.rm(tmpDir, { recursive: true, force: true }).catch(() => {
+    });
+  }
+}
+async function installViaGo() {
+  await execCommand(
+    "go",
+    ["install", "github.com/edynasty/RepoWiki/cmd/rwiki@latest"],
+    {
+      env: buildAugmentedEnv(),
+      timeout: 18e4
+    }
+  );
+  const bin = await resolveRwikiBinary();
+  if (!bin.available) {
+    throw new Error("go install \u5DF2\u6267\u884C\uFF0C\u4F46\u672A\u5728 PATH \u6216 ~/go/bin \u4E2D\u68C0\u6D4B\u5230 rwiki");
+  }
+  return {
+    ok: true,
+    rwikiPath: bin.path,
+    rwikiVersion: bin.version,
+    message: `\u5DF2\u901A\u8FC7 go install \u5B89\u88C5 ${bin.version} \u81F3 ${bin.path}`
+  };
+}
+async function installRwikiBinary(method = "release") {
+  invalidateRwikiBinaryCache();
+  if (method === "release") {
+    try {
+      const res = await installFromGithubRelease();
+      invalidateRwikiBinaryCache();
+      return { ...res, method: "github-release" };
+    } catch (err) {
+      return {
+        ok: false,
+        rwikiPath: "",
+        rwikiVersion: "",
+        method: "github-release",
+        message: `GitHub Release \u5B89\u88C5\u5931\u8D25\uFF1A${err instanceof Error ? err.message : String(err)}`
+      };
+    }
+  }
+  try {
+    const res = await installViaGo();
+    invalidateRwikiBinaryCache();
+    return { ...res, method: "go-install" };
+  } catch (err) {
+    return {
+      ok: false,
+      rwikiPath: "",
+      rwikiVersion: "",
+      method: "go-install",
+      message: `go install \u5B89\u88C5\u5931\u8D25\uFF1A${err instanceof Error ? err.message : String(err)}`
+    };
+  }
 }
 
 // src/core/github-pages-sync.ts
@@ -36757,7 +35135,7 @@ function resolveWikiHref(rawTarget, ctx) {
   }
   const curDir = ctx.currentEntryId.includes("/") ? ctx.currentEntryId.slice(0, ctx.currentEntryId.lastIndexOf("/")) : "";
   if (curDir) {
-    const joined = path10.posix.normalize(path10.posix.join(curDir, cleaned));
+    const joined = path6.posix.normalize(path6.posix.join(curDir, cleaned));
     if (ctx.entriesById.has(joined)) {
       return `${ctx.entriesById.get(joined).href}${hash2}`;
     }
@@ -38592,13 +36970,13 @@ function render404Page(repoName) {
 }
 async function renderKnowledgeToStaticSite(options) {
   const { rootPath, outDir, ownerRepo, branch, repoName, headSha } = options;
-  const rwikiDir = path10.join(rootPath, ".rwiki");
-  const rwikiStat = await fs10.lstat(rwikiDir);
+  const rwikiDir = path6.join(rootPath, ".rwiki");
+  const rwikiStat = await fs6.lstat(rwikiDir);
   if (rwikiStat.isSymbolicLink() || !rwikiStat.isDirectory()) {
     throw new Error(".rwiki is a symbolic link or not a regular directory");
   }
-  const knowledgeDir = path10.join(rwikiDir, "knowledge");
-  const knowledgeStat = await fs10.lstat(knowledgeDir);
+  const knowledgeDir = path6.join(rwikiDir, "knowledge");
+  const knowledgeStat = await fs6.lstat(knowledgeDir);
   if (knowledgeStat.isSymbolicLink() || !knowledgeStat.isDirectory()) {
     throw new Error(".rwiki/knowledge is a symbolic link or not a regular directory");
   }
@@ -38611,23 +36989,23 @@ async function renderKnowledgeToStaticSite(options) {
     if (depth > 6) return;
     let items;
     try {
-      items = await fs10.readdir(dir, { withFileTypes: true });
+      items = await fs6.readdir(dir, { withFileTypes: true });
     } catch {
       return;
     }
     for (const item of items) {
       if (item.isSymbolicLink()) continue;
-      const full = path10.join(dir, item.name);
+      const full = path6.join(dir, item.name);
       if (item.isDirectory()) {
         await walk(full, prefix ? `${prefix}/${item.name}` : item.name, depth + 1);
       } else if (item.isFile() && item.name.endsWith(".md")) {
-        const st = await fs10.lstat(full).catch(() => null);
+        const st = await fs6.lstat(full).catch(() => null);
         if (!st || st.isSymbolicLink() || !st.isFile() || st.size > 4 * 1024 * 1024) {
           continue;
         }
         const rel = prefix ? `${prefix}/${item.name}` : item.name;
         const relId = rel.replace(/\.md$/i, "");
-        const raw = await fs10.readFile(full, "utf8");
+        const raw = await fs6.readFile(full, "utf8");
         entries.push(parseEntryMarkdown(raw, relId, rel));
       }
     }
@@ -38659,12 +37037,12 @@ async function renderKnowledgeToStaticSite(options) {
   for (const e of sortedEntries) entriesById.set(e.id, e);
   const navTree = buildNavTree(sortedEntries);
   const orderedFlat = flattenNavEntries(navTree);
-  const assetsDir = path10.join(outDir, "assets");
-  await fs10.mkdir(assetsDir, { recursive: true });
-  await fs10.writeFile(path10.join(outDir, ".nojekyll"), "", "utf8");
-  await fs10.writeFile(path10.join(assetsDir, "style.css"), buildStaticCss(), "utf8");
-  await fs10.writeFile(path10.join(assetsDir, "app.js"), buildStaticAppJs(), "utf8");
-  await fs10.writeFile(path10.join(outDir, "404.html"), render404Page(repoName), "utf8");
+  const assetsDir = path6.join(outDir, "assets");
+  await fs6.mkdir(assetsDir, { recursive: true });
+  await fs6.writeFile(path6.join(outDir, ".nojekyll"), "", "utf8");
+  await fs6.writeFile(path6.join(assetsDir, "style.css"), buildStaticCss(), "utf8");
+  await fs6.writeFile(path6.join(assetsDir, "app.js"), buildStaticAppJs(), "utf8");
+  await fs6.writeFile(path6.join(outDir, "404.html"), render404Page(repoName), "utf8");
   const shortSha = headSha ? headSha.slice(0, 7) : "local";
   const syncedAt = (/* @__PURE__ */ new Date()).toISOString().replace("T", " ").slice(0, 16) + " UTC";
   const searchIndex = [];
@@ -38698,7 +37076,7 @@ async function renderKnowledgeToStaticSite(options) {
       prevEntry: idx > 0 ? orderedFlat[idx - 1] : null,
       nextEntry: idx + 1 < orderedFlat.length ? orderedFlat[idx + 1] : null
     });
-    await fs10.writeFile(path10.join(outDir, entry.href), html, "utf8");
+    await fs6.writeFile(path6.join(outDir, entry.href), html, "utf8");
     searchIndex.push({
       id: entry.id,
       href: entry.href,
@@ -38711,9 +37089,9 @@ async function renderKnowledgeToStaticSite(options) {
     });
   }
   const indexJson = JSON.stringify(searchIndex);
-  await fs10.writeFile(path10.join(assetsDir, "search-index.json"), indexJson, "utf8");
-  await fs10.writeFile(
-    path10.join(assetsDir, "search-index.js"),
+  await fs6.writeFile(path6.join(assetsDir, "search-index.json"), indexJson, "utf8");
+  await fs6.writeFile(
+    path6.join(assetsDir, "search-index.js"),
     `window.__RWIKI_SEARCH_INDEX__=${indexJson.replace(/</g, "\\u003c")};
 `,
     "utf8"
@@ -38834,10 +37212,10 @@ async function inspectGithubPagesSync(rootPath, options) {
   const expectedPagesUrl = parsed ? deriveExpectedPagesUrl(parsed.ownerRepo, parsed.host) : "";
   let hasKnowledge = false;
   try {
-    const kDir = path10.join(rootPath, ".rwiki", "knowledge");
-    const st = await fs10.lstat(kDir);
+    const kDir = path6.join(rootPath, ".rwiki", "knowledge");
+    const st = await fs6.lstat(kDir);
     if (!st.isSymbolicLink() && st.isDirectory()) {
-      const items = await fs10.readdir(kDir);
+      const items = await fs6.readdir(kDir);
       hasKnowledge = items.some((n) => n !== ".gitkeep");
     }
   } catch {
@@ -38845,7 +37223,7 @@ async function inspectGithubPagesSync(rootPath, options) {
   }
   let workflowExists = false;
   try {
-    const st = await fs10.lstat(path10.join(rootPath, GITHUB_PAGES_WORKFLOW_REL_PATH));
+    const st = await fs6.lstat(path6.join(rootPath, GITHUB_PAGES_WORKFLOW_REL_PATH));
     workflowExists = !st.isSymbolicLink() && st.isFile();
   } catch {
     workflowExists = false;
@@ -38885,28 +37263,28 @@ async function inspectGithubPagesSync(rootPath, options) {
   };
 }
 async function copyDirContents(srcDir, dstDir) {
-  await fs10.mkdir(dstDir, { recursive: true });
-  const items = await fs10.readdir(srcDir, { withFileTypes: true });
+  await fs6.mkdir(dstDir, { recursive: true });
+  const items = await fs6.readdir(srcDir, { withFileTypes: true });
   for (const item of items) {
-    const src = path10.join(srcDir, item.name);
-    const dst = path10.join(dstDir, item.name);
+    const src = path6.join(srcDir, item.name);
+    const dst = path6.join(dstDir, item.name);
     if (item.isDirectory()) {
       await copyDirContents(src, dst);
     } else if (item.isFile()) {
-      await fs10.copyFile(src, dst);
+      await fs6.copyFile(src, dst);
     }
   }
 }
 async function clearDirExceptGit(dir) {
-  const items = await fs10.readdir(dir, { withFileTypes: true });
+  const items = await fs6.readdir(dir, { withFileTypes: true });
   for (const item of items) {
     if (item.name === ".git") continue;
-    await fs10.rm(path10.join(dir, item.name), { recursive: true, force: true });
+    await fs6.rm(path6.join(dir, item.name), { recursive: true, force: true });
   }
 }
 var pagesPublishLocks = /* @__PURE__ */ new Map();
 function publishGithubPagesNow(rootPath, options) {
-  const key = path10.resolve(rootPath);
+  const key = path6.resolve(rootPath);
   const prev = pagesPublishLocks.get(key) ?? Promise.resolve();
   const next = prev.catch(() => void 0).then(() => publishGithubPagesNowInternal(rootPath, options));
   pagesPublishLocks.set(key, next);
@@ -38939,14 +37317,14 @@ async function publishGithubPagesNowInternal(rootPath, options) {
       message: msg
     };
   }
-  const tmpRoot = await fs10.mkdtemp(path10.join(os8.tmpdir(), "rwiki-gh-pages-"));
-  const buildDir = path10.join(tmpRoot, "site");
-  const repoDir = path10.join(tmpRoot, "repo");
+  const tmpRoot = await fs6.mkdtemp(path6.join(os6.tmpdir(), "rwiki-gh-pages-"));
+  const buildDir = path6.join(tmpRoot, "site");
+  const repoDir = path6.join(tmpRoot, "repo");
   try {
     const headRes = await runCmd("git", rootPath, ["rev-parse", "HEAD"], 5e3);
     const headSha = headRes.ok ? headRes.stdout : "";
-    const repoName = status.ownerRepo.split("/")[1] || path10.basename(rootPath);
-    await fs10.mkdir(buildDir, { recursive: true });
+    const repoName = status.ownerRepo.split("/")[1] || path6.basename(rootPath);
+    await fs6.mkdir(buildDir, { recursive: true });
     const rendered = await renderKnowledgeToStaticSite({
       rootPath,
       outDir: buildDir,
@@ -38962,7 +37340,7 @@ async function publishGithubPagesNowInternal(rootPath, options) {
       15e3
     );
     const remoteBranchExists = lsRemote.ok && Boolean(lsRemote.stdout.trim());
-    await fs10.mkdir(repoDir, { recursive: true });
+    await fs6.mkdir(repoDir, { recursive: true });
     if (remoteBranchExists) {
       const cloneRes = await runCmd(
         "git",
@@ -39136,7 +37514,7 @@ async function publishGithubPagesNowInternal(rootPath, options) {
       message: msg
     };
   } finally {
-    await fs10.rm(tmpRoot, { recursive: true, force: true }).catch(() => {
+    await fs6.rm(tmpRoot, { recursive: true, force: true }).catch(() => {
     });
   }
 }
@@ -39314,11 +37692,11 @@ async function installGithubPagesWorkflow(rootPath, requestedBranches) {
     };
   }
   const branches = requestedBranches && requestedBranches.length > 0 ? requestedBranches : Array.from(new Set([status.defaultBranch, "main", "master"].filter(Boolean)));
-  const workflowsDir = path10.join(rootPath, ".github", "workflows");
-  const workflowPath = path10.join(workflowsDir, "deploy-wiki-pages.yml");
+  const workflowsDir = path6.join(rootPath, ".github", "workflows");
+  const workflowPath = path6.join(workflowsDir, "deploy-wiki-pages.yml");
   await assertConfinedNoSymlinkPath(
     rootPath,
-    path10.join(rootPath, ".github"),
+    path6.join(rootPath, ".github"),
     ".github directory"
   );
   await assertConfinedNoSymlinkPath(
@@ -39331,11 +37709,11 @@ async function installGithubPagesWorkflow(rootPath, requestedBranches) {
     workflowPath,
     "GitHub Actions Pages workflow file"
   );
-  await fs10.mkdir(workflowsDir, { recursive: true });
+  await fs6.mkdir(workflowsDir, { recursive: true });
   const content = buildGithubPagesWorkflowYaml(branches);
-  const tmpPath = `${workflowPath}.tmp-${process.pid}-${crypto8.randomUUID()}`;
-  await fs10.writeFile(tmpPath, content, { encoding: "utf8", mode: 420 });
-  await fs10.rename(tmpPath, workflowPath);
+  const tmpPath = `${workflowPath}.tmp-${process.pid}-${crypto5.randomUUID()}`;
+  await fs6.writeFile(tmpPath, content, { encoding: "utf8", mode: 420 });
+  await fs6.rename(tmpPath, workflowPath);
   return {
     ok: true,
     workflowPath,
@@ -39347,10 +37725,10 @@ async function installGithubPagesWorkflow(rootPath, requestedBranches) {
 }
 
 // src/core/stats.ts
-import * as crypto9 from "node:crypto";
-import * as fs11 from "node:fs/promises";
-import * as os9 from "node:os";
-import * as path11 from "node:path";
+import * as crypto6 from "node:crypto";
+import * as fs7 from "node:fs/promises";
+import * as os7 from "node:os";
+import * as path7 from "node:path";
 function sanitizeWorktreeSlug(name) {
   let out = "";
   for (const ch of name) {
@@ -39364,44 +37742,44 @@ function sanitizeWorktreeSlug(name) {
 }
 function getRwikiStateHome() {
   if (process.env.RWIKI_HOME?.trim()) {
-    return path11.resolve(process.env.RWIKI_HOME.trim());
+    return path7.resolve(process.env.RWIKI_HOME.trim());
   }
   if (process.platform === "win32" && process.env.LocalAppData?.trim()) {
-    return path11.join(process.env.LocalAppData.trim(), "rwiki");
+    return path7.join(process.env.LocalAppData.trim(), "rwiki");
   }
-  if (process.env.XDG_STATE_HOME?.trim() && path11.isAbsolute(process.env.XDG_STATE_HOME.trim())) {
-    return path11.join(process.env.XDG_STATE_HOME.trim(), "rwiki");
+  if (process.env.XDG_STATE_HOME?.trim() && path7.isAbsolute(process.env.XDG_STATE_HOME.trim())) {
+    return path7.join(process.env.XDG_STATE_HOME.trim(), "rwiki");
   }
-  return path11.join(os9.homedir(), ".local", "state", "rwiki");
+  return path7.join(os7.homedir(), ".local", "state", "rwiki");
 }
 async function resolveRwikiStateDir(workRoot) {
   const home = getRwikiStateHome();
-  const candidates = /* @__PURE__ */ new Set([path11.resolve(workRoot)]);
+  let canonical = path7.resolve(workRoot);
   try {
-    candidates.add(await fs11.realpath(workRoot));
+    canonical = await fs7.realpath(workRoot);
   } catch {
   }
+  const candidates = /* @__PURE__ */ new Set([canonical, path7.resolve(workRoot)]);
   for (const cand of candidates) {
-    const hash3 = crypto9.createHash("sha256").update(cand).digest("hex").slice(0, 12);
-    const dir = path11.join(
+    const hash3 = crypto6.createHash("sha256").update(cand).digest("hex").slice(0, 12);
+    const dir = path7.join(
       home,
       "worktrees",
-      `${sanitizeWorktreeSlug(path11.basename(cand))}-${hash3}`
+      `${sanitizeWorktreeSlug(path7.basename(cand))}-${hash3}`
     );
     try {
-      const st = await fs11.lstat(dir);
+      const st = await fs7.lstat(dir);
       if (!st.isSymbolicLink() && st.isDirectory()) {
         return dir;
       }
     } catch {
     }
   }
-  const primary = path11.resolve(workRoot);
-  const hash2 = crypto9.createHash("sha256").update(primary).digest("hex").slice(0, 12);
-  return path11.join(
+  const hash2 = crypto6.createHash("sha256").update(canonical).digest("hex").slice(0, 12);
+  return path7.join(
     home,
     "worktrees",
-    `${sanitizeWorktreeSlug(path11.basename(primary))}-${hash2}`
+    `${sanitizeWorktreeSlug(path7.basename(canonical))}-${hash2}`
   );
 }
 function stripFrontmatter(raw) {
@@ -39489,7 +37867,7 @@ function describeConfigured(settings) {
 async function computeWikiStats(workRoot, language, settings) {
   const generatedAt = (/* @__PURE__ */ new Date()).toISOString();
   const configured = describeConfigured(settings);
-  const knowledgeDir = path11.join(workRoot, ".rwiki", "knowledge");
+  const knowledgeDir = path7.join(workRoot, ".rwiki", "knowledge");
   let totalArticles = 0;
   let totalChars = 0;
   let totalWords = 0;
@@ -39505,13 +37883,13 @@ async function computeWikiStats(workRoot, language, settings) {
     if (depth > 5) return;
     let entries;
     try {
-      entries = await fs11.readdir(dir, { withFileTypes: true });
+      entries = await fs7.readdir(dir, { withFileTypes: true });
     } catch {
       return;
     }
     for (const entry of entries) {
       if (entry.isSymbolicLink()) continue;
-      const full = path11.join(dir, entry.name);
+      const full = path7.join(dir, entry.name);
       if (entry.isDirectory()) {
         await walkKnowledge(
           full,
@@ -39520,12 +37898,12 @@ async function computeWikiStats(workRoot, language, settings) {
         );
       } else if (entry.isFile() && entry.name.endsWith(".md")) {
         try {
-          const st = await fs11.lstat(full);
+          const st = await fs7.lstat(full);
           if (st.isSymbolicLink() || !st.isFile() || st.size > 4 * 1024 * 1024) {
             continue;
           }
           if (st.mtimeMs > latestMs) latestMs = st.mtimeMs;
-          const raw = await fs11.readFile(full, "utf8");
+          const raw = await fs7.readFile(full, "utf8");
           const id = (relPrefix ? `${relPrefix}/${entry.name}` : entry.name).replace(/\.md$/i, "");
           const { title, body } = stripFrontmatter(raw);
           const m = countBodyMetrics(body);
@@ -39563,7 +37941,7 @@ async function computeWikiStats(workRoot, language, settings) {
     }
   };
   try {
-    const kStat = await fs11.lstat(knowledgeDir);
+    const kStat = await fs7.lstat(knowledgeDir);
     if (!kStat.isSymbolicLink() && kStat.isDirectory()) {
       await walkKnowledge(knowledgeDir, "", 0);
     }
@@ -39592,12 +37970,12 @@ async function computeWikiStats(workRoot, language, settings) {
   } catch {
   }
   const stateDir = await resolveRwikiStateDir(workRoot);
-  const runsDir = path11.join(stateDir, "runs");
+  const runsDir = path7.join(stateDir, "runs");
   const recentRuns = [];
   let latestCoverage = null;
   let runNames = [];
   try {
-    const entries = await fs11.readdir(runsDir, { withFileTypes: true });
+    const entries = await fs7.readdir(runsDir, { withFileTypes: true });
     runNames = entries.filter((e) => !e.isSymbolicLink() && e.isDirectory()).map((e) => e.name).sort((a, b) => b.localeCompare(a)).slice(0, 60);
   } catch {
     runNames = [];
@@ -39628,23 +38006,23 @@ async function computeWikiStats(workRoot, language, settings) {
   let publishedDurationSec = 0;
   const modelAggMap = /* @__PURE__ */ new Map();
   for (const runId of runNames) {
-    const runPath = path11.join(runsDir, runId);
+    const runPath = path7.join(runsDir, runId);
     let runMeta = null;
     let summary = null;
     try {
-      const runJsonPath = path11.join(runPath, "run.json");
-      const st = await fs11.lstat(runJsonPath);
+      const runJsonPath = path7.join(runPath, "run.json");
+      const st = await fs7.lstat(runJsonPath);
       if (!st.isSymbolicLink() && st.isFile() && st.size <= 4 * 1024 * 1024) {
-        const raw = await fs11.readFile(runJsonPath, "utf8");
+        const raw = await fs7.readFile(runJsonPath, "utf8");
         runMeta = parseJsonSafe(raw);
       }
     } catch {
     }
     try {
-      const summaryJsonPath = path11.join(runPath, "summary.json");
-      const st = await fs11.lstat(summaryJsonPath);
+      const summaryJsonPath = path7.join(runPath, "summary.json");
+      const st = await fs7.lstat(summaryJsonPath);
       if (!st.isSymbolicLink() && st.isFile() && st.size <= 4 * 1024 * 1024) {
-        const raw = await fs11.readFile(summaryJsonPath, "utf8");
+        const raw = await fs7.readFile(summaryJsonPath, "utf8");
         summary = parseJsonSafe(raw);
       }
     } catch {
@@ -39881,10 +38259,1888 @@ async function computeWikiStats(workRoot, language, settings) {
   };
 }
 
+// src/core/auto-sync-watcher.ts
+var MAX_AUTO_JSON_BYTES = 64 * 1024;
+var DEFAULT_POLL_INTERVAL_MS = 5e3;
+var DEFAULT_INITIAL_DELAY_MS = 1500;
+async function readAutoResult(rootPath) {
+  try {
+    const stateDir = await resolveRwikiStateDir(rootPath);
+    const autoPath = path8.join(stateDir, "auto.json");
+    const st = await fs8.lstat(autoPath);
+    if (st.isSymbolicLink() || !st.isFile() || st.size > MAX_AUTO_JSON_BYTES) {
+      return null;
+    }
+    const raw = await fs8.readFile(autoPath, "utf8");
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+    const runId = typeof parsed.run === "string" ? parsed.run.trim() : "";
+    if (!runId || runId.length > 128) {
+      return null;
+    }
+    const ok = parsed.ok === true;
+    const published = typeof parsed.published === "number" && Number.isFinite(parsed.published) ? Math.max(0, Math.round(parsed.published)) : 0;
+    const startMs = typeof parsed.time === "string" ? Date.parse(parsed.time) : Number.NaN;
+    const durationMs = typeof parsed.durationSeconds === "number" && Number.isFinite(parsed.durationSeconds) && parsed.durationSeconds >= 0 ? parsed.durationSeconds * 1e3 : 0;
+    const completedAtMs = Number.isFinite(startMs) ? startMs + durationMs : st.mtimeMs;
+    return { runId, ok, published, completedAtMs };
+  } catch {
+    return null;
+  }
+}
+function decideAutoSyncAction(runId, completedAtMs, lastAutoRunId, lastSyncAt) {
+  if (lastAutoRunId === runId) {
+    return "skip";
+  }
+  if (lastAutoRunId === null) {
+    const lastSyncMs = lastSyncAt ? Date.parse(lastSyncAt) : Number.NaN;
+    if (Number.isFinite(lastSyncMs) && completedAtMs <= lastSyncMs) {
+      return "baseline";
+    }
+    return "trigger";
+  }
+  return "trigger";
+}
+async function isExistingDir(dirPath) {
+  try {
+    const st = await fs8.stat(dirPath);
+    return st.isDirectory();
+  } catch {
+    return false;
+  }
+}
+var HookAutoSyncWatcher = class {
+  pushWiki;
+  publishPages;
+  pollIntervalMs;
+  initialDelayMs;
+  initialTimer = null;
+  intervalTimer = null;
+  scanning = false;
+  stopped = false;
+  inFlight = /* @__PURE__ */ new Set();
+  activeTasks = /* @__PURE__ */ new Set();
+  constructor(options) {
+    this.pushWiki = options?.pushWiki ?? ((rootPath) => pushGithubWikiNow(rootPath));
+    this.publishPages = options?.publishPages ?? ((rootPath) => publishGithubPagesNow(rootPath));
+    this.pollIntervalMs = options?.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
+    this.initialDelayMs = options?.initialDelayMs ?? DEFAULT_INITIAL_DELAY_MS;
+  }
+  start() {
+    this.stopped = false;
+    if (this.initialTimer || this.intervalTimer) return;
+    this.initialTimer = setTimeout(() => {
+      this.initialTimer = null;
+      void this.scanOnce();
+    }, this.initialDelayMs);
+    this.initialTimer.unref?.();
+    this.intervalTimer = setInterval(() => {
+      void this.scanOnce();
+    }, this.pollIntervalMs);
+    this.intervalTimer.unref?.();
+  }
+  async stop() {
+    this.stopped = true;
+    if (this.initialTimer) {
+      clearTimeout(this.initialTimer);
+      this.initialTimer = null;
+    }
+    if (this.intervalTimer) {
+      clearInterval(this.intervalTimer);
+      this.intervalTimer = null;
+    }
+    if (this.activeTasks.size > 0) {
+      await Promise.allSettled([...this.activeTasks]);
+    }
+  }
+  /**
+   * Records any already-completed `auto.json` run ID when a user freshly
+   * enables auto-push / auto-publish, so flipping the switch does not
+   * retroactively push an older run while still catching the very next update.
+   */
+  async baselineCurrentAutoRun(rootPath, target) {
+    const auto = await readAutoResult(rootPath);
+    if (!auto) return;
+    if (target === "wiki") {
+      await markGithubWikiAutoPushRun(rootPath, auto.runId);
+    } else {
+      await markGithubPagesAutoPublishRun(rootPath, auto.runId);
+    }
+  }
+  async scanOnce() {
+    if (this.stopped || this.scanning) return;
+    this.scanning = true;
+    const triggered = [];
+    try {
+      const reg = await readWorkspaceRegistry();
+      const entries = Object.entries(reg.githubWikiSync);
+      for (const [rootPath, rec] of entries) {
+        if (this.stopped) break;
+        if (!rec.autoPush && !rec.autoPublishPages) continue;
+        if (await isWorkspaceIgnored(rootPath)) continue;
+        if (!await isExistingDir(rootPath)) continue;
+        const auto = await readAutoResult(rootPath);
+        if (!auto || !auto.ok || auto.published <= 0) continue;
+        if (rec.autoPush) {
+          const action = decideAutoSyncAction(
+            auto.runId,
+            auto.completedAtMs,
+            rec.lastAutoPushRunId,
+            rec.lastPushAt
+          );
+          if (action === "baseline") {
+            await markGithubWikiAutoPushRun(rootPath, auto.runId);
+          } else if (action === "trigger") {
+            const key = `${rootPath}::wiki`;
+            if (!this.inFlight.has(key)) {
+              const task = this.runTarget(key, rootPath, auto.runId, "wiki");
+              triggered.push(task);
+            }
+          }
+        }
+        if (rec.autoPublishPages) {
+          const action = decideAutoSyncAction(
+            auto.runId,
+            auto.completedAtMs,
+            rec.lastAutoPagesRunId,
+            rec.lastPagesAt
+          );
+          if (action === "baseline") {
+            await markGithubPagesAutoPublishRun(rootPath, auto.runId);
+          } else if (action === "trigger") {
+            const key = `${rootPath}::pages`;
+            if (!this.inFlight.has(key)) {
+              const task = this.runTarget(key, rootPath, auto.runId, "pages");
+              triggered.push(task);
+            }
+          }
+        }
+      }
+      if (triggered.length > 0) {
+        await Promise.allSettled(triggered);
+      }
+    } catch (err) {
+      console.error(
+        `[codex-plugin-repowiki] hook auto-sync scan failed: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      this.scanning = false;
+    }
+  }
+  runTarget(key, rootPath, runId, target) {
+    this.inFlight.add(key);
+    const p = (async () => {
+      try {
+        if (target === "wiki") {
+          const res = await this.pushWiki(rootPath);
+          if (!res.ok) {
+            console.error(
+              `[codex-plugin-repowiki] GitHub Wiki hook auto-push failed (${rootPath}, run=${runId}): ${res.message}`
+            );
+          }
+          await markGithubWikiAutoPushRun(rootPath, runId);
+        } else {
+          const res = await this.publishPages(rootPath);
+          if (!res.ok) {
+            console.error(
+              `[codex-plugin-repowiki] GitHub Pages hook auto-publish failed (${rootPath}, run=${runId}): ${res.message}`
+            );
+          }
+          await markGithubPagesAutoPublishRun(rootPath, runId);
+        }
+      } catch (err) {
+        console.error(
+          `[codex-plugin-repowiki] hook auto-sync (${target}) error (${rootPath}, run=${runId}): ${err instanceof Error ? err.message : String(err)}`
+        );
+        if (target === "wiki") {
+          await markGithubWikiAutoPushRun(rootPath, runId).catch(() => {
+          });
+        } else {
+          await markGithubPagesAutoPublishRun(rootPath, runId).catch(() => {
+          });
+        }
+      } finally {
+        this.inFlight.delete(key);
+      }
+    })();
+    this.activeTasks.add(p);
+    void p.finally(() => this.activeTasks.delete(p));
+    return p;
+  }
+};
+
+// src/core/handlers.ts
+import * as fs15 from "node:fs/promises";
+import * as path15 from "node:path";
+
+// src/codex/models-catalog.ts
+import * as fs10 from "node:fs/promises";
+import * as path10 from "node:path";
+
+// src/codex/project-discovery.ts
+import * as crypto7 from "node:crypto";
+import * as fs9 from "node:fs/promises";
+import * as os8 from "node:os";
+import * as path9 from "node:path";
+function getCodexHome(override, env = process.env) {
+  const explicit = override?.trim() || env.CODEX_HOME?.trim();
+  return explicit ? path9.resolve(explicit) : path9.join(os8.homedir(), ".codex");
+}
+function stableProjectId(rootPath) {
+  return `codex-${crypto7.createHash("sha256").update(rootPath).digest("hex").slice(0, 12)}`;
+}
+async function isDirectory(dirPath) {
+  try {
+    const stat5 = await fs9.stat(dirPath);
+    return stat5.isDirectory();
+  } catch {
+    return false;
+  }
+}
+async function findHighestStateSqlite(codexHome) {
+  try {
+    const entries = await fs9.readdir(codexHome);
+    let bestVersion = -1;
+    let bestFile = null;
+    for (const entry of entries) {
+      const m = /^state_(\d+)\.sqlite$/.exec(entry);
+      if (!m) continue;
+      const version2 = Number(m[1]);
+      if (Number.isFinite(version2) && version2 > bestVersion) {
+        bestVersion = version2;
+        bestFile = path9.join(codexHome, entry);
+      }
+    }
+    return bestFile;
+  } catch {
+    return null;
+  }
+}
+async function querySqliteProjects(dbPath) {
+  const sql = `
+    SELECT p.id AS id, p.name AS name, r.path AS rootPath
+    FROM projects p
+    INNER JOIN project_roots r ON r.project_id = p.id
+    ORDER BY p.position ASC, r.position ASC
+  `;
+  try {
+    const mod = await import("node:sqlite");
+    if (mod?.DatabaseSync) {
+      const db = new mod.DatabaseSync(dbPath, { readOnly: true });
+      try {
+        return db.prepare(sql).all();
+      } finally {
+        db.close();
+      }
+    }
+  } catch {
+  }
+  try {
+    const { stdout } = await execCommand("sqlite3", ["-readonly", "-json", dbPath, sql], {
+      timeout: 3e3
+    });
+    const parsed = JSON.parse(stdout.trim() || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+async function parseConfigTomlProjects(codexHome) {
+  try {
+    const raw = await fs9.readFile(path9.join(codexHome, "config.toml"), "utf8");
+    const roots = [];
+    const regex = /^\s*\[projects\."([^"]+)"\]\s*$/gm;
+    let match;
+    while ((match = regex.exec(raw)) !== null) {
+      const candidate = match[1]?.replace(/\\"/g, '"').replace(/\\\\/g, "\\").trim();
+      if (candidate) roots.push(candidate);
+    }
+    return roots;
+  } catch {
+    return [];
+  }
+}
+async function discoverCodexProjects(opts = {}) {
+  const codexHome = getCodexHome(opts.codexHome);
+  const filterExisting = opts.filterExisting ?? true;
+  const seen = /* @__PURE__ */ new Map();
+  const stateDb = await findHighestStateSqlite(codexHome);
+  if (stateDb) {
+    const rows = await querySqliteProjects(stateDb);
+    for (const row of rows) {
+      if (!row.rootPath || typeof row.rootPath !== "string") continue;
+      const normalized = path9.resolve(row.rootPath);
+      if (seen.has(normalized)) continue;
+      if (filterExisting && !await isDirectory(normalized)) continue;
+      seen.set(normalized, {
+        id: row.id?.trim() || stableProjectId(normalized),
+        name: row.name?.trim() || path9.basename(normalized) || normalized,
+        rootPath: normalized,
+        source: "codex-sqlite"
+      });
+    }
+  }
+  const configPaths = await parseConfigTomlProjects(codexHome);
+  for (const rawPath of configPaths) {
+    const normalized = path9.resolve(rawPath);
+    if (seen.has(normalized)) continue;
+    if (filterExisting && !await isDirectory(normalized)) continue;
+    seen.set(normalized, {
+      id: stableProjectId(normalized),
+      name: path9.basename(normalized) || normalized,
+      rootPath: normalized,
+      source: "codex-config"
+    });
+  }
+  return Array.from(seen.values());
+}
+
+// src/codex/models-catalog.ts
+function parseTopLevelTomlString(raw, key) {
+  const lines = raw.split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    if (trimmed.startsWith("[")) break;
+    const match = new RegExp(`^${key}\\s*=\\s*"([^"]*)"`).exec(trimmed);
+    if (match) return match[1].trim();
+  }
+  return "";
+}
+async function loadCodexModelsCatalog(opts = {}) {
+  const codexHome = getCodexHome(opts.codexHome);
+  let defaultModel = "";
+  let defaultReasoningEffort = "";
+  try {
+    const toml = await fs10.readFile(path10.join(codexHome, "config.toml"), "utf8");
+    defaultModel = parseTopLevelTomlString(toml, "model");
+    defaultReasoningEffort = parseTopLevelTomlString(toml, "model_reasoning_effort");
+  } catch {
+  }
+  const seen = /* @__PURE__ */ new Map();
+  if (defaultModel) {
+    seen.set(defaultModel, {
+      id: defaultModel,
+      label: defaultModel,
+      isDefault: true
+    });
+  }
+  try {
+    const rawCache = await fs10.readFile(path10.join(codexHome, "models_cache.json"), "utf8");
+    const parsed = JSON.parse(rawCache);
+    const list = Array.isArray(parsed?.models) ? parsed.models : [];
+    for (const item of list) {
+      const id = (item.slug || item.id || item.name || "").trim();
+      if (!id) continue;
+      const label = (item.display_name || item.displayName || id).trim();
+      if (!seen.has(id)) {
+        seen.set(id, {
+          id,
+          label,
+          isDefault: id === defaultModel
+        });
+      } else if (id === defaultModel) {
+        seen.set(id, { id, label, isDefault: true });
+      }
+    }
+  } catch {
+  }
+  return {
+    defaultModel,
+    defaultReasoningEffort,
+    models: Array.from(seen.values())
+  };
+}
+
+// src/core/composite-workspace.ts
+import * as crypto8 from "node:crypto";
+import * as fs11 from "node:fs/promises";
+import * as path11 from "node:path";
+var SKIP_MIRROR_DIRS = /* @__PURE__ */ new Set([
+  ".git",
+  ".rwiki",
+  ".repowiki",
+  "node_modules",
+  "bower_components",
+  "dist",
+  "build",
+  "out",
+  "target",
+  ".venv",
+  "venv",
+  "__pycache__",
+  ".next",
+  ".nuxt",
+  ".svelte-kit",
+  ".turbo",
+  ".cache",
+  ".gradle",
+  ".terraform",
+  "coverage",
+  "Pods",
+  "DerivedData"
+]);
+var mirrorSyncLocks = /* @__PURE__ */ new Map();
+async function withMirrorLock(key, fn) {
+  let release;
+  const next = new Promise((resolve14) => {
+    release = resolve14;
+  });
+  const prev = mirrorSyncLocks.get(key) ?? Promise.resolve();
+  const chained = prev.then(() => next, () => next);
+  mirrorSyncLocks.set(key, chained);
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (mirrorSyncLocks.get(key) === chained) {
+      mirrorSyncLocks.delete(key);
+    }
+  }
+}
+function findSharedParentRoot(projectRoot, enabledMembers) {
+  if (enabledMembers.length === 0) return null;
+  const allInsideProject = enabledMembers.every(
+    (m) => isInsideDir(projectRoot, m.sourcePath)
+  );
+  return allInsideProject ? projectRoot : null;
+}
+function makeCompositeSlug(name, id) {
+  const base = name.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+  return `${base || "composite"}-${id.slice(0, 8)}`;
+}
+async function upsertCompositeSpace(input) {
+  const canonicalProject = await canonicalizeDir(input.projectRootPath);
+  const name = input.name.trim();
+  if (!name) {
+    return {
+      ok: false,
+      error: "\u7EC4\u5408 Wiki \u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A",
+      composite: null,
+      spaces: emptyProjectSpaces()
+    };
+  }
+  if (!input.members.length) {
+    return {
+      ok: false,
+      error: "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u4E2A\u76EE\u5F55\u6216 Git \u4ED3\u5E93\u6210\u5458",
+      composite: null,
+      spaces: emptyProjectSpaces()
+    };
+  }
+  const normalizedMembers = [];
+  const usedModuleNames = /* @__PURE__ */ new Set();
+  const usedSourcePaths = /* @__PURE__ */ new Set();
+  for (const m of input.members) {
+    const rawPath = m.sourcePath.trim();
+    if (!rawPath) continue;
+    const canonicalSource = await canonicalizeDir(rawPath);
+    if (!await isExistingDirectory(canonicalSource)) {
+      return {
+        ok: false,
+        error: `\u6210\u5458\u76EE\u5F55\u4E0D\u5B58\u5728: ${rawPath}`,
+        composite: null,
+        spaces: emptyProjectSpaces()
+      };
+    }
+    if (usedSourcePaths.has(canonicalSource)) {
+      continue;
+    }
+    usedSourcePaths.add(canonicalSource);
+    const gitInfo = await detectGitRepoInfo(canonicalSource);
+    let modName = sanitizeModuleName(
+      m.moduleName || path11.basename(canonicalSource),
+      path11.basename(canonicalSource) || "module"
+    );
+    if (usedModuleNames.has(modName)) {
+      let idx = 2;
+      while (usedModuleNames.has(`${modName}-${idx}`)) idx++;
+      modName = `${modName}-${idx}`;
+    }
+    usedModuleNames.add(modName);
+    normalizedMembers.push({
+      id: m.id?.trim() || stablePathId(canonicalSource),
+      moduleName: modName,
+      sourcePath: canonicalSource,
+      isGitRepo: gitInfo.isGitRepo,
+      enabled: m.enabled ?? true,
+      exportDir: m.exportDir?.trim() || void 0
+    });
+  }
+  const enabledMembers = normalizedMembers.filter((m) => m.enabled);
+  if (enabledMembers.length === 0) {
+    return {
+      ok: false,
+      error: "\u8BF7\u81F3\u5C11\u542F\u7528\u4E00\u4E2A\u6210\u5458\u76EE\u5F55",
+      composite: null,
+      spaces: emptyProjectSpaces()
+    };
+  }
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const compositeId = input.id?.trim() || crypto8.randomUUID().slice(0, 12);
+  const { data, result } = await updateWorkspaceRegistry((reg) => {
+    const spaces = reg.projectSpaces[canonicalProject] ?? emptyProjectSpaces();
+    const existing = spaces.composites.find((c) => c.id === compositeId);
+    const candidateSharedParent = input.forceMirror ? null : findSharedParentRoot(canonicalProject, enabledMembers);
+    let sharedParentClaimedByOther = false;
+    if (candidateSharedParent) {
+      for (const ps of Object.values(reg.projectSpaces)) {
+        for (const c of ps.composites ?? []) {
+          if (c.id !== compositeId && c.mode === "shared-parent" && c.rootPath === candidateSharedParent) {
+            sharedParentClaimedByOther = true;
+            break;
+          }
+        }
+        if (sharedParentClaimedByOther) break;
+      }
+    }
+    const useSharedParent = Boolean(
+      candidateSharedParent && !sharedParentClaimedByOther
+    );
+    const mode = useSharedParent ? "shared-parent" : "composite-mirror";
+    const mirrorsBaseDir = getCompositeMirrorsBaseDir();
+    const canReuseMirrorRoot = existing?.mode === "composite-mirror" && Boolean(existing.rootPath) && isInsideDir(mirrorsBaseDir, existing.rootPath);
+    const rootPath = useSharedParent ? candidateSharedParent : canReuseMirrorRoot ? existing.rootPath : path11.join(mirrorsBaseDir, makeCompositeSlug(name, compositeId));
+    const composite = {
+      id: compositeId,
+      name,
+      mode,
+      rootPath,
+      sharedParentRoot: useSharedParent ? candidateSharedParent : void 0,
+      members: normalizedMembers,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now
+    };
+    if (existing) {
+      const idx = spaces.composites.findIndex((c) => c.id === compositeId);
+      spaces.composites[idx] = composite;
+    } else {
+      spaces.composites.push(composite);
+    }
+    spaces.composites.sort((a, b) => a.name.localeCompare(b.name));
+    reg.projectSpaces[canonicalProject] = spaces;
+    return composite;
+  });
+  try {
+    await prepareCompositeForRun(result.rootPath, { syncMirrorIfInitialized: false });
+  } catch {
+  }
+  return {
+    ok: true,
+    error: null,
+    composite: result,
+    spaces: data.projectSpaces[canonicalProject] ?? emptyProjectSpaces()
+  };
+}
+async function removeCompositeSpace(input) {
+  const canonicalProject = await canonicalizeDir(input.projectRootPath);
+  let removedMirrorRoot = null;
+  const { data } = await updateWorkspaceRegistry((reg) => {
+    const spaces = reg.projectSpaces[canonicalProject];
+    if (!spaces) return;
+    const target = spaces.composites.find((c) => c.id === input.compositeId);
+    if (target) {
+      if (target.mode === "composite-mirror" && input.cleanupMirror) {
+        removedMirrorRoot = target.rootPath;
+      }
+      if (spaces.lastActiveRootPath === target.rootPath) {
+        spaces.lastActiveRootPath = canonicalProject;
+      }
+    }
+    spaces.composites = spaces.composites.filter((c) => c.id !== input.compositeId);
+    reg.projectSpaces[canonicalProject] = spaces;
+  });
+  if (removedMirrorRoot) {
+    try {
+      const { resolvedTarget } = await assertConfinedNoSymlinkPath(
+        getCompositeMirrorsBaseDir(),
+        removedMirrorRoot,
+        "Composite mirror root"
+      );
+      await fs11.rm(resolvedTarget, { recursive: true, force: true }).catch(() => {
+      });
+    } catch {
+    }
+  }
+  return data.projectSpaces[canonicalProject] ?? emptyProjectSpaces();
+}
+function yamlQuote(value) {
+  return JSON.stringify(value);
+}
+async function syncRwikiConfigModulesAndExclude(dir, modules, excludes, options) {
+  const canonicalDir = await canonicalizeDir(dir);
+  const rwikiDir = path11.join(canonicalDir, ".rwiki");
+  const cfgPath = path11.join(rwikiDir, "config.yaml");
+  try {
+    const rwikiStat = await fs11.lstat(rwikiDir);
+    if (rwikiStat.isSymbolicLink() || !rwikiStat.isDirectory()) {
+      throw new Error(`Refusing to modify non-directory or symlinked .rwiki: ${rwikiDir}`);
+    }
+  } catch (err) {
+    if (err?.code !== "ENOENT") {
+      throw err;
+    }
+  }
+  let existing = "";
+  let fileExists = false;
+  try {
+    const cfgStat = await fs11.lstat(cfgPath);
+    if (cfgStat.isSymbolicLink() || !cfgStat.isFile()) {
+      throw new Error(`Refusing to modify symlinked or non-file config.yaml: ${cfgPath}`);
+    }
+    existing = await fs11.readFile(cfgPath, "utf8");
+    fileExists = true;
+  } catch (err) {
+    if (err?.code === "ENOENT") {
+      fileExists = false;
+    } else {
+      throw err;
+    }
+  }
+  if (!fileExists && !options?.createIfMissing) {
+    return;
+  }
+  if (!fileExists) {
+    await fs11.mkdir(path11.join(rwikiDir, "knowledge"), { recursive: true });
+    existing = [
+      "version: 1",
+      options?.projectName ? `name: ${yamlQuote(options.projectName)}` : "",
+      `language: ${yamlQuote(options?.defaultLanguage || "zh-CN")}`
+    ].filter(Boolean).join("\n").concat("\n");
+  }
+  const lines = existing.split(/\r?\n/);
+  const kept = [];
+  let skippingKey = null;
+  for (const line of lines) {
+    const topKeyMatch = line.match(/^([A-Za-z0-9_-]+)\s*:/);
+    if (topKeyMatch) {
+      const key = topKeyMatch[1];
+      if (key === "modules" || key === "exclude") {
+        skippingKey = key;
+        continue;
+      }
+      skippingKey = null;
+      kept.push(line);
+      continue;
+    }
+    if (skippingKey) {
+      if (/^\s*-\s+/.test(line) || /^\s+#/.test(line) || line.trim() === "") {
+        continue;
+      }
+      skippingKey = null;
+    }
+    kept.push(line);
+  }
+  while (kept.length > 0 && kept[kept.length - 1]?.trim() === "") {
+    kept.pop();
+  }
+  if (modules.length > 0) {
+    kept.push("modules:");
+    for (const m of modules) {
+      kept.push(`  - ${yamlQuote(m)}`);
+    }
+  }
+  if (excludes.length > 0) {
+    kept.push("exclude:");
+    for (const ex of excludes) {
+      kept.push(`  - ${yamlQuote(ex)}`);
+    }
+  }
+  const nextContent = kept.join("\n") + "\n";
+  const tmpPath = `${cfgPath}.tmp-${process.pid}-${crypto8.randomUUID()}`;
+  await fs11.writeFile(tmpPath, nextContent, "utf8");
+  await fs11.rename(tmpPath, cfgPath);
+}
+async function syncDirIncremental(srcDir, dstDir, mirrorRoot) {
+  const { resolvedTarget: safeDstDir } = await assertConfinedNoSymlinkPath(
+    mirrorRoot,
+    dstDir,
+    "Mirror directory"
+  );
+  await fs11.mkdir(safeDstDir, { recursive: true });
+  const dstDirStat = await fs11.lstat(safeDstDir);
+  if (dstDirStat.isSymbolicLink() || !dstDirStat.isDirectory()) {
+    throw new Error(`Mirror target is not a real directory: ${safeDstDir}`);
+  }
+  const srcEntries = await fs11.readdir(srcDir, { withFileTypes: true });
+  const keepNames = /* @__PURE__ */ new Set();
+  for (const entry of srcEntries) {
+    if (entry.isSymbolicLink()) continue;
+    if (entry.isDirectory() && SKIP_MIRROR_DIRS.has(entry.name)) continue;
+    if (entry.name === ".git" || entry.name === ".rwiki" || entry.name === ".repowiki") {
+      continue;
+    }
+    keepNames.add(entry.name);
+    const srcPath = path11.join(srcDir, entry.name);
+    const dstPath = path11.join(safeDstDir, entry.name);
+    if (entry.isDirectory()) {
+      await syncDirIncremental(srcPath, dstPath, mirrorRoot);
+    } else if (entry.isFile()) {
+      const srcStat = await fs11.lstat(srcPath);
+      if (srcStat.isSymbolicLink() || !srcStat.isFile()) continue;
+      let needsCopy = true;
+      let dstIsSymlinkOrDir = false;
+      try {
+        const dstStat = await fs11.lstat(dstPath);
+        if (dstStat.isSymbolicLink() || dstStat.isDirectory()) {
+          dstIsSymlinkOrDir = true;
+          needsCopy = true;
+        } else if (dstStat.isFile() && dstStat.size === srcStat.size && Math.abs(dstStat.mtimeMs - srcStat.mtimeMs) < 10) {
+          needsCopy = false;
+        }
+      } catch {
+        needsCopy = true;
+      }
+      if (needsCopy) {
+        if (dstIsSymlinkOrDir) {
+          await fs11.rm(dstPath, { recursive: true, force: true });
+        }
+        const tmpDst = `${dstPath}.tmp-${process.pid}-${crypto8.randomUUID()}`;
+        try {
+          await fs11.copyFile(srcPath, tmpDst);
+          await fs11.utimes(tmpDst, srcStat.atime, srcStat.mtime).catch(() => {
+          });
+          await fs11.rename(tmpDst, dstPath);
+        } catch (err) {
+          await fs11.rm(tmpDst, { force: true }).catch(() => {
+          });
+          throw err;
+        }
+      }
+    }
+  }
+  const dstEntries = await fs11.readdir(safeDstDir, { withFileTypes: true });
+  for (const entry of dstEntries) {
+    if (!keepNames.has(entry.name)) {
+      const candidate = path11.join(safeDstDir, entry.name);
+      if (isInsideDir(mirrorRoot, candidate)) {
+        await fs11.rm(candidate, { recursive: true, force: true });
+      }
+    }
+  }
+}
+async function syncCompositeMirror(composite) {
+  await withMirrorLock(composite.id, async () => {
+    const mirrorsBaseDir = getCompositeMirrorsBaseDir();
+    await fs11.mkdir(mirrorsBaseDir, { recursive: true });
+    const { resolvedTarget: safeRoot } = await assertConfinedNoSymlinkPath(
+      mirrorsBaseDir,
+      composite.rootPath,
+      "Composite mirror root"
+    );
+    await fs11.mkdir(safeRoot, { recursive: true });
+    const rootStat = await fs11.lstat(safeRoot);
+    if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
+      throw new Error(`Composite mirror root is not a real directory: ${safeRoot}`);
+    }
+    const enabled = composite.members.filter((m) => m.enabled);
+    const activeTopSegments = /* @__PURE__ */ new Set([".rwiki"]);
+    const safeModuleGlobs = [];
+    for (const member of enabled) {
+      const safeModName = sanitizeModuleName(
+        member.moduleName,
+        path11.basename(member.sourcePath) || "module"
+      );
+      const parts = safeModName.split("/").filter(Boolean);
+      if (parts.length === 0) continue;
+      const topSegment = parts[0];
+      if (topSegment === ".rwiki" || topSegment === ".git" || topSegment === ".repowiki") {
+        continue;
+      }
+      activeTopSegments.add(topSegment);
+      safeModuleGlobs.push(safeModName);
+      const { resolvedTarget: memberDst } = await assertConfinedNoSymlinkPath(
+        safeRoot,
+        path11.join(safeRoot, ...parts),
+        `Composite member "${safeModName}"`
+      );
+      if (await isExistingDirectory(member.sourcePath)) {
+        await syncDirIncremental(member.sourcePath, memberDst, safeRoot);
+      }
+    }
+    const rootEntries = await fs11.readdir(safeRoot, { withFileTypes: true });
+    for (const entry of rootEntries) {
+      if (entry.name === ".rwiki") continue;
+      if (!activeTopSegments.has(entry.name)) {
+        const candidate = path11.join(safeRoot, entry.name);
+        if (isInsideDir(safeRoot, candidate)) {
+          await fs11.rm(candidate, { recursive: true, force: true });
+        }
+      }
+    }
+    await syncRwikiConfigModulesAndExclude(safeRoot, safeModuleGlobs, [], {
+      createIfMissing: false,
+      projectName: composite.name
+    });
+  });
+}
+async function prepareCompositeForRun(rootPath, options) {
+  const found = await findCompositeByRootPath(rootPath);
+  if (!found) {
+    return { isComposite: false, composite: null };
+  }
+  const { composite } = found;
+  const enabled = composite.members.filter((m) => m.enabled);
+  if (composite.mode === "shared-parent") {
+    const parentRoot = composite.sharedParentRoot || composite.rootPath;
+    const moduleRelPaths = enabled.map((m) => path11.relative(parentRoot, m.sourcePath).replace(/\\/g, "/")).filter((rel) => Boolean(rel && !rel.startsWith("..") && !path11.isAbsolute(rel)));
+    const selectedTopDirs = new Set(
+      moduleRelPaths.map((rel) => rel.split("/")[0]).filter(Boolean)
+    );
+    const excludes = [];
+    try {
+      const entries = await fs11.readdir(parentRoot, { withFileTypes: true });
+      for (const entry of entries) {
+        if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+        if (entry.name === ".git" || entry.name === ".rwiki" || entry.name === ".repowiki") {
+          continue;
+        }
+        if (!selectedTopDirs.has(entry.name)) {
+          excludes.push(`${entry.name}/**`);
+        }
+      }
+    } catch {
+    }
+    excludes.sort();
+    await syncRwikiConfigModulesAndExclude(parentRoot, moduleRelPaths, excludes, {
+      createIfMissing: options?.createConfigIfMissing ?? false,
+      projectName: composite.name,
+      defaultLanguage: options?.defaultLanguage
+    });
+  } else {
+    if (options?.syncMirrorIfInitialized !== false) {
+      await syncCompositeMirror(composite);
+    }
+  }
+  return { isComposite: true, composite };
+}
+
+// src/core/export-engine.ts
+import * as crypto9 from "node:crypto";
+import { constants as fsConstants2 } from "node:fs";
+import * as fs12 from "node:fs/promises";
+import * as os9 from "node:os";
+import * as path12 from "node:path";
+var EXPORT_MARKER_NAME = "rwiki-export.json";
+function isInsideDir2(parentDir, candidateDir) {
+  const normParent = path12.resolve(parentDir);
+  const normCandidate = path12.resolve(candidateDir);
+  if (normCandidate === normParent) return true;
+  const rel = path12.relative(normParent, normCandidate);
+  return Boolean(rel && !rel.startsWith("..") && !path12.isAbsolute(rel));
+}
+function resolveExportTargetDir(baseRoot, rawTargetDir, options) {
+  const trimmed = rawTargetDir.trim() || "docs/wiki";
+  const expanded = trimmed.replace(/^~(?=$|[\\/])/, os9.homedir());
+  let resolved = path12.isAbsolute(expanded) ? path12.resolve(expanded) : path12.resolve(baseRoot, expanded);
+  if (options?.splitByLanguage && options.language) {
+    const safeLang = options.language.replace(/[^A-Za-z0-9._-]/g, "_");
+    resolved = path12.join(resolved, safeLang);
+  }
+  return resolved;
+}
+async function validateExportTargetDir(resolvedTargetDir, forbiddenRoots) {
+  const canonicalTarget = await canonicalizeDir(resolvedTargetDir);
+  for (const root of forbiddenRoots) {
+    if (!root) continue;
+    const canonicalRoot = await canonicalizeDir(root);
+    const rwikiDir = path12.join(canonicalRoot, ".rwiki");
+    if (isInsideDir2(rwikiDir, canonicalTarget)) {
+      return `\u5BFC\u51FA\u76EE\u5F55\u4E0D\u80FD\u4F4D\u4E8E .rwiki/ \u5185\u90E8 (${resolvedTargetDir})\uFF0C\u8BF7\u6307\u5B9A\u9879\u76EE\u5185\u5176\u4ED6\u76EE\u5F55\uFF08\u5982 docs/wiki\uFF09\u6216\u5916\u90E8\u7EDD\u5BF9\u8DEF\u5F84`;
+    }
+  }
+  return null;
+}
+function stampBuffer(relPath, data) {
+  return {
+    path: relPath.replace(/\\/g, "/"),
+    size: data.length,
+    sha256: crypto9.createHash("sha256").update(data).digest("hex")
+  };
+}
+async function listRelativeFiles(dir, prefix = "") {
+  const result = [];
+  let entries;
+  try {
+    entries = await fs12.readdir(dir, { withFileTypes: true });
+  } catch {
+    return result;
+  }
+  for (const entry of entries) {
+    if (entry.isSymbolicLink()) continue;
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    const full = path12.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      result.push(...await listRelativeFiles(full, rel));
+    } else if (entry.isFile()) {
+      result.push(rel);
+    }
+  }
+  return result.sort();
+}
+async function listRelativeMarkdownFiles(dir) {
+  const all = await listRelativeFiles(dir);
+  return all.filter((rel) => rel.endsWith(".md") && rel !== "index.md");
+}
+function isValidExportMarker(raw) {
+  if (!raw || typeof raw !== "object") return false;
+  const obj = raw;
+  if (obj.format !== "markdown" && obj.format !== "json") return false;
+  if (!Array.isArray(obj.files) || !obj.files.includes(EXPORT_MARKER_NAME)) {
+    return false;
+  }
+  return true;
+}
+function isSafeRelativeMarkerPath(raw) {
+  const normalized = raw.replace(/\\/g, "/");
+  if (!normalized || normalized.startsWith("/") || /^[A-Za-z]:/.test(normalized)) {
+    return null;
+  }
+  const parts = normalized.split("/");
+  if (parts.some((seg) => !seg || seg === "." || seg === "..")) {
+    return null;
+  }
+  return parts.join("/");
+}
+async function readExistingExportMarker(targetDir) {
+  const ownedMap = /* @__PURE__ */ new Map();
+  const markerPath = path12.join(targetDir, EXPORT_MARKER_NAME);
+  try {
+    const st = await fs12.lstat(markerPath);
+    if (!st.isFile() || st.isSymbolicLink()) {
+      return { valid: false, marker: null, ownedMap };
+    }
+    const text = await fs12.readFile(markerPath, "utf8");
+    const parsed = JSON.parse(text);
+    if (!isValidExportMarker(parsed)) {
+      return { valid: false, marker: null, ownedMap };
+    }
+    if (Array.isArray(parsed.owned)) {
+      for (const item of parsed.owned) {
+        if (item && typeof item.path === "string" && typeof item.size === "number" && typeof item.sha256 === "string" && /^[0-9a-f]{64}$/i.test(item.sha256)) {
+          const safeRel = isSafeRelativeMarkerPath(item.path);
+          if (!safeRel) continue;
+          ownedMap.set(safeRel, {
+            path: safeRel,
+            size: item.size,
+            sha256: item.sha256.toLowerCase()
+          });
+        }
+      }
+    }
+    return { valid: true, marker: parsed, ownedMap };
+  } catch {
+    return { valid: false, marker: null, ownedMap };
+  }
+}
+async function findExportConflicts(targetDir, plannedRelPaths) {
+  const { valid: hasValidMarker, ownedMap } = await readExistingExportMarker(targetDir);
+  const conflicts = [];
+  for (const rawRel of plannedRelPaths) {
+    const safeRel = isSafeRelativeMarkerPath(rawRel);
+    if (!safeRel) {
+      conflicts.push(path12.resolve(targetDir, rawRel));
+      continue;
+    }
+    const rel = safeRel;
+    const fullPath = path12.join(targetDir, ...rel.split("/"));
+    let st;
+    try {
+      st = await fs12.lstat(fullPath);
+    } catch {
+      continue;
+    }
+    if (rel === EXPORT_MARKER_NAME && hasValidMarker && st.isFile() && !st.isSymbolicLink()) {
+      continue;
+    }
+    if (!st.isFile() || st.isSymbolicLink()) {
+      conflicts.push(fullPath);
+      continue;
+    }
+    const stamp = ownedMap.get(rel);
+    if (!hasValidMarker || !stamp) {
+      conflicts.push(fullPath);
+      continue;
+    }
+    if (st.size !== stamp.size) {
+      conflicts.push(fullPath);
+      continue;
+    }
+    try {
+      const existingBuf = await fs12.readFile(fullPath);
+      const actualSha = crypto9.createHash("sha256").update(existingBuf).digest("hex").toLowerCase();
+      if (actualSha !== stamp.sha256) {
+        conflicts.push(fullPath);
+      }
+    } catch {
+      conflicts.push(fullPath);
+    }
+  }
+  return {
+    conflicts: [...new Set(conflicts)].sort(),
+    hasValidMarker,
+    ownedMap
+  };
+}
+function matchesModuleRule(entryId, entryPrefix, rawMarkdown) {
+  const cleanPrefix = entryPrefix.trim().replace(/^\/+|\/+$/g, "");
+  if (!cleanPrefix || cleanPrefix === "*") return true;
+  const normId = entryId.replace(/^\/+|\/+$/g, "");
+  if (normId === cleanPrefix || normId.startsWith(`${cleanPrefix}/`)) {
+    return true;
+  }
+  if (rawMarkdown) {
+    const endFm = rawMarkdown.startsWith("---\n") ? rawMarkdown.indexOf("\n---\n", 4) : -1;
+    if (endFm > 0) {
+      const fm = rawMarkdown.slice(4, endFm);
+      if (fm.includes(` ${cleanPrefix}/`) || fm.includes(`'${cleanPrefix}/`) || fm.includes(`"${cleanPrefix}/`) || fm.includes(`path: ${cleanPrefix}/`)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+function extractTitleAndSummary(rawMarkdown, fallbackId) {
+  if (!rawMarkdown.startsWith("---\n")) {
+    return { title: fallbackId, summary: "" };
+  }
+  const end = rawMarkdown.indexOf("\n---\n", 4);
+  if (end === -1) return { title: fallbackId, summary: "" };
+  const fm = rawMarkdown.slice(4, end);
+  const titleMatch = fm.match(/^title:\s*['"]?(.+?)['"]?\s*$/m);
+  const summaryMatch = fm.match(/^summary:\s*['"]?(.+?)['"]?\s*$/m);
+  return {
+    title: titleMatch?.[1]?.trim() || fallbackId,
+    summary: summaryMatch?.[1]?.trim() || ""
+  };
+}
+var DARWIN_SYSTEM_SYMLINK_ROOTS = /* @__PURE__ */ new Set(["/tmp", "/var", "/etc"]);
+function isErrnoCode(err, code) {
+  return err?.code === code;
+}
+function commonAncestorDir(a, b) {
+  const pa = path12.resolve(a);
+  const pb = path12.resolve(b);
+  const rootA = path12.parse(pa).root;
+  const rootB = path12.parse(pb).root;
+  if (rootA !== rootB) return rootB;
+  const partsA = pa.slice(rootA.length).split(path12.sep).filter(Boolean);
+  const partsB = pb.slice(rootB.length).split(path12.sep).filter(Boolean);
+  const shared2 = [];
+  const len = Math.min(partsA.length, partsB.length);
+  for (let i = 0; i < len; i++) {
+    if (partsA[i] !== partsB[i]) break;
+    shared2.push(partsA[i]);
+  }
+  return path12.join(rootB, ...shared2);
+}
+async function checkSegmentsForSymlinks(startDir, targetPath) {
+  const normStart = path12.resolve(startDir);
+  const normEnd = path12.resolve(targetPath);
+  const rel = path12.relative(normStart, normEnd);
+  if (!rel || rel.startsWith("..") || path12.isAbsolute(rel)) {
+    return null;
+  }
+  const segments = rel.split(path12.sep).filter(Boolean);
+  let cur = normStart;
+  for (const seg of segments) {
+    cur = path12.join(cur, seg);
+    const isDarwinRootAlias = process.platform === "darwin" && DARWIN_SYSTEM_SYMLINK_ROOTS.has(cur);
+    try {
+      const st = await fs12.lstat(cur);
+      if (st.isSymbolicLink() && !isDarwinRootAlias) {
+        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u5BFC\u51FA\u8DEF\u5F84\u5305\u542B\u7B26\u53F7\u94FE\u63A5\u76EE\u5F55 (${cur})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
+      }
+      if (!st.isDirectory() && !isDarwinRootAlias) {
+        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u5BFC\u51FA\u8DEF\u5F84\u5305\u542B\u975E\u76EE\u5F55 (${cur})`;
+      }
+    } catch (err) {
+      if (isErrnoCode(err, "ENOENT")) break;
+      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u5BFC\u51FA\u76EE\u5F55 (${cur})`;
+    }
+  }
+  return null;
+}
+async function assertSafeTargetDirRoot(resolvedDir, opts) {
+  const normTarget = path12.resolve(resolvedDir);
+  const walkStartFor = (dest) => {
+    if (opts?.baseRoot) {
+      const normBase = path12.resolve(opts.baseRoot);
+      if (isInsideDir2(normBase, dest)) return normBase;
+      return commonAncestorDir(normBase, dest);
+    }
+    return path12.parse(dest).root;
+  };
+  if (opts?.selectedBaseDir) {
+    const normSelected = path12.resolve(opts.selectedBaseDir);
+    if (normSelected !== normTarget) {
+      const selSegErr = await checkSegmentsForSymlinks(
+        walkStartFor(normSelected),
+        normSelected
+      );
+      if (selSegErr) return selSegErr;
+      try {
+        const st = await fs12.lstat(normSelected);
+        if (st.isSymbolicLink()) {
+          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u6240\u9009\u5BFC\u51FA\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${normSelected})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
+        }
+        if (!st.isDirectory()) {
+          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u6240\u9009\u5BFC\u51FA\u8DEF\u5F84\u5DF2\u5B58\u5728\u4E14\u4E0D\u662F\u76EE\u5F55 (${normSelected})`;
+        }
+      } catch (err) {
+        if (!isErrnoCode(err, "ENOENT")) {
+          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u6240\u9009\u5BFC\u51FA\u76EE\u5F55 (${normSelected})`;
+        }
+      }
+    }
+  }
+  const targetSegErr = await checkSegmentsForSymlinks(
+    walkStartFor(normTarget),
+    normTarget
+  );
+  if (targetSegErr) return targetSegErr;
+  let targetExists = false;
+  try {
+    const st = await fs12.lstat(normTarget);
+    targetExists = true;
+    if (st.isSymbolicLink()) {
+      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u5BFC\u51FA\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${normTarget})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
+    }
+    if (!st.isDirectory()) {
+      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u5BFC\u51FA\u8DEF\u5F84\u5DF2\u5B58\u5728\u4E14\u4E0D\u662F\u76EE\u5F55 (${normTarget})`;
+    }
+  } catch (err) {
+    if (!isErrnoCode(err, "ENOENT")) {
+      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u76EE\u6807\u5BFC\u51FA\u76EE\u5F55 (${normTarget})`;
+    }
+  }
+  if (!targetExists) {
+    let cur = path12.dirname(normTarget);
+    while (true) {
+      try {
+        const st = await fs12.lstat(cur);
+        const isDarwinRootAlias = process.platform === "darwin" && DARWIN_SYSTEM_SYMLINK_ROOTS.has(cur);
+        if (st.isSymbolicLink() && !isDarwinRootAlias) {
+          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u5BFC\u51FA\u76EE\u5F55\u7684\u7236\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${cur})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
+        }
+        if (!st.isDirectory() && !isDarwinRootAlias) {
+          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u5BFC\u51FA\u76EE\u5F55\u7684\u7236\u8DEF\u5F84\u4E0D\u662F\u76EE\u5F55 (${cur})`;
+        }
+        break;
+      } catch (err) {
+        if (!isErrnoCode(err, "ENOENT")) {
+          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u5BFC\u51FA\u7236\u76EE\u5F55 (${cur})`;
+        }
+      }
+      const parent = path12.dirname(cur);
+      if (parent === cur) break;
+      cur = parent;
+    }
+  }
+  if (opts?.selectedBaseDir) {
+    const normSelected = path12.resolve(opts.selectedBaseDir);
+    if (normSelected !== normTarget) {
+      const canonicalSelected = await canonicalizeDir(normSelected);
+      const canonicalTarget = await canonicalizeDir(normTarget);
+      if (!isInsideDir2(canonicalSelected, canonicalTarget)) {
+        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u76EE\u5F55\u89E3\u6790\u5230\u6240\u9009\u5BFC\u51FA\u76EE\u5F55\u4E4B\u5916 (${normTarget} -> ${canonicalTarget})`;
+      }
+    }
+  }
+  return null;
+}
+async function assertSafeExportPaths(targetDir, plannedRelPaths, rootOpts) {
+  const rootErr = await assertSafeTargetDirRoot(targetDir, rootOpts);
+  if (rootErr) return rootErr;
+  const normTarget = path12.resolve(targetDir);
+  const canonicalTarget = await canonicalizeDir(normTarget);
+  for (const rawRel of plannedRelPaths) {
+    const safeRel = isSafeRelativeMarkerPath(rawRel);
+    if (!safeRel) {
+      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u5305\u542B\u975E\u6CD5\u5BFC\u51FA\u8DEF\u5F84 (${rawRel})`;
+    }
+    const parts = safeRel.split("/");
+    let cur = normTarget;
+    for (let i = 0; i < parts.length - 1; i++) {
+      cur = path12.join(cur, parts[i]);
+      let exists = false;
+      try {
+        const st = await fs12.lstat(cur);
+        exists = true;
+        if (st.isSymbolicLink()) {
+          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${cur})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u5199\u5165`;
+        }
+        if (!st.isDirectory()) {
+          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u8DEF\u5F84\u5DF2\u5B58\u5728\u4E14\u4E0D\u662F\u76EE\u5F55 (${cur})`;
+        }
+      } catch (err) {
+        if (!isErrnoCode(err, "ENOENT")) {
+          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u76EE\u6807\u7236\u76EE\u5F55 (${cur})`;
+        }
+      }
+      if (exists) {
+        const canonicalCur = await canonicalizeDir(cur);
+        if (canonicalCur === canonicalTarget || !isInsideDir2(canonicalTarget, canonicalCur)) {
+          return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u76EE\u5F55\u89E3\u6790\u5230\u5BFC\u51FA\u76EE\u5F55\u4E4B\u5916 (${cur} -> ${canonicalCur})`;
+        }
+      } else {
+        break;
+      }
+    }
+    const fullPath = path12.join(normTarget, ...parts);
+    try {
+      const st = await fs12.lstat(fullPath);
+      if (st.isSymbolicLink()) {
+        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u6587\u4EF6\u662F\u7B26\u53F7\u94FE\u63A5 (${fullPath})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u8986\u76D6\u76EE\u6807`;
+      }
+      if (!st.isFile()) {
+        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u8DEF\u5F84\u5DF2\u5B58\u5728\u4E14\u4E0D\u662F\u666E\u901A\u6587\u4EF6 (${fullPath})`;
+      }
+    } catch (err) {
+      if (!isErrnoCode(err, "ENOENT")) {
+        return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u65E0\u6CD5\u68C0\u67E5\u76EE\u6807\u6587\u4EF6 (${fullPath})`;
+      }
+    }
+    const canonicalLeaf = await canonicalizeDir(fullPath);
+    if (canonicalLeaf === canonicalTarget || !isInsideDir2(canonicalTarget, canonicalLeaf)) {
+      return `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u6587\u4EF6\u89E3\u6790\u5230\u5BFC\u51FA\u76EE\u5F55\u4E4B\u5916 (${fullPath} -> ${canonicalLeaf})`;
+    }
+  }
+  return null;
+}
+async function ensureSafeTargetRootExists(targetDir, rootOpts) {
+  const rootErr = await assertSafeTargetDirRoot(targetDir, rootOpts);
+  if (rootErr) throw new Error(rootErr);
+  await fs12.mkdir(targetDir, { recursive: true });
+  const postErr = await assertSafeTargetDirRoot(targetDir, rootOpts);
+  if (postErr) throw new Error(postErr);
+  return fs12.realpath(targetDir);
+}
+async function writeFileNoFollow(targetDir, rel, data, opts) {
+  const safeRel = isSafeRelativeMarkerPath(rel);
+  if (!safeRel) {
+    throw new Error(`\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u5305\u542B\u975E\u6CD5\u5BFC\u51FA\u8DEF\u5F84 (${rel})`);
+  }
+  const safetyErr = await assertSafeExportPaths(
+    targetDir,
+    [safeRel],
+    opts.rootOpts
+  );
+  if (safetyErr) {
+    throw new Error(safetyErr);
+  }
+  const normTarget = path12.resolve(targetDir);
+  const canonicalTarget = await ensureSafeTargetRootExists(
+    normTarget,
+    opts.rootOpts
+  );
+  const parts = safeRel.split("/");
+  let cur = normTarget;
+  for (let i = 0; i < parts.length - 1; i++) {
+    cur = path12.join(cur, parts[i]);
+    try {
+      const st = await fs12.lstat(cur);
+      if (st.isSymbolicLink()) {
+        throw new Error(`\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u76EE\u5F55\u662F\u7B26\u53F7\u94FE\u63A5 (${cur})`);
+      }
+      if (!st.isDirectory()) {
+        throw new Error(`\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u8DEF\u5F84\u4E0D\u662F\u76EE\u5F55 (${cur})`);
+      }
+    } catch (err) {
+      if (isErrnoCode(err, "ENOENT")) {
+        await fs12.mkdir(cur);
+      } else {
+        throw err;
+      }
+    }
+    const realCur = await fs12.realpath(cur);
+    if (realCur === canonicalTarget || !isInsideDir2(canonicalTarget, realCur)) {
+      throw new Error(
+        `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u7236\u76EE\u5F55\u89E3\u6790\u5230\u5BFC\u51FA\u76EE\u5F55\u4E4B\u5916 (${cur} -> ${realCur})`
+      );
+    }
+  }
+  const dstPath = path12.join(normTarget, ...parts);
+  const noFollow = fsConstants2.O_NOFOLLOW ?? 0;
+  const flags = fsConstants2.O_WRONLY | fsConstants2.O_CREAT | (opts.exclusive ? fsConstants2.O_EXCL : fsConstants2.O_TRUNC) | noFollow;
+  let handle = null;
+  try {
+    handle = await fs12.open(dstPath, flags, 420);
+    const fdStat = await handle.stat();
+    if (!fdStat.isFile()) {
+      throw new Error(`\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u8DEF\u5F84\u4E0D\u662F\u666E\u901A\u6587\u4EF6 (${dstPath})`);
+    }
+    let offset = 0;
+    while (offset < data.length) {
+      const { bytesWritten } = await handle.write(
+        data,
+        offset,
+        data.length - offset,
+        offset
+      );
+      if (bytesWritten <= 0) {
+        throw new Error(`\u5199\u5165\u5BFC\u51FA\u6587\u4EF6\u5931\u8D25 (${dstPath})`);
+      }
+      offset += bytesWritten;
+    }
+  } catch (err) {
+    if (isErrnoCode(err, "ELOOP")) {
+      throw new Error(
+        `\u5BFC\u51FA\u5DF2\u62D2\u7EDD\uFF1A\u76EE\u6807\u6587\u4EF6\u662F\u7B26\u53F7\u94FE\u63A5 (${dstPath})\uFF0C\u7981\u6B62\u8DDF\u968F\u7B26\u53F7\u94FE\u63A5\u8986\u76D6\u76EE\u6807`
+      );
+    }
+    throw err;
+  } finally {
+    await handle?.close().catch(() => {
+    });
+  }
+}
+async function copyStagedFilesSafely(stageDir, targetDir, relPaths, opts) {
+  const safetyErr = await assertSafeExportPaths(
+    targetDir,
+    relPaths,
+    opts.rootOpts
+  );
+  if (safetyErr) {
+    throw new Error(safetyErr);
+  }
+  await ensureSafeTargetRootExists(targetDir, opts.rootOpts);
+  for (const rel of relPaths) {
+    const src = path12.join(stageDir, ...rel.split("/"));
+    const data = await fs12.readFile(src);
+    await writeFileNoFollow(targetDir, rel, data, opts);
+  }
+}
+async function runWikiExport(params) {
+  const savedConfig = await getSpaceExportConfig(params.rootPath);
+  const format = params.formatOverride ?? savedConfig.format ?? "markdown";
+  const splitByLanguage = params.splitByLanguageOverride ?? savedConfig.splitByLanguage ?? false;
+  const allowOverwrite = Boolean(params.allowOverwrite);
+  const forbiddenRoots = [params.rootPath, params.effectiveRoot];
+  if (params.mode === "whole") {
+    const rawTarget = params.targetDirOverride?.trim() || savedConfig.defaultDir || "docs/wiki";
+    const selectedBaseDir = resolveExportTargetDir(params.rootPath, rawTarget);
+    const resolvedDir = resolveExportTargetDir(params.rootPath, rawTarget, {
+      splitByLanguage,
+      language: params.effectiveLanguage
+    });
+    const rootOpts = {
+      baseRoot: params.rootPath,
+      rawTargetDir: rawTarget,
+      selectedBaseDir
+    };
+    const validationErr = await validateExportTargetDir(resolvedDir, forbiddenRoots) ?? await assertSafeTargetDirRoot(resolvedDir, rootOpts);
+    if (validationErr) {
+      return {
+        ok: false,
+        targetDir: resolvedDir,
+        message: validationErr,
+        results: [
+          {
+            id: "whole",
+            label: "\u5168\u90E8\u6587\u6863",
+            entryPrefix: "",
+            targetDir: resolvedDir,
+            ok: false,
+            entries: 0,
+            message: validationErr
+          }
+        ]
+      };
+    }
+    const tmpStageDir2 = await fs12.mkdtemp(
+      path12.join(os9.tmpdir(), "rwiki-whole-export-")
+    );
+    try {
+      const stageRes = await execRwiki(
+        params.rwikiBinPath,
+        [
+          "-C",
+          params.effectiveRoot,
+          "export",
+          "--to",
+          tmpStageDir2,
+          "--format",
+          format
+        ],
+        { timeoutMs: 3e4, allowNonZero: true }
+      );
+      if (stageRes.exitCode !== 0) {
+        const msg2 = (stageRes.stderr || stageRes.stdout).trim() || "\u5BFC\u51FA\u5931\u8D25";
+        return {
+          ok: false,
+          targetDir: resolvedDir,
+          message: msg2,
+          results: [
+            {
+              id: "whole",
+              label: "\u5168\u90E8\u6587\u6863",
+              entryPrefix: "",
+              targetDir: resolvedDir,
+              ok: false,
+              entries: 0,
+              message: msg2
+            }
+          ]
+        };
+      }
+      const plannedFiles = await listRelativeFiles(tmpStageDir2);
+      const safetyErr = await assertSafeExportPaths(
+        resolvedDir,
+        plannedFiles,
+        rootOpts
+      );
+      if (safetyErr) {
+        return {
+          ok: false,
+          targetDir: resolvedDir,
+          message: safetyErr,
+          results: [
+            {
+              id: "whole",
+              label: "\u5168\u90E8\u6587\u6863",
+              entryPrefix: "",
+              targetDir: resolvedDir,
+              ok: false,
+              entries: 0,
+              message: safetyErr
+            }
+          ]
+        };
+      }
+      const { conflicts, hasValidMarker } = await findExportConflicts(
+        resolvedDir,
+        plannedFiles
+      );
+      if (conflicts.length > 0 && !allowOverwrite) {
+        const msg2 = `\u5BFC\u51FA\u5DF2\u4E2D\u6B62\uFF1A\u76EE\u6807\u76EE\u5F55\u5305\u542B ${conflicts.length} \u4E2A\u975E RepoWiki \u62E5\u6709\u6216\u5DF2\u88AB\u4FEE\u6539\u7684\u6587\u4EF6\uFF0C\u8BF7\u786E\u8BA4\u662F\u5426\u8986\u76D6`;
+        return {
+          ok: false,
+          targetDir: resolvedDir,
+          message: msg2,
+          requiresConfirmation: true,
+          conflictingFiles: conflicts,
+          results: [
+            {
+              id: "whole",
+              label: "\u5168\u90E8\u6587\u6863",
+              entryPrefix: "",
+              targetDir: resolvedDir,
+              ok: false,
+              entries: 0,
+              message: msg2
+            }
+          ]
+        };
+      }
+      try {
+        const exclusive = !hasValidMarker && !allowOverwrite && conflicts.length === 0;
+        await copyStagedFilesSafely(tmpStageDir2, resolvedDir, plannedFiles, {
+          exclusive,
+          rootOpts
+        });
+      } catch (err) {
+        const msg2 = err instanceof Error ? err.message : "\u5BFC\u51FA\u5199\u5165\u5931\u8D25";
+        return {
+          ok: false,
+          targetDir: resolvedDir,
+          message: msg2,
+          results: [
+            {
+              id: "whole",
+              label: "\u5168\u90E8\u6587\u6863",
+              entryPrefix: "",
+              targetDir: resolvedDir,
+              ok: false,
+              entries: 0,
+              message: msg2
+            }
+          ]
+        };
+      }
+      let exportedCount = 0;
+      try {
+        if (format === "json") {
+          const jsonRaw = await fs12.readFile(
+            path12.join(tmpStageDir2, "knowledge.json"),
+            "utf8"
+          );
+          const parsed = JSON.parse(jsonRaw);
+          exportedCount = Array.isArray(parsed.entries) ? parsed.entries.length : 0;
+        } else {
+          const markerRaw = await fs12.readFile(
+            path12.join(tmpStageDir2, EXPORT_MARKER_NAME),
+            "utf8"
+          );
+          const marker = JSON.parse(markerRaw);
+          exportedCount = Array.isArray(marker.entries) ? marker.entries.length : Array.isArray(marker.files) ? marker.files.filter(
+            (f) => f.endsWith(".md") && f !== "index.md"
+          ).length : 0;
+        }
+      } catch {
+      }
+      const msg = `\u5DF2\u5BFC\u51FA ${exportedCount > 0 ? `${exportedCount} \u7BC7\u6587\u6863` : "Wiki"}\u5230 ${resolvedDir}`;
+      return {
+        ok: true,
+        targetDir: resolvedDir,
+        message: msg,
+        results: [
+          {
+            id: "whole",
+            label: "\u5168\u90E8\u6587\u6863",
+            entryPrefix: "",
+            targetDir: resolvedDir,
+            ok: true,
+            entries: exportedCount,
+            message: msg
+          }
+        ]
+      };
+    } finally {
+      await fs12.rm(tmpStageDir2, { recursive: true, force: true }).catch(() => {
+      });
+    }
+  }
+  let rules = savedConfig.moduleExports ?? [];
+  const compositeInfo = await findCompositeByRootPath(params.rootPath);
+  if (rules.length === 0 && compositeInfo) {
+    rules = compositeInfo.composite.members.filter((m) => m.enabled && m.exportDir?.trim()).map((m) => ({
+      id: `member-${m.id}`,
+      label: m.moduleName,
+      entryPrefix: m.moduleName,
+      targetDir: m.exportDir.trim(),
+      enabled: true
+    }));
+  }
+  const selectedRules = params.moduleRuleIds?.length ? rules.filter((r) => params.moduleRuleIds.includes(r.id)) : rules.filter((r) => r.enabled);
+  if (selectedRules.length === 0) {
+    return {
+      ok: false,
+      targetDir: "",
+      message: "\u5C1A\u672A\u914D\u7F6E\u6216\u542F\u7528\u4EFB\u4F55\u6A21\u5757\u5BFC\u51FA\u89C4\u5219\uFF0C\u8BF7\u5148\u6DFB\u52A0\u6A21\u5757\u5BFC\u51FA\u76EE\u6807\u76EE\u5F55",
+      results: []
+    };
+  }
+  const tmpStageDir = await fs12.mkdtemp(
+    path12.join(os9.tmpdir(), "rwiki-mod-export-")
+  );
+  try {
+    const stageRes = await execRwiki(
+      params.rwikiBinPath,
+      [
+        "-C",
+        params.effectiveRoot,
+        "export",
+        "--to",
+        tmpStageDir,
+        "--format",
+        format
+      ],
+      { timeoutMs: 3e4, allowNonZero: true }
+    );
+    if (stageRes.exitCode !== 0) {
+      const msg = (stageRes.stderr || stageRes.stdout).trim() || "\u5BFC\u51FA\u6682\u5B58\u5931\u8D25";
+      return { ok: false, targetDir: "", message: msg, results: [] };
+    }
+    let stageMarker = {};
+    try {
+      const rawMarker = await fs12.readFile(
+        path12.join(tmpStageDir, EXPORT_MARKER_NAME),
+        "utf8"
+      );
+      stageMarker = JSON.parse(rawMarker);
+    } catch {
+      stageMarker = {};
+    }
+    let stageKnowledge = stageMarker;
+    if (format === "json") {
+      try {
+        const rawKnowledge = await fs12.readFile(
+          path12.join(tmpStageDir, "knowledge.json"),
+          "utf8"
+        );
+        stageKnowledge = JSON.parse(rawKnowledge);
+      } catch {
+        stageKnowledge = stageMarker;
+      }
+    }
+    const mdFiles = format === "markdown" ? await listRelativeMarkdownFiles(tmpStageDir) : [];
+    const mdContents = /* @__PURE__ */ new Map();
+    for (const rel of mdFiles) {
+      mdContents.set(
+        rel,
+        await fs12.readFile(path12.join(tmpStageDir, rel), "utf8")
+      );
+    }
+    const plans = [];
+    const allConflicts = [];
+    for (const rule of selectedRules) {
+      const matchingMember = compositeInfo?.composite.members.find(
+        (m) => m.moduleName === rule.entryPrefix || `member-${m.id}` === rule.id
+      );
+      const baseRoot = matchingMember?.sourcePath || params.rootPath;
+      const selectedBaseDir = resolveExportTargetDir(baseRoot, rule.targetDir);
+      const resolvedDir = resolveExportTargetDir(baseRoot, rule.targetDir, {
+        splitByLanguage,
+        language: params.effectiveLanguage
+      });
+      const rootOpts = {
+        baseRoot,
+        rawTargetDir: rule.targetDir,
+        selectedBaseDir
+      };
+      const validationErr = await validateExportTargetDir(resolvedDir, [
+        ...forbiddenRoots,
+        baseRoot
+      ]) ?? await assertSafeTargetDirRoot(resolvedDir, rootOpts);
+      if (validationErr) {
+        plans.push({
+          rule,
+          resolvedDir,
+          rootOpts,
+          validationErr,
+          filesToWrite: [],
+          entryCount: 0,
+          conflicts: [],
+          hasValidMarker: false
+        });
+        continue;
+      }
+      const filesToWrite = [];
+      let entryCount = 0;
+      if (format === "json") {
+        const allEntries = Array.isArray(stageKnowledge.entries) ? stageKnowledge.entries : [];
+        const matchedEntries = allEntries.filter((e) => {
+          const eid = String(e.id ?? "");
+          if (matchesModuleRule(eid, rule.entryPrefix)) return true;
+          const cleanPrefix = rule.entryPrefix.trim().replace(/^\/+|\/+$/g, "");
+          if (!cleanPrefix) return true;
+          const scopes = Array.isArray(e.scope) ? e.scope : [];
+          if (scopes.some((s) => s.replace(/^\//, "").startsWith(`${cleanPrefix}/`))) {
+            return true;
+          }
+          const sources = Array.isArray(e.sources) ? e.sources : [];
+          return sources.some(
+            (s) => String(s?.path ?? "").replace(/^\//, "").startsWith(`${cleanPrefix}/`)
+          );
+        });
+        entryCount = matchedEntries.length;
+        const subset = {
+          ...stageKnowledge,
+          moduleFilter: rule.entryPrefix || "*",
+          entries: matchedEntries
+        };
+        const knowledgeBuf = Buffer.from(
+          JSON.stringify(subset, null, 2) + "\n",
+          "utf8"
+        );
+        filesToWrite.push({ rel: "knowledge.json", data: knowledgeBuf });
+        const owned = [
+          stampBuffer("knowledge.json", knowledgeBuf)
+        ];
+        const markerBuf = Buffer.from(
+          JSON.stringify(
+            {
+              format: "json",
+              exported: stageMarker.exported ?? (/* @__PURE__ */ new Date()).toISOString(),
+              moduleFilter: rule.entryPrefix || "*",
+              label: rule.label,
+              files: ["knowledge.json", EXPORT_MARKER_NAME],
+              owned
+            },
+            null,
+            2
+          ) + "\n",
+          "utf8"
+        );
+        filesToWrite.push({ rel: EXPORT_MARKER_NAME, data: markerBuf });
+      } else {
+        const matchedRels = [];
+        for (const rel of mdFiles) {
+          const entryId = rel.replace(/\.md$/, "");
+          const content = mdContents.get(rel) ?? "";
+          if (matchesModuleRule(entryId, rule.entryPrefix, content)) {
+            matchedRels.push(rel);
+          }
+        }
+        entryCount = matchedRels.length;
+        const indexLines = [
+          `# ${rule.label} Wiki`,
+          "",
+          `Exported from RepoWiki (${params.effectiveLanguage}) \xB7 ${matchedRels.length} entries.`,
+          ""
+        ];
+        const writtenFiles = [];
+        const owned = [];
+        for (const rel of matchedRels) {
+          const content = mdContents.get(rel) ?? "";
+          const buf = Buffer.from(content, "utf8");
+          filesToWrite.push({ rel, data: buf });
+          writtenFiles.push(rel);
+          owned.push(stampBuffer(rel, buf));
+          const entryId = rel.replace(/\.md$/, "");
+          const { title, summary } = extractTitleAndSummary(content, entryId);
+          indexLines.push(
+            summary ? `- [${title}](${rel}): ${summary}` : `- [${title}](${rel})`
+          );
+        }
+        const indexBuf = Buffer.from(indexLines.join("\n") + "\n", "utf8");
+        filesToWrite.push({ rel: "index.md", data: indexBuf });
+        writtenFiles.push("index.md");
+        owned.push(stampBuffer("index.md", indexBuf));
+        writtenFiles.push(EXPORT_MARKER_NAME);
+        const markerBuf = Buffer.from(
+          JSON.stringify(
+            {
+              format: "markdown",
+              exported: stageMarker.exported ?? (/* @__PURE__ */ new Date()).toISOString(),
+              moduleFilter: rule.entryPrefix || "*",
+              label: rule.label,
+              files: writtenFiles,
+              owned
+            },
+            null,
+            2
+          ) + "\n",
+          "utf8"
+        );
+        filesToWrite.push({ rel: EXPORT_MARKER_NAME, data: markerBuf });
+      }
+      const safetyErr = await assertSafeExportPaths(
+        resolvedDir,
+        filesToWrite.map((f) => f.rel),
+        rootOpts
+      );
+      if (safetyErr) {
+        plans.push({
+          rule,
+          resolvedDir,
+          rootOpts,
+          validationErr: safetyErr,
+          filesToWrite: [],
+          entryCount: 0,
+          conflicts: [],
+          hasValidMarker: false
+        });
+        continue;
+      }
+      const { conflicts, hasValidMarker } = await findExportConflicts(
+        resolvedDir,
+        filesToWrite.map((f) => f.rel)
+      );
+      allConflicts.push(...conflicts);
+      plans.push({
+        rule,
+        resolvedDir,
+        rootOpts,
+        validationErr: null,
+        filesToWrite,
+        entryCount,
+        conflicts,
+        hasValidMarker
+      });
+    }
+    const firstHardErrPlan = plans.find((p) => p.validationErr !== null);
+    if (firstHardErrPlan) {
+      const results2 = plans.map((p) => ({
+        id: p.rule.id,
+        label: p.rule.label,
+        entryPrefix: p.rule.entryPrefix,
+        targetDir: p.resolvedDir,
+        ok: false,
+        entries: 0,
+        message: p.validationErr ?? "\u5BFC\u51FA\u5DF2\u4E2D\u6B62\uFF1A\u5176\u4ED6\u6A21\u5757\u5B58\u5728\u975E\u6CD5\u6216\u7B26\u53F7\u94FE\u63A5\u76EE\u6807\u8DEF\u5F84"
+      }));
+      return {
+        ok: false,
+        targetDir: firstHardErrPlan.resolvedDir,
+        message: firstHardErrPlan.validationErr,
+        results: results2
+      };
+    }
+    const uniqueConflicts = [...new Set(allConflicts)].sort();
+    if (uniqueConflicts.length > 0 && !allowOverwrite) {
+      const results2 = plans.map((p) => ({
+        id: p.rule.id,
+        label: p.rule.label,
+        entryPrefix: p.rule.entryPrefix,
+        targetDir: p.resolvedDir,
+        ok: false,
+        entries: 0,
+        message: p.conflicts.length > 0 ? `\u5B58\u5728 ${p.conflicts.length} \u4E2A\u51B2\u7A81\u6587\u4EF6\uFF0C\u5DF2\u505C\u6B62\u5199\u5165` : "\u7B49\u5F85\u8986\u76D6\u786E\u8BA4"
+      }));
+      return {
+        ok: false,
+        targetDir: plans[0]?.resolvedDir ?? "",
+        message: `\u5BFC\u51FA\u5DF2\u4E2D\u6B62\uFF1A\u76EE\u6807\u76EE\u5F55\u5305\u542B ${uniqueConflicts.length} \u4E2A\u975E RepoWiki \u62E5\u6709\u6216\u5DF2\u88AB\u4FEE\u6539\u7684\u6587\u4EF6\uFF0C\u8BF7\u786E\u8BA4\u662F\u5426\u8986\u76D6`,
+        requiresConfirmation: true,
+        conflictingFiles: uniqueConflicts,
+        results: results2
+      };
+    }
+    const results = [];
+    for (const plan of plans) {
+      try {
+        const safetyErr = await assertSafeExportPaths(
+          plan.resolvedDir,
+          plan.filesToWrite.map((f) => f.rel),
+          plan.rootOpts
+        );
+        if (safetyErr) {
+          throw new Error(safetyErr);
+        }
+        await ensureSafeTargetRootExists(plan.resolvedDir, plan.rootOpts);
+        const exclusive = !plan.hasValidMarker && !allowOverwrite && plan.conflicts.length === 0;
+        for (const file2 of plan.filesToWrite) {
+          await writeFileNoFollow(plan.resolvedDir, file2.rel, file2.data, {
+            exclusive,
+            rootOpts: plan.rootOpts
+          });
+        }
+        results.push({
+          id: plan.rule.id,
+          label: plan.rule.label,
+          entryPrefix: plan.rule.entryPrefix,
+          targetDir: plan.resolvedDir,
+          ok: true,
+          entries: plan.entryCount,
+          message: format === "json" ? `\u5DF2\u5BFC\u51FA ${plan.entryCount} \u6761 JSON \u8BCD\u6761\u5230 ${plan.resolvedDir}` : `\u5DF2\u5BFC\u51FA ${plan.entryCount} \u7BC7\u6587\u6863\u5230 ${plan.resolvedDir}`
+        });
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : "\u6A21\u5757\u5BFC\u51FA\u5199\u5165\u5931\u8D25";
+        results.push({
+          id: plan.rule.id,
+          label: plan.rule.label,
+          entryPrefix: plan.rule.entryPrefix,
+          targetDir: plan.resolvedDir,
+          ok: false,
+          entries: 0,
+          message: errMsg
+        });
+      }
+    }
+    const okCount = results.filter((r) => r.ok).length;
+    const totalEntries = results.reduce((sum, r) => sum + r.entries, 0);
+    const firstFailed = results.find((r) => !r.ok);
+    return {
+      ok: okCount === results.length,
+      targetDir: results[0]?.targetDir ?? "",
+      message: okCount === results.length ? `\u5DF2\u5B8C\u6210 ${okCount} \u4E2A\u6A21\u5757\u5BFC\u51FA\uFF08\u5171 ${totalEntries} \u7BC7\u6587\u6863\uFF09` : firstFailed?.message || `${okCount}/${results.length} \u4E2A\u6A21\u5757\u5BFC\u51FA\u6210\u529F`,
+      results
+    };
+  } finally {
+    await fs12.rm(tmpStageDir, { recursive: true, force: true }).catch(() => {
+    });
+  }
+}
+
 // src/core/lang-workspace.ts
 import * as crypto10 from "node:crypto";
-import * as fs12 from "node:fs/promises";
-import * as path12 from "node:path";
+import * as fs13 from "node:fs/promises";
+import * as path13 from "node:path";
 var SUPPORTED_WIKI_LANGUAGES = ["en", "zh-CN"];
 function normalizeWikiLanguage(raw) {
   const trimmed = (raw ?? "").trim();
@@ -39904,24 +40160,24 @@ function makeJobKey(rootPath, language) {
 }
 async function existsFile(filePath) {
   try {
-    const stat4 = await fs12.lstat(filePath);
-    return stat4.isFile();
+    const stat5 = await fs13.lstat(filePath);
+    return stat5.isFile();
   } catch {
     return false;
   }
 }
 async function existsDir(dirPath) {
   try {
-    const stat4 = await fs12.lstat(dirPath);
-    return stat4.isDirectory();
+    const stat5 = await fs13.lstat(dirPath);
+    return stat5.isDirectory();
   } catch {
     return false;
   }
 }
 async function readDirWikiLanguage(dir) {
-  const cfgPath = path12.join(dir, ".rwiki", "config.yaml");
+  const cfgPath = path13.join(dir, ".rwiki", "config.yaml");
   try {
-    const raw = await fs12.readFile(cfgPath, "utf8");
+    const raw = await fs13.readFile(cfgPath, "utf8");
     const match = raw.match(/^\s*language\s*:\s*["']?([^"'\r\n#]+)["']?/m);
     const parsed = normalizeWikiLanguage(match?.[1]);
     return parsed || "en";
@@ -39934,15 +40190,15 @@ function sanitizeDirSegment(raw) {
   return cleaned || "project";
 }
 async function getSecondaryLangWorkspaceDir(rootPath, language) {
-  let canonical = path12.resolve(rootPath);
+  let canonical = path13.resolve(rootPath);
   try {
-    canonical = await fs12.realpath(canonical);
+    canonical = await fs13.realpath(canonical);
   } catch {
   }
   const hash2 = crypto10.createHash("sha256").update(canonical).digest("hex").slice(0, 16);
   const langSegment = sanitizeDirSegment(normalizeWikiLanguage(language) || "en");
-  const projectSegment = sanitizeDirSegment(path12.basename(canonical) || "project");
-  return path12.join(
+  const projectSegment = sanitizeDirSegment(path13.basename(canonical) || "project");
+  return path13.join(
     getLangWikisBaseDir(),
     hash2,
     langSegment,
@@ -40031,33 +40287,33 @@ async function copyNonGitProjectFiles(srcDir, dstDir, baseRoot) {
     dstDir,
     "Secondary workspace directory"
   );
-  await fs12.mkdir(safeDstDir, { recursive: true });
-  const entries = await fs12.readdir(srcDir, { withFileTypes: true });
+  await fs13.mkdir(safeDstDir, { recursive: true });
+  const entries = await fs13.readdir(srcDir, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.isSymbolicLink()) continue;
     if (entry.name === ".git" || entry.name === ".rwiki" || entry.name === "node_modules" || entry.name === ".next" || entry.name === "dist") {
       continue;
     }
-    const srcPath = path12.join(srcDir, entry.name);
-    const dstPath = path12.join(safeDstDir, entry.name);
+    const srcPath = path13.join(srcDir, entry.name);
+    const dstPath = path13.join(safeDstDir, entry.name);
     if (entry.isDirectory()) {
       await copyNonGitProjectFiles(srcPath, dstPath, baseRoot);
     } else if (entry.isFile()) {
-      const srcStat = await fs12.lstat(srcPath);
+      const srcStat = await fs13.lstat(srcPath);
       if (srcStat.isSymbolicLink() || !srcStat.isFile()) continue;
       try {
-        const dstStat = await fs12.lstat(dstPath);
+        const dstStat = await fs13.lstat(dstPath);
         if (dstStat.isSymbolicLink() || dstStat.isDirectory()) {
-          await fs12.rm(dstPath, { recursive: true, force: true });
+          await fs13.rm(dstPath, { recursive: true, force: true });
         }
       } catch {
       }
       const tmpDst = `${dstPath}.tmp-${process.pid}-${crypto10.randomUUID()}`;
       try {
-        await fs12.copyFile(srcPath, tmpDst);
-        await fs12.rename(tmpDst, dstPath);
+        await fs13.copyFile(srcPath, tmpDst);
+        await fs13.rename(tmpDst, dstPath);
       } catch (err) {
-        await fs12.rm(tmpDst, { force: true }).catch(() => {
+        await fs13.rm(tmpDst, { force: true }).catch(() => {
         });
         throw err;
       }
@@ -40065,20 +40321,20 @@ async function copyNonGitProjectFiles(srcDir, dstDir, baseRoot) {
   }
 }
 async function ensureGitExcludeRwiki(repoDir) {
-  const dotGitDir = path12.join(repoDir, ".git");
-  const infoDir = path12.join(dotGitDir, "info");
-  const excludePath = path12.join(infoDir, "exclude");
+  const dotGitDir = path13.join(repoDir, ".git");
+  const infoDir = path13.join(dotGitDir, "info");
+  const excludePath = path13.join(infoDir, "exclude");
   try {
-    const gitStat = await fs12.lstat(dotGitDir);
+    const gitStat = await fs13.lstat(dotGitDir);
     if (gitStat.isSymbolicLink() || !gitStat.isDirectory()) return;
-    await fs12.mkdir(infoDir, { recursive: true });
-    const infoStat = await fs12.lstat(infoDir);
+    await fs13.mkdir(infoDir, { recursive: true });
+    const infoStat = await fs13.lstat(infoDir);
     if (infoStat.isSymbolicLink() || !infoStat.isDirectory()) return;
     let content = "";
     try {
-      const exStat = await fs12.lstat(excludePath);
+      const exStat = await fs13.lstat(excludePath);
       if (exStat.isSymbolicLink() || !exStat.isFile()) return;
-      content = await fs12.readFile(excludePath, "utf8");
+      content = await fs13.readFile(excludePath, "utf8");
     } catch (err) {
       if (err?.code !== "ENOENT") return;
       content = "";
@@ -40086,9 +40342,9 @@ async function ensureGitExcludeRwiki(repoDir) {
     if (!content.includes("/.rwiki/")) {
       const prefix = content && !content.endsWith("\n") ? "\n" : "";
       const tmpPath = `${excludePath}.tmp-${process.pid}-${crypto10.randomUUID()}`;
-      await fs12.writeFile(tmpPath, `${content}${prefix}/.rwiki/
+      await fs13.writeFile(tmpPath, `${content}${prefix}/.rwiki/
 `, "utf8");
-      await fs12.rename(tmpPath, excludePath);
+      await fs13.rename(tmpPath, excludePath);
     }
   } catch {
   }
@@ -40108,7 +40364,7 @@ function prepareSecondaryLangWorkspace(sourceRoot, secondaryDir, mode) {
 }
 async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, mode) {
   const langBaseDir = getLangWikisBaseDir();
-  await fs12.mkdir(langBaseDir, { recursive: true });
+  await fs13.mkdir(langBaseDir, { recursive: true });
   const { resolvedTarget: safeSecondaryDir } = await assertConfinedNoSymlinkPath(
     langBaseDir,
     secondaryDir,
@@ -40119,11 +40375,11 @@ async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, m
     throw new Error(`Source repository directory does not exist: ${sourceRoot}`);
   }
   const sourceHead = await getGitHead(resolvedSource);
-  const secondaryHasGit = await existsDir(path12.join(safeSecondaryDir, ".git"));
+  const secondaryHasGit = await existsDir(path13.join(safeSecondaryDir, ".git"));
   if (sourceHead) {
     if (!secondaryHasGit) {
-      await fs12.rm(safeSecondaryDir, { recursive: true, force: true });
-      await fs12.mkdir(path12.dirname(safeSecondaryDir), { recursive: true });
+      await fs13.rm(safeSecondaryDir, { recursive: true, force: true });
+      await fs13.mkdir(path13.dirname(safeSecondaryDir), { recursive: true });
       await execCommand(
         "git",
         ["clone", "--local", "--quiet", "--", resolvedSource, safeSecondaryDir],
@@ -40132,7 +40388,7 @@ async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, m
           timeout: 3e5
         }
       );
-      await fs12.rm(path12.join(safeSecondaryDir, ".rwiki"), {
+      await fs13.rm(path13.join(safeSecondaryDir, ".rwiki"), {
         recursive: true,
         force: true
       });
@@ -40144,11 +40400,11 @@ async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, m
       if (secondaryHead === sourceHead) {
         return;
       }
-      const rwikiDir = path12.join(safeSecondaryDir, ".rwiki");
+      const rwikiDir = path13.join(safeSecondaryDir, ".rwiki");
       const keepDir = `${safeSecondaryDir}.__rwiki_keep_${process.pid}_${Date.now()}`;
       const hadRwiki = await existsDir(rwikiDir);
       if (hadRwiki) {
-        await fs12.rename(rwikiDir, keepDir);
+        await fs13.rename(rwikiDir, keepDir);
       }
       try {
         await execCommand(
@@ -40167,10 +40423,10 @@ async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, m
             timeout: 3e4
           }
         );
-        await fs12.rm(rwikiDir, { recursive: true, force: true });
+        await fs13.rm(rwikiDir, { recursive: true, force: true });
       } finally {
         if (hadRwiki && await existsDir(keepDir)) {
-          await fs12.rename(keepDir, rwikiDir);
+          await fs13.rename(keepDir, rwikiDir);
         }
       }
       await ensureGitExcludeRwiki(safeSecondaryDir);
@@ -40178,19 +40434,19 @@ async function prepareSecondaryLangWorkspaceInternal(sourceRoot, secondaryDir, m
     return;
   }
   const hasSecondaryRwiki = await existsFile(
-    path12.join(safeSecondaryDir, ".rwiki", "config.yaml")
+    path13.join(safeSecondaryDir, ".rwiki", "config.yaml")
   );
   if (mode === "init" || !hasSecondaryRwiki) {
-    await fs12.mkdir(safeSecondaryDir, { recursive: true });
+    await fs13.mkdir(safeSecondaryDir, { recursive: true });
     await copyNonGitProjectFiles(resolvedSource, safeSecondaryDir, langBaseDir);
   }
 }
 
 // src/core/wiki-chat.ts
 import * as crypto11 from "node:crypto";
-import * as fs13 from "node:fs/promises";
+import * as fs14 from "node:fs/promises";
 import * as os10 from "node:os";
-import * as path13 from "node:path";
+import * as path14 from "node:path";
 var MAX_ENTRY_BYTES = 2 * 1024 * 1024;
 var MAX_SESSIONS = 30;
 var MAX_DIFF_DISPLAY_LINES = 140;
@@ -40205,36 +40461,36 @@ function assertValidWikiEntryId(raw) {
 }
 async function resolveKnowledgeEntryPath(effectiveRoot, entryId) {
   const safeId = assertValidWikiEntryId(entryId);
-  const rwikiDir = path13.join(effectiveRoot, ".rwiki");
-  const rwikiStat = await fs13.lstat(rwikiDir);
+  const rwikiDir = path14.join(effectiveRoot, ".rwiki");
+  const rwikiStat = await fs14.lstat(rwikiDir);
   if (rwikiStat.isSymbolicLink() || !rwikiStat.isDirectory()) {
     throw new Error(".rwiki is not a regular directory");
   }
-  const knowledgeDir = path13.join(rwikiDir, "knowledge");
-  const knowledgeStat = await fs13.lstat(knowledgeDir);
+  const knowledgeDir = path14.join(rwikiDir, "knowledge");
+  const knowledgeStat = await fs14.lstat(knowledgeDir);
   if (knowledgeStat.isSymbolicLink() || !knowledgeStat.isDirectory()) {
     throw new Error(".rwiki/knowledge is not a regular directory");
   }
-  const knowledgeReal = await fs13.realpath(knowledgeDir);
-  const filePath = path13.resolve(knowledgeReal, `${safeId}.md`);
-  const rel = path13.relative(knowledgeReal, filePath);
-  if (!rel || rel.startsWith("..") || path13.isAbsolute(rel)) {
+  const knowledgeReal = await fs14.realpath(knowledgeDir);
+  const filePath = path14.resolve(knowledgeReal, `${safeId}.md`);
+  const rel = path14.relative(knowledgeReal, filePath);
+  if (!rel || rel.startsWith("..") || path14.isAbsolute(rel)) {
     throw new Error("Entry path escapes .rwiki/knowledge");
   }
   return { safeId, knowledgeReal, filePath };
 }
 async function assertNoSymlinkParentsUnder(knowledgeReal, filePath) {
-  const relDir = path13.relative(knowledgeReal, path13.dirname(filePath));
-  if (relDir.startsWith("..") || path13.isAbsolute(relDir)) {
+  const relDir = path14.relative(knowledgeReal, path14.dirname(filePath));
+  if (relDir.startsWith("..") || path14.isAbsolute(relDir)) {
     throw new Error("Target directory escapes .rwiki/knowledge");
   }
   if (!relDir || relDir === ".") return;
-  const parts = relDir.split(path13.sep).filter(Boolean);
+  const parts = relDir.split(path14.sep).filter(Boolean);
   let cur = knowledgeReal;
   for (const part of parts) {
-    cur = path13.join(cur, part);
+    cur = path14.join(cur, part);
     try {
-      const st = await fs13.lstat(cur);
+      const st = await fs14.lstat(cur);
       if (st.isSymbolicLink() || !st.isDirectory()) {
         throw new Error(
           `Refusing to traverse symlink or non-directory inside .rwiki/knowledge: ${part}`
@@ -40254,19 +40510,19 @@ async function readKnowledgeEntrySafe(effectiveRoot, entryId) {
     entryId
   );
   await assertNoSymlinkParentsUnder(knowledgeReal, filePath);
-  const st = await fs13.lstat(filePath);
+  const st = await fs14.lstat(filePath);
   if (st.isSymbolicLink() || !st.isFile()) {
     throw new Error(`Wiki entry is not a regular file: ${safeId}`);
   }
-  const realFile = await fs13.realpath(filePath);
-  const realRel = path13.relative(knowledgeReal, realFile);
-  if (!realRel || realRel.startsWith("..") || path13.isAbsolute(realRel)) {
+  const realFile = await fs14.realpath(filePath);
+  const realRel = path14.relative(knowledgeReal, realFile);
+  if (!realRel || realRel.startsWith("..") || path14.isAbsolute(realRel)) {
     throw new Error("Entry path resolves outside .rwiki/knowledge");
   }
   if (st.size > MAX_ENTRY_BYTES) {
     throw new Error(`Wiki entry exceeds size limit: ${safeId}`);
   }
-  const content = await fs13.readFile(realFile, "utf8");
+  const content = await fs14.readFile(realFile, "utf8");
   return { safeId, filePath: realFile, content };
 }
 async function writeKnowledgeEntryAtomic(effectiveRoot, entryId, content) {
@@ -40278,16 +40534,16 @@ async function writeKnowledgeEntryAtomic(effectiveRoot, entryId, content) {
     entryId
   );
   await assertNoSymlinkParentsUnder(knowledgeReal, filePath);
-  const parentDir = path13.dirname(filePath);
-  await fs13.mkdir(parentDir, { recursive: true });
-  const parentReal = await fs13.realpath(parentDir);
-  const parentRel = path13.relative(knowledgeReal, parentReal);
-  if (parentRel.startsWith("..") || path13.isAbsolute(parentRel)) {
+  const parentDir = path14.dirname(filePath);
+  await fs14.mkdir(parentDir, { recursive: true });
+  const parentReal = await fs14.realpath(parentDir);
+  const parentRel = path14.relative(knowledgeReal, parentReal);
+  if (parentRel.startsWith("..") || path14.isAbsolute(parentRel)) {
     throw new Error("Target directory escapes .rwiki/knowledge");
   }
-  const confinedTarget = path13.join(parentReal, path13.basename(filePath));
+  const confinedTarget = path14.join(parentReal, path14.basename(filePath));
   try {
-    const existing = await fs13.lstat(confinedTarget);
+    const existing = await fs14.lstat(confinedTarget);
     if (existing.isSymbolicLink() || !existing.isFile()) {
       throw new Error("Refusing to overwrite symlink or non-regular file");
     }
@@ -40296,15 +40552,15 @@ async function writeKnowledgeEntryAtomic(effectiveRoot, entryId, content) {
       throw err;
     }
   }
-  const tmpPath = path13.join(
+  const tmpPath = path14.join(
     parentReal,
     `.tmp-${process.pid}-${crypto11.randomBytes(6).toString("hex")}.md`
   );
-  await fs13.writeFile(tmpPath, content, { encoding: "utf8", mode: 384 });
+  await fs14.writeFile(tmpPath, content, { encoding: "utf8", mode: 384 });
   try {
-    await fs13.rename(tmpPath, confinedTarget);
+    await fs14.rename(tmpPath, confinedTarget);
   } catch (err) {
-    await fs13.unlink(tmpPath).catch(() => {
+    await fs14.unlink(tmpPath).catch(() => {
     });
     throw err;
   }
@@ -40317,16 +40573,16 @@ async function deleteKnowledgeEntrySafe(effectiveRoot, entryId) {
   );
   await assertNoSymlinkParentsUnder(knowledgeReal, filePath);
   try {
-    const st = await fs13.lstat(filePath);
+    const st = await fs14.lstat(filePath);
     if (st.isSymbolicLink() || !st.isFile()) {
       throw new Error("Refusing to delete symlink or non-regular file");
     }
-    const realFile = await fs13.realpath(filePath);
-    const realRel = path13.relative(knowledgeReal, realFile);
-    if (!realRel || realRel.startsWith("..") || path13.isAbsolute(realRel)) {
+    const realFile = await fs14.realpath(filePath);
+    const realRel = path14.relative(knowledgeReal, realFile);
+    if (!realRel || realRel.startsWith("..") || path14.isAbsolute(realRel)) {
       throw new Error("Refusing to delete path outside .rwiki/knowledge");
     }
-    await fs13.unlink(realFile);
+    await fs14.unlink(realFile);
   } catch (err) {
     if (err?.code !== "ENOENT") {
       throw err;
@@ -40822,7 +41078,7 @@ var WikiChatManager = class {
           );
           let exists = false;
           try {
-            await fs13.lstat(filePath);
+            await fs14.lstat(filePath);
             exists = true;
           } catch {
             exists = false;
@@ -40956,9 +41212,9 @@ var WikiChatManager = class {
     const model = settings.executorMode === "agent" && settings.agentPreset === "codex" ? settings.agentModel.trim() : settings.codexModel.trim();
     const effort = settings.executorMode === "agent" && settings.agentPreset === "codex" ? settings.agentReasoningEffort.trim() : settings.codexReasoningEffort.trim();
     const tmpPrefix = `repowiki-chat-${process.pid}-${crypto11.randomUUID()}`;
-    const schemaFile = path13.join(os10.tmpdir(), `${tmpPrefix}-schema.json`);
-    const outFile = path13.join(os10.tmpdir(), `${tmpPrefix}-out.json`);
-    await fs13.writeFile(schemaFile, JSON.stringify(CODEX_CHAT_OUTPUT_SCHEMA), {
+    const schemaFile = path14.join(os10.tmpdir(), `${tmpPrefix}-schema.json`);
+    const outFile = path14.join(os10.tmpdir(), `${tmpPrefix}-out.json`);
+    await fs14.writeFile(schemaFile, JSON.stringify(CODEX_CHAT_OUTPUT_SCHEMA), {
       encoding: "utf8",
       mode: 384
     });
@@ -41068,7 +41324,7 @@ ${promptText}`
       });
       let rawOutput = "";
       try {
-        rawOutput = (await fs13.readFile(outFile, "utf8")).trim();
+        rawOutput = (await fs14.readFile(outFile, "utf8")).trim();
       } catch {
         rawOutput = stdoutText.trim();
       }
@@ -41127,9 +41383,9 @@ ${promptText}`
       throw err;
     } finally {
       await Promise.all([
-        fs13.rm(schemaFile, { force: true }).catch(() => {
+        fs14.rm(schemaFile, { force: true }).catch(() => {
         }),
-        fs13.rm(outFile, { force: true }).catch(() => {
+        fs14.rm(outFile, { force: true }).catch(() => {
         })
       ]);
     }
@@ -41560,7 +41816,7 @@ async function readCurrentSettings(settingsHandle) {
 }
 async function pathExists(p) {
   try {
-    await fs14.access(p);
+    await fs15.access(p);
     return true;
   } catch {
     return false;
@@ -41593,21 +41849,21 @@ function validateLanguageParam(raw) {
 }
 async function getLatestWikiUpdatedAt(rootPath) {
   const candidates = [
-    path14.join(rootPath, ".rwiki", "knowledge"),
-    path14.join(rootPath, ".rwiki")
+    path15.join(rootPath, ".rwiki", "knowledge"),
+    path15.join(rootPath, ".rwiki")
   ];
   let latestMs = 0;
   const scanDir = async (dir, depth) => {
     if (depth > 3) return;
     try {
-      const entries = await fs14.readdir(dir, { withFileTypes: true });
+      const entries = await fs15.readdir(dir, { withFileTypes: true });
       for (const entry of entries) {
         if (entry.isSymbolicLink()) continue;
-        const full = path14.join(dir, entry.name);
+        const full = path15.join(dir, entry.name);
         if (entry.isDirectory()) {
           await scanDir(full, depth + 1);
         } else if (entry.isFile() && entry.name.endsWith(".md")) {
-          const st = await fs14.lstat(full);
+          const st = await fs15.lstat(full);
           if (!st.isSymbolicLink() && st.isFile() && st.mtimeMs > latestMs) {
             latestMs = st.mtimeMs;
           }
@@ -41618,7 +41874,7 @@ async function getLatestWikiUpdatedAt(rootPath) {
   };
   for (const dir of candidates) {
     try {
-      const st = await fs14.lstat(dir);
+      const st = await fs15.lstat(dir);
       if (st.isSymbolicLink() || !st.isDirectory()) continue;
       if (st.mtimeMs > latestMs) latestMs = st.mtimeMs;
       if (dir.endsWith("knowledge")) {
@@ -41642,15 +41898,15 @@ var SAFE_RUN_ID_RE = /^[A-Za-z0-9._-]+$/;
 async function readRunSummarySafe(stateDir, runId) {
   if (!stateDir || !runId || !SAFE_RUN_ID_RE.test(runId)) return null;
   try {
-    const runsBase = await fs14.realpath(path14.join(stateDir, "runs"));
-    const summaryPath = path14.resolve(runsBase, runId, "summary.json");
-    const rel = path14.relative(runsBase, summaryPath);
-    if (!rel || rel.startsWith("..") || path14.isAbsolute(rel)) return null;
-    const st = await fs14.lstat(summaryPath);
+    const runsBase = await fs15.realpath(path15.join(stateDir, "runs"));
+    const summaryPath = path15.resolve(runsBase, runId, "summary.json");
+    const rel = path15.relative(runsBase, summaryPath);
+    if (!rel || rel.startsWith("..") || path15.isAbsolute(rel)) return null;
+    const st = await fs15.lstat(summaryPath);
     if (st.isSymbolicLink() || !st.isFile() || st.size > 2 * 1024 * 1024) {
       return null;
     }
-    const raw = await fs14.readFile(summaryPath, "utf8");
+    const raw = await fs15.readFile(summaryPath, "utf8");
     return parseJsonSafe(raw);
   } catch {
     return null;
@@ -41659,7 +41915,7 @@ async function readRunSummarySafe(stateDir, runId) {
 function attachPostJobAutoPublishHooks(jobManager) {
   jobManager.setOnJobSucceeded(async ({ rootPath, effectiveRoot, action }) => {
     if (action !== "generate" && action !== "update") return;
-    if (path14.resolve(rootPath) !== path14.resolve(effectiveRoot)) return;
+    if (path15.resolve(rootPath) !== path15.resolve(effectiveRoot)) return;
     const syncRec = await getGithubWikiSyncRecord(rootPath);
     if (syncRec.autoPush) {
       const res = await pushGithubWikiNow(rootPath);
@@ -41679,11 +41935,12 @@ function attachPostJobAutoPublishHooks(jobManager) {
     }
   });
 }
-function createHandlers(settingsHandle, jobManager, chatManagerArg) {
-  const chatManager = chatManagerArg ?? new WikiChatManager(
+function createHandlers(settingsHandle, jobManager, options) {
+  const chatManager = options?.chatManager ?? new WikiChatManager(
     () => readCurrentSettings(settingsHandle),
     jobManager
   );
+  const autoSyncWatcher = options?.autoSyncWatcher;
   return {
     async projectsSummary(input) {
       const settings = await readCurrentSettings(settingsHandle);
@@ -41692,7 +41949,7 @@ function createHandlers(settingsHandle, jobManager, chatManagerArg) {
       const uniqueRoots = [...new Set(input.roots.filter(Boolean))];
       const readActiveProgress = async (effectiveRoot) => {
         if (!bin.available) return null;
-        if (!await pathExists(path14.join(effectiveRoot, ".rwiki"))) return null;
+        if (!await pathExists(path15.join(effectiveRoot, ".rwiki"))) return null;
         try {
           const progRes = await execRwiki(
             bin.path,
@@ -41779,7 +42036,7 @@ function createHandlers(settingsHandle, jobManager, chatManagerArg) {
             return;
           }
           const [hasRwikiDir, genState] = await Promise.all([
-            pathExists(path14.join(rootPath, ".rwiki")),
+            pathExists(path15.join(rootPath, ".rwiki")),
             detectActiveGeneration(rootPath)
           ]);
           if (!hasRwikiDir) {
@@ -41863,7 +42120,7 @@ function createHandlers(settingsHandle, jobManager, chatManagerArg) {
     async overview(input) {
       const settings = await readCurrentSettings(settingsHandle);
       const bin = await resolveRwikiBinary(settings.rwikiPath);
-      const fallbackName = path14.basename(input.rootPath) || input.rootPath;
+      const fallbackName = path15.basename(input.rootPath) || input.rootPath;
       if (!bin.available) {
         return {
           rwikiAvailable: false,
@@ -41982,7 +42239,7 @@ function createHandlers(settingsHandle, jobManager, chatManagerArg) {
       const runsJson = parseJsonSafe(runsRes.stdout);
       const proj = overviewJson?.project;
       const initialized = Boolean(
-        proj?.initialized ?? await pathExists(path14.join(effectiveRoot, ".rwiki", "config.yaml"))
+        proj?.initialized ?? await pathExists(path15.join(effectiveRoot, ".rwiki", "config.yaml"))
       );
       const intro = (overviewJson?.intro ?? []).filter((e) => Boolean(e.id)).map((e) => ({
         id: String(e.id),
@@ -42242,7 +42499,7 @@ ${readRes.stdout}`.includes("no-drift")) {
       let catalogOrder;
       const settings = await readCurrentSettings(settingsHandle);
       const bin = await resolveRwikiBinary(settings.rwikiPath);
-      const hasRwiki = bin.available && await pathExists(path14.join(target.effectiveRoot, ".rwiki"));
+      const hasRwiki = bin.available && await pathExists(path15.join(target.effectiveRoot, ".rwiki"));
       if (hasRwiki) {
         const progRes = await execRwiki(
           bin.path,
@@ -42433,7 +42690,7 @@ ${readRes.stdout}`.includes("no-drift")) {
           message: `\u672A\u68C0\u6D4B\u5230 rwiki CLI (${bin.path})\uFF0C\u8BF7\u5148\u70B9\u51FB\u300C\u4E00\u952E\u5B89\u88C5 rwiki\u300D`
         };
       }
-      if (input.enabled && !await pathExists(path14.join(input.rootPath, ".rwiki", "config.yaml"))) {
+      if (input.enabled && !await pathExists(path15.join(input.rootPath, ".rwiki", "config.yaml"))) {
         const initLang = input.language || settings.defaultLanguage || "zh-CN";
         const initRes = await execRwiki(
           bin.path,
@@ -42847,7 +43104,11 @@ ${res.stdout}`.includes("default executor")) {
       return pushGithubWikiNow(input.rootPath);
     },
     async githubSyncAutoPush(input) {
+      const prev = await getGithubWikiSyncRecord(input.rootPath);
       const enabled = await setGithubWikiAutoPush(input.rootPath, input.enabled);
+      if (!prev.autoPush && enabled) {
+        await autoSyncWatcher?.baselineCurrentAutoRun(input.rootPath, "wiki");
+      }
       return { ok: true, enabled };
     },
     async githubPagesStatus(input) {
@@ -42861,10 +43122,14 @@ ${res.stdout}`.includes("default executor")) {
       });
     },
     async githubPagesAutoPublish(input) {
+      const prev = await getGithubWikiSyncRecord(input.rootPath);
       const enabled = await setGithubPagesAutoPublish(
         input.rootPath,
         input.enabled
       );
+      if (!prev.autoPublishPages && enabled) {
+        await autoSyncWatcher?.baselineCurrentAutoRun(input.rootPath, "pages");
+      }
       return { ok: true, enabled };
     },
     async githubPagesInstallWorkflow(input) {
@@ -44224,11 +44489,11 @@ function createSettings(server) {
 }
 
 // src/daemon/server.ts
-import * as path16 from "node:path";
+import * as path17 from "node:path";
 
 // src/codex/agent-citation.ts
-import * as fs15 from "node:fs/promises";
-import * as path15 from "node:path";
+import * as fs16 from "node:fs/promises";
+import * as path16 from "node:path";
 var BEGIN_MARKER = "<!-- repowiki:begin -->";
 var END_MARKER = "<!-- repowiki:end -->";
 var CITATION_BLOCK = [
@@ -44239,12 +44504,12 @@ var CITATION_BLOCK = [
 var BLOCK_REGEX = /\n?<!-- repowiki:begin -->[\s\S]*?<!-- repowiki:end -->\n?/g;
 async function syncAgentCitationBlock(enabled, opts = {}) {
   const codexHome = getCodexHome(opts.codexHome);
-  const filePath = path15.join(codexHome, "AGENTS.md");
-  const backupPath = path15.join(codexHome, "AGENTS.md.repowiki.bak");
+  const filePath = path16.join(codexHome, "AGENTS.md");
+  const backupPath = path16.join(codexHome, "AGENTS.md.repowiki.bak");
   let existing = "";
   let fileExisted = false;
   try {
-    existing = await fs15.readFile(filePath, "utf8");
+    existing = await fs16.readFile(filePath, "utf8");
     fileExisted = true;
   } catch {
     existing = "";
@@ -44257,13 +44522,13 @@ async function syncAgentCitationBlock(enabled, opts = {}) {
   if (!enabled && !hasBlock) {
     return { changed: false, filePath };
   }
-  await fs15.mkdir(codexHome, { recursive: true });
+  await fs16.mkdir(codexHome, { recursive: true });
   let createdBackup;
   if (fileExisted) {
     try {
-      await fs15.access(backupPath);
+      await fs16.access(backupPath);
     } catch {
-      await fs15.copyFile(filePath, backupPath);
+      await fs16.copyFile(filePath, backupPath);
       createdBackup = backupPath;
     }
   }
@@ -44281,8 +44546,8 @@ ${CITATION_BLOCK}
 ` : "";
   }
   const tmpPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-  await fs15.writeFile(tmpPath, nextContent, "utf8");
-  await fs15.rename(tmpPath, filePath);
+  await fs16.writeFile(tmpPath, nextContent, "utf8");
+  await fs16.rename(tmpPath, filePath);
   return {
     changed: true,
     filePath,
@@ -44336,10 +44601,10 @@ async function listMergedProjects(codexHome) {
   const registry2 = await readWorkspaceRegistry();
   const seen = /* @__PURE__ */ new Map();
   for (const proj of discovered) {
-    seen.set(path16.resolve(proj.rootPath), proj);
+    seen.set(path17.resolve(proj.rootPath), proj);
   }
   for (const custom2 of registry2.customProjects) {
-    const normalized = path16.resolve(custom2.rootPath);
+    const normalized = path17.resolve(custom2.rootPath);
     if (!seen.has(normalized)) {
       seen.set(normalized, {
         id: custom2.id,
@@ -44775,7 +45040,7 @@ async function loadIcons() {
       const fallback = theme === "dark" ? FALLBACK_ICON_DARK : FALLBACK_ICON_LIGHT;
       let svg = fallback;
       try {
-        svg = await readFile16(new URL(rel, import.meta.url), "utf8");
+        svg = await readFile17(new URL(rel, import.meta.url), "utf8");
       } catch {
         svg = fallback;
       }
@@ -44791,19 +45056,21 @@ async function loadIcons() {
 async function main() {
   const [icons, html] = await Promise.all([
     loadIcons(),
-    readFile16(new URL("./app.html", import.meta.url), "utf8")
+    readFile17(new URL("./app.html", import.meta.url), "utf8")
   ]);
   const configDir = getConfigDir();
-  const settingsStore = new LocalSettingsStore(path17.join(configDir, "settings.json"));
+  const settingsStore = new LocalSettingsStore(path18.join(configDir, "settings.json"));
   const jobs = new WikiJobManager();
   attachPostJobAutoPublishHooks(jobs);
-  const handlers = createHandlers(settingsStore, jobs);
+  const autoSyncWatcher = new HookAutoSyncWatcher();
+  autoSyncWatcher.start();
+  const handlers = createHandlers(settingsStore, jobs, { autoSyncWatcher });
   const dispatcher = createRpcDispatcher(handlers);
   let shuttingDown = false;
   const cleanupAndExit = () => {
     if (shuttingDown) return;
     shuttingDown = true;
-    void jobs.shutdownAll().catch(() => void 0).finally(() => {
+    void Promise.allSettled([autoSyncWatcher.stop(), jobs.shutdownAll()]).catch(() => void 0).finally(() => {
       process.exit(0);
     });
   };
@@ -44813,7 +45080,7 @@ async function main() {
     const server = new McpServer({
       name: "repowiki",
       title: "RepoWiki",
-      version: "0.3.2",
+      version: "0.3.3",
       icons
     });
     registerRepoWikiServer({

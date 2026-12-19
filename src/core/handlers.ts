@@ -51,6 +51,7 @@ import type {
   wikiVerifyRpc,
 } from "../shared/rpc";
 import { listAntigravityAccounts } from "./agy-accounts";
+import type { HookAutoSyncWatcher } from "./auto-sync-watcher";
 import {
   prepareCompositeForRun,
   removeCompositeSpace,
@@ -299,14 +300,18 @@ export function attachPostJobAutoPublishHooks(jobManager: WikiJobManager): void 
 export function createHandlers(
   settingsHandle: LocalSettingsStore,
   jobManager: WikiJobManager,
-  chatManagerArg?: WikiChatManager,
+  options?: {
+    chatManager?: WikiChatManager;
+    autoSyncWatcher?: HookAutoSyncWatcher;
+  },
 ) {
   const chatManager =
-    chatManagerArg ??
+    options?.chatManager ??
     new WikiChatManager(
       () => readCurrentSettings(settingsHandle),
       jobManager,
     );
+  const autoSyncWatcher = options?.autoSyncWatcher;
   return {
     async projectsSummary(
       input: RpcInput<typeof wikiProjectsSummaryRpc>,
@@ -2009,7 +2014,11 @@ export function createHandlers(
     async githubSyncAutoPush(
       input: RpcInput<typeof wikiGithubSyncAutoPushRpc>,
     ): Promise<RpcOutput<typeof wikiGithubSyncAutoPushRpc>> {
+      const prev = await getGithubWikiSyncRecord(input.rootPath);
       const enabled = await setGithubWikiAutoPush(input.rootPath, input.enabled);
+      if (!prev.autoPush && enabled) {
+        await autoSyncWatcher?.baselineCurrentAutoRun(input.rootPath, "wiki");
+      }
       return { ok: true, enabled };
     },
 
@@ -2032,10 +2041,14 @@ export function createHandlers(
     async githubPagesAutoPublish(
       input: RpcInput<typeof wikiGithubPagesAutoPublishRpc>,
     ): Promise<RpcOutput<typeof wikiGithubPagesAutoPublishRpc>> {
+      const prev = await getGithubWikiSyncRecord(input.rootPath);
       const enabled = await setGithubPagesAutoPublish(
         input.rootPath,
         input.enabled,
       );
+      if (!prev.autoPublishPages && enabled) {
+        await autoSyncWatcher?.baselineCurrentAutoRun(input.rootPath, "pages");
+      }
       return { ok: true, enabled };
     },
 

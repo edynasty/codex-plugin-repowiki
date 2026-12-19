@@ -23,7 +23,7 @@
   - **零依赖单文件打包：** 仓库内置构建好的 `plugin/dist/server.js` 与单文件 `plugin/dist/app.html`，`codex plugin add` 安装后开箱即用，无需额外 `npm install` 或构建步骤。
 - **可拖拽 Wiki 助手与可审查 Diff 卡片（v0.3.1）：** 右侧展开可拖拽宽度的 **Wiki 助手** 抽屉进行问答或文档修改，同时支持 **Codex CLI**（`codex exec -s read-only --output-schema`）与 **Direct API** 工具调用，展示工具调用轨迹与行级 Diff 修改提案卡片（支持确认模式一键应用、放弃与撤回）。
 - **统计与遥测看板（Stats）：** 内置统计分析面板，展示文档/字符/Mermaid/代码引用规模、仓库覆盖率、Prompt/缓存/输出/推理 Token 构成、缓存命中率、生成吞吐速度以及分模型与推理强度明细。
-- **零点击 GitHub Pages 静态站点与 GitHub Wiki 同步：** 顶栏、Overview 发布条（含可点击线上地址）及 Lobby 项目卡片均提供一键手动推送。自动渲染响应式静态文档站（支持 `⌘K` 全文搜索、亮/暗主题、Mermaid 图表与 GitHub 源码行链接），推送 `gh-pages` 并通过 `gh api` 自动开启 GitHub Pages，同时支持生成后自动发布/自动推送及 GitHub Actions 工作流安装。
+- **零点击 GitHub Pages 静态站点与 GitHub Wiki 同步（v0.3.3）：** 顶栏、Overview 发布条（含可点击线上地址）及 Lobby 项目卡片均提供一键手动推送。自动渲染响应式静态文档站（支持 `⌘K` 全文搜索、亮/暗主题、Mermaid 图表与 GitHub 源码行链接），推送 `gh-pages` 并通过 `gh api` 自动开启 GitHub Pages，同时支持手动生成/更新后及后台 Git Hook 自动更新（`rwiki hook auto-update`）后的自动发布/自动推送，并提供 GitHub Actions 工作流一键安装。
 - **自动更新触发记录与忽略工作区：** 查看 Git Hook 触发流水（`post-commit` / `post-merge` / `post-checkout`）、后台自动更新历史及 `auto.log`，支持一键触发测试；支持在 Lobby 或“更多操作”中忽略指定工作区并随时在“已忽略”标签恢复。
 - **自定义生成提示词、快速 `--no-drift` 阅读与 Antigravity（`agy`）账号支持：** 可按项目与语言自定义并持久化生成提示词（`--prompt-file`），阅读词条内嵌 `sources` 提速；统一配置 Codex、Direct API 及本地 Agent CLI（`codex`、`claude`、`opencode`、`omp`、`agy`、`cursor`），支持 Antigravity 账号、模型与推理强度选择。
 - **自动发现 Codex 项目（默认只读）：** 读取 `~/.codex/state_*.sqlite`、`~/.codex/config.toml` 与 `~/.codex/models_cache.json`，不改动任何 Codex 本地状态。

@@ -6,6 +6,7 @@ import {
   getConfigDir,
   LocalSettingsStore,
 } from "./core/settings-store";
+import { HookAutoSyncWatcher } from "./core/auto-sync-watcher";
 import { attachPostJobAutoPublishHooks, createHandlers } from "./core/handlers";
 import {
   resolveRwikiBinary,
@@ -407,7 +408,9 @@ async function runDaemonProcess(opts: {
   const settingsStore = new LocalSettingsStore(path.join(configDir, "settings.json"));
   const jobs = new WikiJobManager();
   attachPostJobAutoPublishHooks(jobs);
-  const handlers = createHandlers(settingsStore, jobs);
+  const autoSyncWatcher = new HookAutoSyncWatcher();
+  autoSyncWatcher.start();
+  const handlers = createHandlers(settingsStore, jobs, { autoSyncWatcher });
   const dispatcher = createRpcDispatcher(handlers);
 
   let lastHeartbeatMs = 0;
@@ -448,6 +451,7 @@ async function runDaemonProcess(opts: {
     if (shuttingDown) return;
     shuttingDown = true;
     autoExit.stop();
+    await autoSyncWatcher.stop().catch(() => undefined);
     await cdpController?.stop().catch(() => undefined);
     await jobs.shutdownAll().catch(() => undefined);
     await server.close().catch(() => undefined);

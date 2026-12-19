@@ -1,6 +1,6 @@
 {
   "name": "repowiki",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Browse, search, edit with Wiki Assistant, analyze stats, publish to GitHub Pages, and maintain RepoWiki (.rwiki) repository knowledge natively inside Codex Desktop.",
   "author": {
     "name": "edynasty"
