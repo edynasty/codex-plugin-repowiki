@@ -35,6 +35,11 @@ import {
   wikiGithubSyncInstallRpc,
   wikiGithubSyncPushRpc,
   wikiGithubSyncStatusRpc,
+  wikiGitSyncPreviewRpc,
+  wikiGitSyncPullRpc,
+  wikiGitSyncPushRpc,
+  wikiGitSyncRunRpc,
+  wikiGitSyncStatusRpc,
   wikiHooksToggleRpc,
   wikiIgnoredWorkspacesSetRpc,
   wikiInstallRwikiRpc,
@@ -53,13 +58,20 @@ import { CompositeSpaceModal } from "./CompositeSpaceModal";
 import { DirectoryScannerModal } from "./DirectoryScannerModal";
 import { ExportConfigModal } from "./ExportConfigModal";
 import { formatDateTime } from "./format";
+import { GitSyncModal } from "./GitSyncModal";
 import { useUiLocale } from "./i18n";
 import { InstallRwikiConfirmModal } from "./InstallRwikiConfirmModal";
-import { TriggerHistoryPanel } from "./TriggerHistoryPanel";
+import {
+  TriggerHistoryPanel,
+  type TriggerHistoryTab,
+} from "./TriggerHistoryPanel";
 import { WikiChatDrawer } from "./WikiChatDrawer";
+import { WikiConflictModal } from "./WikiConflictModal";
 import { WikiLobby } from "./WikiLobby";
 import { WikiReader, WikiTabBar, type WikiTab } from "./WikiReader";
+import { WikiRunLogsPanel } from "./WikiRunLogsPanel";
 import { WikiStatsPanel } from "./WikiStatsPanel";
+import { WikiSyncHistoryModal } from "./WikiSyncHistoryModal";
 import { flattenWikiTreeEntries, WikiTree } from "./WikiTree";
 
 export interface WikiViewProps {
@@ -178,6 +190,24 @@ export function WikiView({
   const [utilityView, setUtilityView] = useState<
     "none" | "triggers" | "logs" | "stats"
   >("none");
+  const [triggerHistoryTab, setTriggerHistoryTab] =
+    useState<TriggerHistoryTab>("runs");
+  const [triggerHistoryTabSeq, setTriggerHistoryTabSeq] = useState(0);
+  const [selectedLogRunId, setSelectedLogRunId] = useState<string>("latest");
+  const [ackAutoFailureByRoot, setAckAutoFailureByRoot] = useState<
+    Record<string, string>
+  >(() => {
+    try {
+      const raw = globalThis.localStorage?.getItem("repowiki:ackAutoFail");
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, string>)
+        : {};
+    } catch {
+      return {};
+    }
+  });
   const logsOpen = utilityView === "logs";
   const triggersOpen = utilityView === "triggers";
   const statsOpen = utilityView === "stats";
@@ -186,7 +216,9 @@ export function WikiView({
     setMoreActionsOpen(false);
     setMobileShowDetail(true);
   }, []);
-  const openTriggersView = useCallback(() => {
+  const openTriggersView = useCallback((tab: TriggerHistoryTab = "runs") => {
+    setTriggerHistoryTab(tab);
+    setTriggerHistoryTabSeq((n) => n + 1);
     setUtilityView("triggers");
     setMoreActionsOpen(false);
     setMobileShowDetail(true);
@@ -205,6 +237,11 @@ export function WikiView({
     Array<{ moduleName: string; sourcePath: string; isGitRepo: boolean }>
   >([]);
   const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [gitSyncModalOpen, setGitSyncModalOpen] = useState(false);
+  const [syncHistoryModalOpen, setSyncHistoryModalOpen] = useState(false);
+  const [conflictModalOpen, setConflictModalOpen] = useState(false);
+  const [syncMenuOpen, setSyncMenuOpen] = useState(false);
+  const [impactExpanded, setImpactExpanded] = useState(false);
   const [installConfirmOpen, setInstallConfirmOpen] = useState(false);
   const restoredProjectRef = useRef<string>("");
   const [mobileShowDetail, setMobileShowDetail] = useState(
@@ -412,6 +449,11 @@ export function WikiView({
   const removeFolderRpc = useRpc(wikiProjectSpacesRemoveFolderRpc);
   const setWorkspaceIgnored = useRpc(wikiIgnoredWorkspacesSetRpc);
   const fetchExportConfig = useRpc(wikiExportConfigGetRpc);
+  const fetchGitSyncStatus = useRpc(wikiGitSyncStatusRpc);
+  const runGitSyncPullRpc = useRpc(wikiGitSyncPullRpc);
+  const runGitSyncPushRpc = useRpc(wikiGitSyncPushRpc);
+  const runGitSyncNowRpc = useRpc(wikiGitSyncRunRpc);
+  const runGitSyncPreviewRpc = useRpc(wikiGitSyncPreviewRpc);
 
   const registryQuery = useQuery({
     queryKey: ["repowiki", "registry"],
@@ -562,6 +604,34 @@ export function WikiView({
 
   const overview = overviewQuery.data;
 
+  const autoFailureSig =
+    overview?.lastAutoOk === false ? overview.lastAutoAt || "failed" : null;
+  const showAutoFailureAlert = Boolean(
+    autoFailureSig &&
+      selectedRoot &&
+      ackAutoFailureByRoot[selectedRoot] !== autoFailureSig,
+  );
+
+  // Opening the Trigger History panel acknowledges the currently displayed
+  // auto-update failure so the red toolbar badge clears once the user checks it.
+  // Any subsequent newer failure (different lastAutoAt) will re-trigger the badge.
+  useEffect(() => {
+    if (!triggersOpen || !selectedRoot || !autoFailureSig) return;
+    setAckAutoFailureByRoot((prev) => {
+      if (prev[selectedRoot] === autoFailureSig) return prev;
+      const next = { ...prev, [selectedRoot]: autoFailureSig };
+      try {
+        globalThis.localStorage?.setItem(
+          "repowiki:ackAutoFail",
+          JSON.stringify(next),
+        );
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+      return next;
+    });
+  }, [triggersOpen, selectedRoot, autoFailureSig]);
+
   const githubSyncQuery = useQuery({
     queryKey: ["repowiki", "github-sync-status", selectedRoot],
     queryFn: () => fetchGithubSyncStatus({ rootPath: selectedRoot }),
@@ -595,9 +665,6 @@ export function WikiView({
   const githubSyncPushMutation = useMutation({
     mutationFn: () => pushGithubSync({ rootPath: selectedRoot }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({
-        queryKey: ["repowiki", "github-sync-status", selectedRoot],
-      });
       if (!res.ok) {
         toast.error(res.message);
         return;
@@ -606,6 +673,14 @@ export function WikiView({
     },
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : String(err));
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "github-sync-status", selectedRoot],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "trigger-history", selectedRoot],
+      });
     },
   });
 
@@ -641,12 +716,29 @@ export function WikiView({
     staleTime: 30_000,
   });
 
-  const githubPagesPublishMutation = useMutation({
-    mutationFn: () => publishGithubPages({ rootPath: selectedRoot }),
+  const gitSyncStatusQuery = useQuery({
+    queryKey: ["repowiki", "git-sync-status", selectedRoot],
+    queryFn: () => fetchGitSyncStatus({ rootPath: selectedRoot }),
+    enabled: Boolean(selectedRoot),
+    staleTime: 15_000,
+  });
+
+  const refreshGitSyncViews = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: ["repowiki", "git-sync-status", selectedRoot],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["repowiki", "overview", selectedRoot],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["repowiki", "read", selectedRoot],
+    });
+  }, [queryClient, selectedRoot]);
+
+  const gitSyncPullMutation = useMutation({
+    mutationFn: () => runGitSyncPullRpc({ rootPath: selectedRoot }),
     onSuccess: (res) => {
-      void queryClient.invalidateQueries({
-        queryKey: ["repowiki", "github-pages-status", selectedRoot],
-      });
+      refreshGitSyncViews();
       if (!res.ok) {
         toast.error(res.message);
         return;
@@ -655,6 +747,90 @@ export function WikiView({
     },
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : String(err));
+    },
+  });
+
+  const gitSyncPushMutation = useMutation({
+    mutationFn: () => runGitSyncPushRpc({ rootPath: selectedRoot }),
+    onSuccess: (res) => {
+      refreshGitSyncViews();
+      if (!res.ok) {
+        toast.error(res.message);
+        return;
+      }
+      toast.show(res.message, { variant: "success" });
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : String(err));
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "trigger-history", selectedRoot],
+      });
+    },
+  });
+
+  const gitSyncRunMutation = useMutation({
+    mutationFn: () => runGitSyncNowRpc({ rootPath: selectedRoot }),
+    onSuccess: (res) => {
+      refreshGitSyncViews();
+      if (!res.ok) {
+        toast.error(res.message);
+        return;
+      }
+      toast.show(res.message, { variant: "success" });
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : String(err));
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "trigger-history", selectedRoot],
+      });
+    },
+  });
+
+  const gitSyncPreviewMutation = useMutation({
+    mutationFn: (action: "generate" | "clean") =>
+      runGitSyncPreviewRpc({ rootPath: selectedRoot, action }),
+    onSuccess: (res) => {
+      refreshGitSyncViews();
+      if (!res.ok) {
+        toast.error(res.message);
+        return;
+      }
+      toast.show(res.message, { variant: "success" });
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : String(err));
+    },
+  });
+
+  const gitSyncReport = gitSyncStatusQuery.data?.report ?? null;
+  const gitSyncBusy =
+    gitSyncPullMutation.isPending ||
+    gitSyncPushMutation.isPending ||
+    gitSyncRunMutation.isPending;
+
+  const githubPagesPublishMutation = useMutation({
+    mutationFn: () => publishGithubPages({ rootPath: selectedRoot }),
+    onSuccess: (res) => {
+      if (!res.ok) {
+        toast.error(res.message);
+        return;
+      }
+      toast.show(res.message, { variant: "success" });
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : String(err));
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "github-pages-status", selectedRoot],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "trigger-history", selectedRoot],
+      });
     },
   });
 
@@ -756,34 +932,76 @@ export function WikiView({
   };
 
   const jobQuery = useQuery({
-    queryKey: ["repowiki", "job", selectedRoot, activeLanguage, logsOpen],
+    queryKey: [
+      "repowiki",
+      "job",
+      selectedRoot,
+      activeLanguage,
+      logsOpen,
+      logsOpen ? selectedLogRunId : "",
+    ],
     queryFn: () =>
       fetchJobStatus({
         rootPath: selectedRoot,
         language: activeLanguage,
         includeRunLogs: logsOpen,
+        ...(logsOpen ? { logRunId: selectedLogRunId } : {}),
       }),
     enabled: Boolean(selectedRoot),
     refetchInterval: (query) => {
       const status = query.state.data?.job?.status;
       const progress = query.state.data?.progress;
+      const hasQueue = (query.state.data?.queuedEntries?.length ?? 0) > 0;
       if (progress?.active && progress.stage === "catalog_planning") {
         return 1_000;
       }
-      return status === "running" || progress?.active ? 1_500 : false;
+      return status === "running" || progress?.active || hasQueue ? 1_500 : false;
     },
   });
 
   const activeJob = jobQuery.data?.job ?? null;
   const progress: WikiProgressSnapshot | null =
     jobQuery.data?.progress ?? null;
+  const queuedEntries = jobQuery.data?.queuedEntries ?? [];
+  const lastCompletedAt = jobQuery.data?.lastCompletedAt ?? null;
   const isJobRunning = activeJob?.status === "running";
-  const isGenerating = isJobRunning || Boolean(progress?.active);
+  const activeOnlyEntryId = isJobRunning ? (activeJob?.only ?? null) : null;
+  const isGenerating =
+    isJobRunning || Boolean(progress?.active) || queuedEntries.length > 0;
   const isPaused =
     !isGenerating &&
     progress?.stage === "paused" &&
     progress.total > 0 &&
     progress.completed < progress.total;
+
+  // Refresh overview & active reader immediately whenever any queued item completes
+  // even if the next queued item has already transitioned activeJob back to "running".
+  const lastSeenCompletedAtRef = useRef<string | null>(null);
+  useEffect(() => {
+    lastSeenCompletedAtRef.current = null;
+    setSelectedLogRunId("latest");
+  }, [selectedRoot, activeLanguage]);
+  useEffect(() => {
+    if (!lastCompletedAt) return;
+    if (
+      lastSeenCompletedAtRef.current !== null &&
+      lastSeenCompletedAtRef.current !== lastCompletedAt
+    ) {
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "overview", selectedRoot],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "read", selectedRoot],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "lobby-summaries"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "summaries"],
+      });
+    }
+    lastSeenCompletedAtRef.current = lastCompletedAt;
+  }, [lastCompletedAt, queryClient, selectedRoot]);
 
   // Stream newly completed entries into the tree & reader immediately while generating
   const lastCompletedCountRef = useRef(0);
@@ -798,10 +1016,15 @@ export function WikiView({
       void queryClient.invalidateQueries({
         queryKey: ["repowiki", "overview", selectedRoot],
       });
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "read", selectedRoot],
+      });
     } else if (progress.completed < lastCompletedCountRef.current) {
       lastCompletedCountRef.current = progress.completed;
     }
   }, [progress, queryClient, selectedRoot]);
+
+  const [lastSeenFinished, setLastSeenFinished] = useState<string | null>(null);
 
   const actionMutation = useMutation({
     mutationFn: (payload: {
@@ -810,6 +1033,7 @@ export function WikiView({
       createMissing?: boolean;
       only?: string;
       replanCatalog?: boolean;
+      evolveCatalog?: boolean;
       autoGenerate?: boolean;
       customPrompt?: string;
     }) =>
@@ -820,6 +1044,7 @@ export function WikiView({
         createMissing: payload.createMissing,
         only: payload.only,
         replanCatalog: payload.replanCatalog,
+        evolveCatalog: payload.evolveCatalog,
         autoGenerate: payload.autoGenerate,
         customPrompt: payload.customPrompt,
       }),
@@ -845,21 +1070,73 @@ export function WikiView({
       void queryClient.invalidateQueries({
         queryKey: ["repowiki", "job", selectedRoot, targetLang],
       });
+      if (snapshot.alreadyRunning && vars.only) {
+        toast.show(
+          tr(
+            `「${vars.only}」正在生成中`,
+            `"${vars.only}" is currently generating`,
+          ),
+          { variant: "info" },
+        );
+        return;
+      }
+      if (snapshot.queued && vars.only) {
+        const pos = snapshot.queuePosition ?? 1;
+        toast.show(
+          snapshot.alreadyQueued
+            ? tr(
+                `「${vars.only}」已在生成队列中（第 ${pos} 位）`,
+                `"${vars.only}" is already queued (#${pos})`,
+              )
+            : tr(
+                `已将「${vars.only}」加入生成队列（排第 ${pos} 位）`,
+                `Queued "${vars.only}" (#${pos})`,
+              ),
+          { variant: "info" },
+        );
+        return;
+      }
+      if (snapshot.status === "failed") {
+        pendingGenerateAfterInit.current = false;
+        if (snapshot.finishedAt) {
+          setLastSeenFinished(snapshot.finishedAt);
+        }
+        toast.error(snapshot.summary);
+        return;
+      }
+      if (snapshot.status === "succeeded") {
+        if (snapshot.finishedAt) {
+          setLastSeenFinished(snapshot.finishedAt);
+        }
+        void queryClient.invalidateQueries({
+          queryKey: ["repowiki", "overview", selectedRoot],
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ["repowiki", "read", selectedRoot],
+        });
+        toast.show(snapshot.summary, { variant: "success" });
+        return;
+      }
       toast.show(
         vars.only
           ? tr(
               `已启动生成条目「${vars.only}」`,
               `Started generating entry "${vars.only}"`,
             )
-          : vars.replanCatalog
+          : vars.evolveCatalog
             ? tr(
-                `已清空旧文档并重新生成 (${targetLang})`,
-                `Cleared previous docs and regenerating (${targetLang})`,
+                `已启动增量目录演进与更新（保留未变动页面，${targetLang}）`,
+                `Started incremental catalog evolution & update (keeping untouched pages, ${targetLang})`,
               )
-            : tr(
-                `已启动 rwiki ${snapshot.action} (${targetLang})`,
-                `Started rwiki ${snapshot.action} (${targetLang})`,
-              ),
+            : vars.replanCatalog
+              ? tr(
+                  `已清空旧文档并重新生成 (${targetLang})`,
+                  `Cleared previous docs and regenerating (${targetLang})`,
+                )
+              : tr(
+                  `已启动 rwiki ${snapshot.action} (${targetLang})`,
+                  `Started rwiki ${snapshot.action} (${targetLang})`,
+                ),
         {
           variant: "info",
         },
@@ -871,8 +1148,7 @@ export function WikiView({
     },
   });
 
-  // Refresh overview (and chain generate after init if requested) when a job finishes.
-  const [lastSeenFinished, setLastSeenFinished] = useState<string | null>(null);
+  // Refresh overview, active reader doc (and chain generate after init if requested) when a job finishes.
   useEffect(() => {
     if (
       activeJob &&
@@ -883,6 +1159,9 @@ export function WikiView({
       setLastSeenFinished(activeJob.finishedAt);
       void queryClient.invalidateQueries({
         queryKey: ["repowiki", "overview", selectedRoot],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["repowiki", "read", selectedRoot],
       });
       void queryClient.invalidateQueries({
         queryKey: ["repowiki", "lobby-summaries"],
@@ -1036,25 +1315,13 @@ export function WikiView({
 
   const handleGenerateSingleEntry = useCallback(
     (entryId: string) => {
-      if (isGenerating || actionMutation.isPending) {
-        toast.show(
-          tr(
-            "当前已有生成任务在运行，请等待或先暂停",
-            "A generation task is already running. Wait or pause it first.",
-          ),
-          {
-            variant: "info",
-          },
-        );
-        return;
-      }
       actionMutation.mutate({
         action: "generate",
         language: activeLanguage,
         only: entryId,
       });
     },
-    [isGenerating, actionMutation, activeLanguage, toast],
+    [actionMutation, activeLanguage],
   );
 
   const handleOpenEntry = useCallback(
@@ -1507,18 +1774,23 @@ export function WikiView({
     });
   };
 
+  // Ignore stale finished progress.json snapshots from earlier runs while a new
+  // job is still booting so we never display e.g. "初始化中 知识库已是最新".
+  const liveProgress =
+    isJobRunning && progress && !progress.active ? null : progress;
+
   const stageTitle = (() => {
     if (isPaused) return tr("已暂停", "Paused");
     if (!isGenerating) return "";
     if (activeJob?.action === "init") return tr("初始化中", "Initializing");
-    switch (progress?.stage) {
+    switch (liveProgress?.stage) {
       case "initializing":
         return tr("初始化中", "Initializing");
       case "catalog_planning":
-        return progress.catalogDepth > 0
+        return liveProgress.catalogDepth > 0
           ? tr(
-              `生成目录中（第 ${progress.catalogDepth} 级）`,
-              `Planning catalog (level ${progress.catalogDepth})`,
+              `生成目录中（第 ${liveProgress.catalogDepth} 级）`,
+              `Planning catalog (level ${liveProgress.catalogDepth})`,
             )
           : tr("生成目录中", "Planning catalog");
       case "generating":
@@ -1529,30 +1801,32 @@ export function WikiView({
   })();
 
   const cacheHitText =
-    progress && progress.cacheHitRate !== null && progress.inputTokens > 0
-      ? `${(progress.cacheHitRate <= 1 ? progress.cacheHitRate * 100 : progress.cacheHitRate).toFixed(1)}%`
+    liveProgress &&
+    liveProgress.cacheHitRate !== null &&
+    liveProgress.inputTokens > 0
+      ? `${(liveProgress.cacheHitRate <= 1 ? liveProgress.cacheHitRate * 100 : liveProgress.cacheHitRate).toFixed(1)}%`
       : null;
 
   const visualPercent = (() => {
-    if (progress?.stage === "catalog_planning") {
-      const depth = Math.max(1, progress.catalogDepth || 1);
-      const maxD = Math.max(depth, progress.catalogMaxDepth || 4);
+    if (liveProgress?.stage === "catalog_planning") {
+      const depth = Math.max(1, liveProgress.catalogDepth || 1);
+      const maxD = Math.max(depth, liveProgress.catalogMaxDepth || 4);
       return Math.min(32, Math.round(8 + (depth / maxD) * 22));
     }
-    if (progress && progress.total > 0) {
-      return Math.max(8, Math.min(100, progress.percent));
+    if (liveProgress && liveProgress.total > 0) {
+      return Math.max(8, Math.min(100, liveProgress.percent));
     }
     if (isGenerating) return 10;
     return 0;
   })();
 
   const stageSubtitle = (() => {
-    if (progress?.stage === "catalog_planning") {
-      if (progress.message) return progress.message;
-      if (progress.catalogPlanned > 0) {
+    if (liveProgress?.stage === "catalog_planning") {
+      if (liveProgress.message) return liveProgress.message;
+      if (liveProgress.catalogPlanned > 0) {
         return tr(
-          `已规划 ${progress.catalogPlanned} 个目录节点，正在逐级展开子目录...`,
-          `Planned ${progress.catalogPlanned} catalog nodes, expanding sections...`,
+          `已规划 ${liveProgress.catalogPlanned} 个目录节点，正在逐级展开子目录...`,
+          `Planned ${liveProgress.catalogPlanned} catalog nodes, expanding sections...`,
         );
       }
       return tr(
@@ -1560,20 +1834,20 @@ export function WikiView({
         "Planning top-level documentation catalog...",
       );
     }
-    if (progress && progress.total > 0) {
-      const pct = progress.percent.toFixed(1);
+    if (liveProgress && liveProgress.total > 0) {
+      const pct = liveProgress.percent.toFixed(1);
       if (isPaused) {
         return tr(
-          `已暂停，已完成 ${progress.completed}/${progress.total} (${pct}%)，可随时从断点继续`,
-          `Paused at ${progress.completed}/${progress.total} (${pct}%). Resume anytime.`,
+          `已暂停，已完成 ${liveProgress.completed}/${liveProgress.total} (${pct}%)，可随时从断点继续`,
+          `Paused at ${liveProgress.completed}/${liveProgress.total} (${pct}%). Resume anytime.`,
         );
       }
       return tr(
-        `正在生成，已完成 ${progress.completed}/${progress.total} (${pct}%)，处理中 ${progress.running}，失败 ${progress.failed}`,
-        `Generating ${progress.completed}/${progress.total} (${pct}%), running ${progress.running}, failed ${progress.failed}`,
+        `正在生成，已完成 ${liveProgress.completed}/${liveProgress.total} (${pct}%)，处理中 ${liveProgress.running}，失败 ${liveProgress.failed}`,
+        `Generating ${liveProgress.completed}/${liveProgress.total} (${pct}%), running ${liveProgress.running}, failed ${liveProgress.failed}`,
       );
     }
-    if (progress?.message) return progress.message;
+    if (liveProgress?.message) return liveProgress.message;
     if (activeJob?.action === "init") {
       return tr(
         "正在初始化 .rwiki 工作区配置...",
@@ -1587,10 +1861,10 @@ export function WikiView({
   })();
 
   const statusPillText = isGenerating
-    ? progress && progress.total > 0
+    ? liveProgress && liveProgress.total > 0
       ? tr(
-          `正在生成 ${progress.completed}/${progress.total}`,
-          `Generating ${progress.completed}/${progress.total}`,
+          `正在生成 ${liveProgress.completed}/${liveProgress.total}`,
+          `Generating ${liveProgress.completed}/${liveProgress.total}`,
         )
       : tr("正在生成...", "Generating...")
     : isPaused
@@ -1885,6 +2159,65 @@ export function WikiView({
             })}
           </View>
 
+          {initialized && hasEntries && !rwikiMissing && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={tr(
+                `增量调整 ${activeLanguageLabel} Wiki 目录并更新`,
+                `Incrementally evolve ${activeLanguageLabel} Wiki catalog & update`,
+              )}
+              disabled={isGenerating || actionMutation.isPending}
+              onPress={() =>
+                actionMutation.mutate({
+                  action: "update",
+                  language: activeLanguage,
+                  createMissing: true,
+                  evolveCatalog: true,
+                  customPrompt: effectiveCustomPrompt,
+                })
+              }
+              style={{
+                height: 30,
+                paddingHorizontal: compact ? 8 : 9,
+                borderRadius: 7,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 5,
+                backgroundColor: theme.colors.surface1,
+                borderWidth: 1,
+                borderColor:
+                  (overview?.catalogDrift?.uncoveredModules.length ?? 0) > 0 ||
+                  (overview?.catalogDrift?.obsoleteNodes.length ?? 0) > 0
+                    ? theme.colors.statusWarning
+                    : theme.colors.border,
+                opacity: isGenerating || actionMutation.isPending ? 0.45 : 1,
+              }}
+            >
+              <Icon
+                name="GitBranch"
+                size={12}
+                color={
+                  (overview?.catalogDrift?.uncoveredModules.length ?? 0) > 0 ||
+                  (overview?.catalogDrift?.obsoleteNodes.length ?? 0) > 0
+                    ? theme.colors.statusWarning
+                    : theme.colors.foregroundMuted
+                }
+              />
+              {!compact && (
+                <Text
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: "500",
+                    color: theme.colors.foreground,
+                  }}
+                >
+                  {tr("演进目录", "Evolve Catalog")}
+                </Text>
+              )}
+            </Pressable>
+          )}
+
           {initialized && !rwikiMissing && (
             <Pressable
               accessibilityRole="button"
@@ -2021,11 +2354,17 @@ export function WikiView({
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={tr("自动更新触发历史", "Auto-Update Trigger History")}
+            accessibilityLabel={tr("自动更新触发与推送历史", "Trigger & Push History")}
             onPress={() =>
               setUtilityView((v) => {
                 const next = v === "triggers" ? "none" : "triggers";
-                if (next !== "none") setMobileShowDetail(true);
+                if (next !== "none") {
+                  if (showAutoFailureAlert) {
+                    setTriggerHistoryTab("runs");
+                    setTriggerHistoryTabSeq((n) => n + 1);
+                  }
+                  setMobileShowDetail(true);
+                }
                 return next;
               })
             }
@@ -2043,7 +2382,7 @@ export function WikiView({
               borderWidth: 1,
               borderColor: triggersOpen
                 ? theme.colors.accent
-                : overview?.lastAutoOk === false
+                : showAutoFailureAlert
                   ? theme.colors.statusDanger
                   : theme.colors.border,
             }}
@@ -2054,7 +2393,7 @@ export function WikiView({
               color={
                 triggersOpen
                   ? theme.colors.accent
-                  : overview?.lastAutoOk === false
+                  : showAutoFailureAlert
                     ? theme.colors.statusDanger
                     : overview?.hooksAutoRunning
                       ? theme.colors.accent
@@ -2068,20 +2407,20 @@ export function WikiView({
                   fontWeight: triggersOpen ? "600" : "500",
                   color: triggersOpen
                     ? theme.colors.accent
-                    : overview?.lastAutoOk === false
+                    : showAutoFailureAlert
                       ? theme.colors.statusDanger
                       : theme.colors.foregroundMuted,
                 }}
               >
                 {overview?.hooksAutoRunning
                   ? tr("自动更新中", "Auto Running")
-                  : overview?.lastAutoOk === false
+                  : showAutoFailureAlert
                     ? tr("触发失败", "Auto Failed")
                     : tr("触发历史", "Triggers")}
               </Text>
             )}
             {(overview?.hooksAutoRunning ||
-              overview?.lastAutoOk === false ||
+              showAutoFailureAlert ||
               (overview?.hooksPendingEvents ?? 0) > 0) && (
               <View
                 style={{
@@ -2090,7 +2429,7 @@ export function WikiView({
                   borderRadius: 3,
                   backgroundColor: overview?.hooksAutoRunning
                     ? theme.colors.accent
-                    : overview?.lastAutoOk === false
+                    : showAutoFailureAlert
                       ? theme.colors.statusDanger
                       : theme.colors.statusWarning,
                 }}
@@ -2836,13 +3175,37 @@ export function WikiView({
                 numberOfLines={1}
                 style={{ fontSize: 12, color: theme.colors.foregroundMuted }}
               >
-                {progress && progress.total > 0
+                {liveProgress && liveProgress.total > 0
                   ? tr(
-                      `${progress.completed}/${progress.total} (${progress.percent.toFixed(1)}%) · 处理中 ${progress.running}${progress.failed > 0 ? ` · 失败 ${progress.failed}` : ""}`,
-                      `${progress.completed}/${progress.total} (${progress.percent.toFixed(1)}%) · running ${progress.running}${progress.failed > 0 ? ` · failed ${progress.failed}` : ""}`,
+                      `${liveProgress.completed}/${liveProgress.total} (${liveProgress.percent.toFixed(1)}%) · 处理中 ${liveProgress.running}${liveProgress.failed > 0 ? ` · 失败 ${liveProgress.failed}` : ""}`,
+                      `${liveProgress.completed}/${liveProgress.total} (${liveProgress.percent.toFixed(1)}%) · running ${liveProgress.running}${liveProgress.failed > 0 ? ` · failed ${liveProgress.failed}` : ""}`,
                     )
                   : stageSubtitle}
               </Text>
+              {queuedEntries.length > 0 && (
+                <View
+                  style={{
+                    paddingHorizontal: 6,
+                    paddingVertical: 2,
+                    borderRadius: 5,
+                    backgroundColor: theme.colors.surface2,
+                  }}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontSize: 11,
+                      fontWeight: "600",
+                      color: theme.colors.accent,
+                    }}
+                  >
+                    {tr(
+                      `队列待生成 ${queuedEntries.length} 项：${queuedEntries.slice(0, 3).join("、")}${queuedEntries.length > 3 ? " 等" : ""}`,
+                      `Queued ${queuedEntries.length}: ${queuedEntries.slice(0, 3).join(", ")}${queuedEntries.length > 3 ? "…" : ""}`,
+                    )}
+                  </Text>
+                </View>
+              )}
               {cacheHitText && (
                 <View
                   style={{
@@ -2949,6 +3312,125 @@ export function WikiView({
           </View>
         </View>
       )}
+
+      {!isGenerating &&
+        !bannerError &&
+        hasEntries &&
+        overview?.catalogDrift &&
+        (overview.catalogDrift.uncoveredModules.length > 0 ||
+          overview.catalogDrift.obsoleteNodes.length > 0) && (() => {
+          const drift = overview.catalogDrift;
+          const uncoveredCount = drift.uncoveredModules.length;
+          const obsoleteCount = drift.obsoleteNodes.length;
+          const previewDirs = drift.uncoveredModules
+            .slice(0, 3)
+            .map((m) => m.dir || m.id)
+            .join("、");
+          const summaryParts: string[] = [];
+          if (uncoveredCount > 0) {
+            summaryParts.push(
+              tr(
+                `${uncoveredCount} 个新增/未覆盖模块（${previewDirs}${uncoveredCount > 3 ? " 等" : ""}）`,
+                `${uncoveredCount} uncovered module(s) (${previewDirs}${uncoveredCount > 3 ? ", ..." : ""})`,
+              ),
+            );
+          }
+          if (obsoleteCount > 0) {
+            summaryParts.push(
+              tr(
+                `${obsoleteCount} 个失效章节`,
+                `${obsoleteCount} obsolete chapter(s)`,
+              ),
+            );
+          }
+          return (
+            <View
+              style={{
+                paddingHorizontal: 14,
+                paddingVertical: 8,
+                borderBottomWidth: 1,
+                borderBottomColor: theme.colors.border,
+                backgroundColor: theme.colors.surface1,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 8,
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  flex: 1,
+                  minWidth: 200,
+                }}
+              >
+                <Icon
+                  name="GitBranch"
+                  size={13}
+                  color={theme.colors.statusWarning}
+                />
+                <Text
+                  numberOfLines={2}
+                  style={{
+                    fontSize: 12,
+                    color: theme.colors.foreground,
+                    flex: 1,
+                  }}
+                >
+                  {tr(
+                    `目录结构有变化：检测到 ${summaryParts.join("、")}。增量演进会自动挂载新章节并保留未改动文档。`,
+                    `Structure changed: ${summaryParts.join(", ")}. Incremental evolution mounts new chapters while preserving untouched docs.`,
+                  )}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={tr(
+                  "增量调整目录并更新",
+                  "Evolve catalog & update",
+                )}
+                disabled={actionMutation.isPending}
+                onPress={() =>
+                  actionMutation.mutate({
+                    action: "update",
+                    language: activeLanguage,
+                    createMissing: true,
+                    evolveCatalog: true,
+                    customPrompt: effectiveCustomPrompt,
+                  })
+                }
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 5,
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 6,
+                  backgroundColor: theme.colors.accent,
+                  opacity: actionMutation.isPending ? 0.6 : 1,
+                }}
+              >
+                <Icon
+                  name="Sparkles"
+                  size={12}
+                  color={theme.colors.accentForeground}
+                />
+                <Text
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: "600",
+                    color: theme.colors.accentForeground,
+                  }}
+                >
+                  {tr("增量调整目录并更新", "Evolve Catalog & Update")}
+                </Text>
+              </Pressable>
+            </View>
+          );
+        })()}
 
       {!isGenerating && bannerError && (
         <View
@@ -3086,6 +3568,565 @@ export function WikiView({
               </Text>
             </Pressable>
           </View>
+        </View>
+      )}
+
+      {/* Generic Git Wiki Sync Status Strip + Feature Branch Preview Banner */}
+      {gitSyncReport && (initialized || gitSyncReport.wikiStorage !== "local") && (
+        <View
+          style={{
+            borderBottomWidth: 1,
+            borderBottomColor: theme.colors.border,
+            backgroundColor: theme.colors.surface0,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 8,
+              paddingHorizontal: 14,
+              paddingVertical: 7,
+            }}
+          >
+            {/* Left: Source branch/commit + sync status + pages */}
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 8,
+                flexShrink: 1,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: "600",
+                  color: theme.colors.foreground,
+                }}
+              >
+                {gitSyncReport.sourceBranch || overview?.branch || "main"}
+                {gitSyncReport.sourceCommit
+                  ? ` · ${gitSyncReport.sourceCommit}`
+                  : ""}
+              </Text>
+              <View
+                style={{
+                  paddingHorizontal: 7,
+                  paddingVertical: 2,
+                  borderRadius: 99,
+                  backgroundColor:
+                    gitSyncReport.status === "conflict"
+                      ? theme.colors.statusDanger
+                      : gitSyncReport.status === "outdated" ||
+                          gitSyncReport.status === "local_modified" ||
+                          gitSyncReport.status === "remote_ahead"
+                        ? theme.colors.statusWarning
+                        : theme.colors.surface2,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: "600",
+                    color:
+                      gitSyncReport.status === "conflict" ||
+                      gitSyncReport.status === "outdated" ||
+                      gitSyncReport.status === "local_modified" ||
+                      gitSyncReport.status === "remote_ahead"
+                        ? theme.colors.accentForeground
+                        : theme.colors.statusSuccess,
+                  }}
+                >
+                  {gitSyncReport.status === "conflict"
+                    ? tr("存在冲突", "Conflicts")
+                    : gitSyncReport.status === "updating"
+                      ? tr("正在更新", "Updating")
+                      : gitSyncReport.status === "outdated"
+                        ? gitSyncReport.behindCommits > 0
+                          ? tr(
+                              `落后 ${gitSyncReport.behindCommits} 个提交`,
+                              `Behind ${gitSyncReport.behindCommits} commits`,
+                            )
+                          : tr("有待更新章节", "Outdated")
+                        : gitSyncReport.status === "branch_diff"
+                          ? tr("存在分支差异", "Branch diff")
+                          : gitSyncReport.status === "local_modified"
+                            ? tr("本地有修改", "Local changes")
+                            : gitSyncReport.status === "remote_ahead"
+                              ? tr("远端有更新", "Remote updated")
+                              : tr("已同步", "Synced")}
+                </Text>
+              </View>
+              <Text
+                style={{
+                  fontSize: 11.5,
+                  color: theme.colors.foregroundMuted,
+                }}
+              >
+                {tr(
+                  `${gitSyncReport.pages} 个章节`,
+                  `${gitSyncReport.pages} chapters`,
+                )}
+                {gitSyncReport.wikiStorage === "git-branch"
+                  ? ` · ${gitSyncReport.wikiBranch || "rwiki-docs"}`
+                  : gitSyncReport.wikiStorage === "in-repo"
+                    ? tr(" · 随代码库", " · In-repo")
+                    : tr(" · 仅本地", " · Local")}
+              </Text>
+            </View>
+
+            {/* Right: Update / Sync menu / Storage settings */}
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                flexWrap: "wrap",
+              }}
+            >
+              {gitSyncReport.status === "conflict" && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setConflictModalOpen(true)}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 4,
+                    paddingHorizontal: 9,
+                    paddingVertical: 4.5,
+                    borderRadius: 6,
+                    backgroundColor: theme.colors.statusDanger,
+                  }}
+                >
+                  <Icon
+                    name="GitMerge"
+                    size={11}
+                    color={theme.colors.accentForeground}
+                  />
+                  <Text
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: "600",
+                      color: theme.colors.accentForeground,
+                    }}
+                  >
+                    {tr("处理冲突", "Resolve Conflicts")}
+                  </Text>
+                </Pressable>
+              )}
+
+              <Pressable
+                accessibilityRole="button"
+                disabled={isJobRunning || !initialized}
+                onPress={() =>
+                  actionMutation.mutate({
+                    action: "update",
+                    language: activeLanguage,
+                    createMissing: true,
+                    evolveCatalog: true,
+                  })
+                }
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 4,
+                  paddingHorizontal: 9,
+                  paddingVertical: 4.5,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: theme.colors.border,
+                  backgroundColor: theme.colors.surface1,
+                  opacity: isJobRunning || !initialized ? 0.5 : 1,
+                }}
+              >
+                <Icon
+                  name="RefreshCw"
+                  size={11}
+                  color={theme.colors.foreground}
+                />
+                <Text
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: "500",
+                    color: theme.colors.foreground,
+                  }}
+                >
+                  {tr("更新 Wiki", "Update Wiki")}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                disabled={gitSyncBusy}
+                onPress={() => setSyncMenuOpen((v) => !v)}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 4,
+                  paddingHorizontal: 9,
+                  paddingVertical: 4.5,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: syncMenuOpen
+                    ? theme.colors.accent
+                    : theme.colors.border,
+                  backgroundColor: theme.colors.surface1,
+                  opacity: gitSyncBusy ? 0.6 : 1,
+                }}
+              >
+                <Icon
+                  name="GitBranch"
+                  size={11}
+                  color={theme.colors.foreground}
+                />
+                <Text
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: "500",
+                    color: theme.colors.foreground,
+                  }}
+                >
+                  {gitSyncBusy ? tr("同步中...", "Syncing...") : tr("同步", "Sync")}
+                </Text>
+                <Icon
+                  name={syncMenuOpen ? "ChevronUp" : "ChevronDown"}
+                  size={11}
+                  color={theme.colors.foregroundMuted}
+                />
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={tr("Wiki 存储与同步设置", "Wiki Sync Settings")}
+                onPress={() => setGitSyncModalOpen(true)}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 4,
+                  paddingHorizontal: 9,
+                  paddingVertical: 4.5,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: theme.colors.border,
+                  backgroundColor: theme.colors.surface1,
+                }}
+              >
+                <Icon
+                  name="Settings"
+                  size={11}
+                  color={theme.colors.foregroundMuted}
+                />
+                <Text
+                  style={{
+                    fontSize: 11.5,
+                    color: theme.colors.foreground,
+                  }}
+                >
+                  {tr("存储与同步", "Storage & Sync")}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Collapsible Sync Action Strip */}
+          {syncMenuOpen && (
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 8,
+                paddingHorizontal: 14,
+                paddingVertical: 7,
+                borderTopWidth: 1,
+                borderTopColor: theme.colors.border,
+                backgroundColor: theme.colors.surface1,
+              }}
+            >
+              <Pressable
+                disabled={gitSyncBusy}
+                onPress={() => {
+                  setSyncMenuOpen(false);
+                  gitSyncRunMutation.mutate();
+                }}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 6,
+                  backgroundColor: theme.colors.accent,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: "600",
+                    color: theme.colors.accentForeground,
+                  }}
+                >
+                  {tr("一键同步", "Sync Now")}
+                </Text>
+              </Pressable>
+              <Pressable
+                disabled={gitSyncBusy || gitSyncReport.wikiStorage === "local"}
+                onPress={() => {
+                  setSyncMenuOpen(false);
+                  gitSyncPullMutation.mutate();
+                }}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: theme.colors.border,
+                  opacity: gitSyncReport.wikiStorage === "local" ? 0.45 : 1,
+                }}
+              >
+                <Text style={{ fontSize: 11.5, color: theme.colors.foreground }}>
+                  {tr("拉取远端 Wiki", "Pull Wiki")}
+                </Text>
+              </Pressable>
+              <Pressable
+                disabled={gitSyncBusy || gitSyncReport.wikiStorage === "local"}
+                onPress={() => {
+                  setSyncMenuOpen(false);
+                  gitSyncPushMutation.mutate();
+                }}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: theme.colors.border,
+                  opacity: gitSyncReport.wikiStorage === "local" ? 0.45 : 1,
+                }}
+              >
+                <Text style={{ fontSize: 11.5, color: theme.colors.foreground }}>
+                  {tr("推送 Wiki 到远端", "Push Wiki")}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setSyncMenuOpen(false);
+                  setSyncHistoryModalOpen(true);
+                }}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: theme.colors.border,
+                }}
+              >
+                <Text style={{ fontSize: 11.5, color: theme.colors.foreground }}>
+                  {tr("历史版本", "History")}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setSyncMenuOpen(false);
+                  openTriggersView("pushes");
+                }}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: theme.colors.border,
+                }}
+              >
+                <Text style={{ fontSize: 11.5, color: theme.colors.foreground }}>
+                  {tr("推送历史", "Push History")}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setSyncMenuOpen(false);
+                  setConflictModalOpen(true);
+                }}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: theme.colors.border,
+                }}
+              >
+                <Text style={{ fontSize: 11.5, color: theme.colors.foreground }}>
+                  {tr("冲突检查与解决", "Conflicts")}
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* Feature Branch Divergence & Local Incremental Preview Banner */}
+          {!gitSyncReport.onSourceBranch &&
+            (gitSyncReport.divergedCommits > 0 ||
+              gitSyncReport.affectedPages > 0 ||
+              gitSyncReport.previewEntries.length > 0) && (
+              <View
+                style={{
+                  paddingHorizontal: 14,
+                  paddingVertical: 8,
+                  borderTopWidth: 1,
+                  borderTopColor: theme.colors.border,
+                  backgroundColor: theme.colors.surface1,
+                  gap: 6,
+                }}
+              >
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    gap: 8,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      color: theme.colors.foreground,
+                      flexShrink: 1,
+                    }}
+                  >
+                    {tr(
+                      `当前代码：${gitSyncReport.currentBranch || "当前分支"} · 正在阅读：${gitSyncReport.sourceBranch || "main"} 分支的 Wiki`,
+                      `Branch: ${gitSyncReport.currentBranch || "current"} · Reading Wiki from: ${gitSyncReport.sourceBranch || "main"}`,
+                    )}
+                    {gitSyncReport.divergedCommits > 0 ||
+                    gitSyncReport.affectedPages > 0
+                      ? tr(
+                          `（相对主干 ${gitSyncReport.divergedCommits} 个提交，预计影响 ${gitSyncReport.affectedPages} 个章节）`,
+                          ` (+${gitSyncReport.divergedCommits} commits, ~${gitSyncReport.affectedPages} chapters affected)`,
+                        )
+                      : ""}
+                    {gitSyncReport.previewEntries.length > 0
+                      ? tr(
+                          ` · 已叠加 ${gitSyncReport.previewEntries.length} 篇本地预览`,
+                          ` · ${gitSyncReport.previewEntries.length} local preview entries active`,
+                        )
+                      : ""}
+                  </Text>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    {gitSyncReport.affectedEntries.length > 0 && (
+                      <Pressable
+                        onPress={() => setImpactExpanded((v) => !v)}
+                        style={{
+                          paddingHorizontal: 9,
+                          paddingVertical: 4,
+                          borderRadius: 6,
+                          borderWidth: 1,
+                          borderColor: theme.colors.border,
+                          backgroundColor: theme.colors.surface0,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 11.5,
+                            color: theme.colors.foreground,
+                          }}
+                        >
+                          {impactExpanded
+                            ? tr("收起影响范围", "Hide Impact")
+                            : tr("查看影响范围", "View Impact")}
+                        </Text>
+                      </Pressable>
+                    )}
+                    <Pressable
+                      disabled={gitSyncPreviewMutation.isPending}
+                      onPress={() => gitSyncPreviewMutation.mutate("generate")}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 4,
+                        borderRadius: 6,
+                        backgroundColor: theme.colors.accent,
+                        opacity: gitSyncPreviewMutation.isPending ? 0.6 : 1,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: "600",
+                          color: theme.colors.accentForeground,
+                        }}
+                      >
+                        {gitSyncPreviewMutation.isPending
+                          ? tr("生成预览中...", "Generating...")
+                          : tr("生成本地预览", "Generate Local Preview")}
+                      </Text>
+                    </Pressable>
+                    {gitSyncReport.previewEntries.length > 0 && (
+                      <Pressable
+                        disabled={gitSyncPreviewMutation.isPending}
+                        onPress={() => gitSyncPreviewMutation.mutate("clean")}
+                        style={{
+                          paddingHorizontal: 9,
+                          paddingVertical: 4,
+                          borderRadius: 6,
+                          borderWidth: 1,
+                          borderColor: theme.colors.border,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 11.5,
+                            color: theme.colors.foregroundMuted,
+                          }}
+                        >
+                          {tr("清理预览", "Clean Preview")}
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                </View>
+
+                {impactExpanded && gitSyncReport.affectedEntries.length > 0 && (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      flexWrap: "wrap",
+                      gap: 6,
+                      paddingTop: 2,
+                    }}
+                  >
+                    {gitSyncReport.affectedEntries.map((id) => (
+                      <Pressable
+                        key={id}
+                        onPress={() => handleOpenEntry(id)}
+                        style={{
+                          paddingHorizontal: 8,
+                          paddingVertical: 3,
+                          borderRadius: 5,
+                          borderWidth: 1,
+                          borderColor: theme.colors.border,
+                          backgroundColor: theme.colors.surface0,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            color: theme.colors.accent,
+                          }}
+                        >
+                          {id}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+              </View>
+            )}
         </View>
       )}
 
@@ -3582,289 +4623,36 @@ export function WikiView({
                   theme={theme}
                   rootPath={selectedRoot}
                   projectName={activeSpaceName}
+                  initialTab={triggerHistoryTab}
+                  tabRequestSeq={triggerHistoryTabSeq}
                   onBack={() => setUtilityView("none")}
                 />
               ) : utilityView === "logs" ? (
-                <View style={{ flex: 1, backgroundColor: theme.colors.surface0 }}>
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      paddingHorizontal: 18,
-                      paddingVertical: 11,
-                      borderBottomWidth: 1,
-                      borderColor: theme.colors.border,
-                      backgroundColor: theme.colors.surface1,
-                      gap: 10,
-                    }}
-                  >
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 10,
-                        flex: 1,
-                        minWidth: 0,
-                      }}
-                    >
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={tr("返回 Wiki", "Back to Wiki")}
-                        onPress={() => setUtilityView("none")}
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: 4,
-                          paddingHorizontal: 8,
-                          paddingVertical: 5,
-                          borderRadius: 6,
-                          borderWidth: 1,
-                          borderColor: theme.colors.border,
-                          backgroundColor: theme.colors.surface0,
-                        }}
-                      >
-                        <Icon
-                          name="ArrowLeft"
-                          size={13}
-                          color={theme.colors.foreground}
-                        />
-                        <Text
-                          style={{
-                            fontSize: 12,
-                            fontWeight: "500",
-                            color: theme.colors.foreground,
-                          }}
-                        >
-                          {tr("返回", "Back")}
-                        </Text>
-                      </Pressable>
-                      <Icon
-                        name="Terminal"
-                        size={15}
-                        color={theme.colors.accent}
-                      />
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontSize: 14,
-                          fontWeight: "600",
-                          color: theme.colors.foreground,
-                        }}
-                      >
-                        {tr("Repo Wiki 运行日志", "Repo Wiki Run Logs")}
-                      </Text>
-                    </View>
-
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={tr("刷新运行日志", "Refresh Run Logs")}
-                      onPress={() => {
-                        void jobQuery.refetch();
-                        void overviewQuery.refetch();
-                      }}
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 5,
-                        paddingHorizontal: 9,
-                        paddingVertical: 5,
-                        borderRadius: 6,
-                        borderWidth: 1,
-                        borderColor: theme.colors.border,
-                        backgroundColor: theme.colors.surface0,
-                      }}
-                    >
-                      <Icon
-                        name="RefreshCw"
-                        size={12}
-                        color={theme.colors.foregroundMuted}
-                      />
-                      <Text
-                        style={{
-                          fontSize: 12,
-                          color: theme.colors.foreground,
-                        }}
-                      >
-                        {tr("刷新", "Refresh")}
-                      </Text>
-                    </Pressable>
-                  </View>
-
-                  <ScrollView
-                    style={{ flex: 1 }}
-                    contentContainerStyle={{
-                      padding: 18,
-                      gap: 14,
-                      maxWidth: 960,
-                    }}
-                  >
-                    {activeJob && (
-                      <View
-                        style={{
-                          padding: 12,
-                          borderRadius: 8,
-                          borderWidth: 1,
-                          borderColor: theme.colors.border,
-                          backgroundColor: theme.colors.surface1,
-                          gap: 6,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            fontSize: 13,
-                            fontWeight: "600",
-                            color: theme.colors.foreground,
-                          }}
-                        >
-                          {tr(
-                            `最近任务：rwiki ${activeJob.action}（${activeJob.status}）`,
-                            `Latest Job: rwiki ${activeJob.action} (${activeJob.status})`,
-                          )}
-                        </Text>
-                        <Text
-                          style={{
-                            fontSize: 12,
-                            color: theme.colors.foregroundMuted,
-                          }}
-                        >
-                          {activeJob.summary}
-                        </Text>
-                        {activeJob.outputTail ? (
-                          <Text
-                            selectable
-                            style={{
-                              fontSize: 11.5,
-                              color: theme.colors.foreground,
-                              fontFamily: "monospace",
-                            }}
-                          >
-                            {activeJob.outputTail}
-                          </Text>
-                        ) : null}
-                      </View>
-                    )}
-
-                    <View style={{ gap: 6 }}>
-                      <Text
-                        style={{
-                          fontSize: 13,
-                          fontWeight: "600",
-                          color: theme.colors.foreground,
-                        }}
-                      >
-                        {tr(
-                          "历史运行记录（.rwiki/runs）",
-                          "Run History (.rwiki/runs)",
-                        )}
-                      </Text>
-                      {(overview?.runs.length ?? 0) === 0 ? (
-                        <Text
-                          style={{
-                            fontSize: 12,
-                            color: theme.colors.foregroundMuted,
-                          }}
-                        >
-                          {tr("暂无历史运行记录", "No historical runs yet")}
-                        </Text>
-                      ) : (
-                        overview!.runs.map((run) => (
-                          <View
-                            key={run.id}
-                            style={{
-                              padding: 10,
-                              borderRadius: 8,
-                              borderWidth: 1,
-                              borderColor: theme.colors.border,
-                              backgroundColor: theme.colors.surface1,
-                              flexDirection: "row",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              gap: 8,
-                            }}
-                          >
-                            <View style={{ flex: 1, gap: 2 }}>
-                              <Text
-                                style={{
-                                  fontSize: 12.5,
-                                  fontWeight: "600",
-                                  color: theme.colors.foreground,
-                                }}
-                              >
-                                {run.command || "run"} · {run.id}
-                              </Text>
-                              <Text
-                                style={{
-                                  fontSize: 11,
-                                  color: theme.colors.foregroundMuted,
-                                }}
-                              >
-                                {run.executor || "-"}
-                                {run.model ? ` / ${run.model}` : ""} ·{" "}
-                                {formatDateTime(run.startedAt, locale) ||
-                                  run.startedAt ||
-                                  ""}
-                              </Text>
-                            </View>
-                            <Text
-                              style={{
-                                fontSize: 11.5,
-                                fontWeight: "600",
-                                color:
-                                  run.status === "succeeded" ||
-                                  run.status === "ok"
-                                    ? theme.colors.statusSuccess
-                                    : run.status === "failed"
-                                      ? theme.colors.statusDanger
-                                      : theme.colors.foregroundMuted,
-                              }}
-                            >
-                              {run.status || "unknown"}
-                            </Text>
-                          </View>
-                        ))
-                      )}
-                    </View>
-
-                    {(jobQuery.data?.latestRunLogs.length ?? 0) > 0 && (
-                      <View style={{ gap: 6 }}>
-                        <Text
-                          style={{
-                            fontSize: 13,
-                            fontWeight: "600",
-                            color: theme.colors.foreground,
-                          }}
-                        >
-                          {tr("最新运行事件日志", "Latest Run Event Logs")}
-                        </Text>
-                        <View
-                          style={{
-                            padding: 10,
-                            borderRadius: 8,
-                            borderWidth: 1,
-                            borderColor: theme.colors.border,
-                            backgroundColor: theme.colors.surface1,
-                            gap: 4,
-                          }}
-                        >
-                          {jobQuery.data!.latestRunLogs.map((line, i) => (
-                            <Text
-                              key={i}
-                              selectable
-                              style={{
-                                fontSize: 11,
-                                color: theme.colors.foregroundMuted,
-                                fontFamily: "monospace",
-                              }}
-                            >
-                              {line}
-                            </Text>
-                          ))}
-                        </View>
-                      </View>
-                    )}
-                  </ScrollView>
-                </View>
+                <WikiRunLogsPanel
+                  theme={theme}
+                  compact={compact}
+                  locale={locale}
+                  activeJob={activeJob}
+                  progress={progress}
+                  runs={overview?.runs ?? []}
+                  selectedRunId={selectedLogRunId}
+                  onSelectRunId={setSelectedLogRunId}
+                  latestRunId={jobQuery.data?.latestRunId}
+                  events={jobQuery.data?.latestRunEvents ?? []}
+                  totalEvents={jobQuery.data?.latestRunTotalEvents}
+                  serverUtcOffsetMinutes={jobQuery.data?.serverUtcOffsetMinutes}
+                  rawFallbackLines={jobQuery.data?.latestRunLogs ?? []}
+                  isRefreshing={jobQuery.isFetching}
+                  onRefresh={() => {
+                    void jobQuery.refetch();
+                    void overviewQuery.refetch();
+                  }}
+                  onBack={() => setUtilityView("none")}
+                  onOpenEntry={(entryId) => {
+                    setUtilityView("none");
+                    handleOpenEntry(entryId);
+                  }}
+                />
               ) : selectedEntryId === "" ? (
                 /* Qoder Screen 2, 3, 4, 5: Centered Repo Wiki 概览 (Live Progressive Generation Card OR Ready Overview) */
                 <View style={{ flex: 1 }}>
@@ -5199,6 +5987,42 @@ export function WikiView({
                                   : tr("手动推送 Wiki", "Push to Wiki")}
                               </Text>
                             </Pressable>
+
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={tr(
+                                "查看推送历史",
+                                "View Push History",
+                              )}
+                              onPress={() => openTriggersView("pushes")}
+                              style={{
+                                paddingVertical: 8,
+                                paddingHorizontal: 11,
+                                borderRadius: 8,
+                                borderWidth: 1,
+                                borderColor: theme.colors.border,
+                                backgroundColor: theme.colors.surface0,
+                                flexDirection: "row",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: 5,
+                              }}
+                            >
+                              <Icon
+                                name="History"
+                                size={13}
+                                color={theme.colors.foregroundMuted}
+                              />
+                              <Text
+                                style={{
+                                  fontSize: 12.5,
+                                  fontWeight: "500",
+                                  color: theme.colors.foreground,
+                                }}
+                              >
+                                {tr("推送历史", "Push History")}
+                              </Text>
+                            </Pressable>
                           </View>
 
                           {githubPagesQuery.data.lastPublishAt && (
@@ -5273,6 +6097,46 @@ export function WikiView({
                           paddingHorizontal: 14,
                         }}
                       >
+                        {/* Wiki 存储与同步（Codeup / GitLab / Gitee / GitHub / 独立分支） */}
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={tr("Wiki 存储与同步", "Wiki Storage & Sync")}
+                          onPress={() => setGitSyncModalOpen(true)}
+                          style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            paddingVertical: 10,
+                            gap: 8,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 13,
+                              color: theme.colors.foreground,
+                            }}
+                          >
+                            {tr("Wiki 存储与同步 (Git)", "Wiki Storage & Sync (Git)")}
+                          </Text>
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              fontSize: 12,
+                              color: theme.colors.accent,
+                              flexShrink: 1,
+                            }}
+                          >
+                            {gitSyncReport?.wikiStorage === "git-branch"
+                              ? tr(
+                                  `独立分支 · ${gitSyncReport.wikiBranch || "rwiki-docs"}`,
+                                  `Branch · ${gitSyncReport.wikiBranch || "rwiki-docs"}`,
+                                )
+                              : gitSyncReport?.wikiStorage === "in-repo"
+                                ? tr("随代码仓库提交", "In-repo")
+                                : tr("仅保存在本地", "Local only")}
+                          </Text>
+                        </Pressable>
+
                         {/* 导出配置与执行 (修复旧版 .rwiki/export，支持按模块分发导出) */}
                         <Pressable
                           accessibilityRole="button"
@@ -5463,7 +6327,7 @@ export function WikiView({
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={tr("查看自动更新触发历史", "View Auto-Update Trigger History")}
-                          onPress={openTriggersView}
+                          onPress={() => openTriggersView("runs")}
                           style={{
                             flexDirection: "row",
                             alignItems: "center",
@@ -5477,7 +6341,7 @@ export function WikiView({
                               name="History"
                               size={13}
                               color={
-                                overview?.lastAutoOk === false
+                                showAutoFailureAlert
                                   ? theme.colors.statusDanger
                                   : theme.colors.foregroundMuted
                               }
@@ -5495,7 +6359,7 @@ export function WikiView({
                             style={{
                               fontSize: 11.5,
                               color:
-                                overview?.lastAutoOk === false
+                                showAutoFailureAlert
                                   ? theme.colors.statusDanger
                                   : overview?.hooksAutoRunning
                                     ? theme.colors.accent
@@ -5504,7 +6368,7 @@ export function WikiView({
                           >
                             {overview?.hooksAutoRunning
                               ? tr("后台运行中", "Running")
-                              : overview?.lastAutoOk === false
+                              : showAutoFailureAlert
                                 ? tr("上次执行失败", "Last run failed")
                                 : (overview?.hooksPendingEvents ?? 0) > 0
                                   ? tr(
@@ -5788,6 +6652,33 @@ export function WikiView({
                                   : githubPagesQuery.data?.workflowExists
                                     ? tr("更新 Pages 工作流", "Update Pages CI")
                                     : tr("生成 Pages 工作流", "Setup Pages CI")}
+                              </Text>
+                            </Pressable>
+
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={tr(
+                                "查看推送历史",
+                                "View Push History",
+                              )}
+                              onPress={() => openTriggersView("pushes")}
+                              style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 5,
+                                borderRadius: 6,
+                                borderWidth: 1,
+                                borderColor: theme.colors.border,
+                                backgroundColor: theme.colors.surface2,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: 11.5,
+                                  fontWeight: "600",
+                                  color: theme.colors.foreground,
+                                }}
+                              >
+                                {tr("推送历史", "Push History")}
                               </Text>
                             </Pressable>
                           </View>
@@ -6081,6 +6972,33 @@ export function WikiView({
                                     : tr("生成 Actions 工作流", "Setup Actions")}
                               </Text>
                             </Pressable>
+
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={tr(
+                                "查看推送历史",
+                                "View Push History",
+                              )}
+                              onPress={() => openTriggersView("pushes")}
+                              style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 5,
+                                borderRadius: 6,
+                                borderWidth: 1,
+                                borderColor: theme.colors.border,
+                                backgroundColor: theme.colors.surface2,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: 11.5,
+                                  fontWeight: "600",
+                                  color: theme.colors.foreground,
+                                }}
+                              >
+                                {tr("推送历史", "Push History")}
+                              </Text>
+                            </Pressable>
                           </View>
                         </View>
 
@@ -6270,6 +7188,8 @@ export function WikiView({
                   orderedEntries={orderedEntries}
                   existingEntryIds={existingEntryIds}
                   isJobRunning={isGenerating}
+                  activeEntryId={activeOnlyEntryId}
+                  queuedEntries={queuedEntries}
                   compact={compact}
                   theme={theme}
                   onSelectEntry={(id) => handleOpenEntry(id)}
@@ -6456,6 +7376,50 @@ export function WikiView({
         initialized={initialized}
         catalogPrefixes={catalogPrefixes}
         compositeSpace={activeCompositeSpace}
+      />
+
+      {/* Generic Git Wiki Storage & Sync Modal */}
+      <GitSyncModal
+        open={gitSyncModalOpen}
+        onOpenChange={setGitSyncModalOpen}
+        theme={theme}
+        rootPath={selectedRoot}
+        spaceName={activeSpaceName}
+        onSaved={refreshGitSyncViews}
+      />
+
+      {/* Wiki Git Version History Modal */}
+      <WikiSyncHistoryModal
+        open={syncHistoryModalOpen}
+        onOpenChange={setSyncHistoryModalOpen}
+        theme={theme}
+        rootPath={selectedRoot}
+      />
+
+      {/* Wiki Git Merge Conflict Resolution Modal */}
+      <WikiConflictModal
+        open={conflictModalOpen}
+        onOpenChange={setConflictModalOpen}
+        theme={theme}
+        rootPath={selectedRoot}
+        onTriggerUpdate={() =>
+          actionMutation.mutate({
+            action: "update",
+            language: activeLanguage,
+            createMissing: true,
+            evolveCatalog: true,
+          })
+        }
+        onAskAssistantMerge={() => {
+          setChatDrawerOpen(true);
+          toast.show(
+            tr(
+              "已打开右侧 Wiki 助手：可将冲突文档的 Ours/Theirs 内容粘贴或让助手读取后语义合并，再回到冲突面板确认写入",
+              "Opened Wiki Assistant: ask it to semantically merge the conflicted doc, then confirm and stage in the conflict panel",
+            ),
+            { variant: "info" },
+          );
+        }}
       />
 
       <InstallRwikiConfirmModal

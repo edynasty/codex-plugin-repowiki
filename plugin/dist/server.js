@@ -31441,6 +31441,7 @@ import * as crypto2 from "node:crypto";
 import * as fs2 from "node:fs/promises";
 import * as os2 from "node:os";
 import * as path2 from "node:path";
+var MAX_PUSH_HISTORY_PER_ROOT = 50;
 function emptyGithubWikiSyncRecord() {
   return {
     autoPush: false,
@@ -31660,7 +31661,9 @@ function emptyRegistry() {
     projectSpaces: {},
     exportConfigs: {},
     customPrompts: {},
-    githubWikiSync: {}
+    githubWikiSync: {},
+    gitSyncRoots: {},
+    pushHistory: {}
   };
 }
 function defaultSpaceExportConfig() {
@@ -31843,6 +31846,124 @@ function sanitizeGithubWikiSync(raw) {
   }
   return out;
 }
+function sanitizeGitSyncRoots(raw) {
+  if (!isRecord(raw)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!k.trim() || !isRecord(v)) continue;
+    const mode = v.mode === "in-repo" || v.mode === "git-branch" ? v.mode : "local";
+    const role = v.role === "reader" || v.role === "publisher" ? v.role : "maintainer";
+    out[k] = {
+      mode,
+      role,
+      autoPull: Boolean(v.autoPull),
+      autoPush: Boolean(v.autoPush),
+      autoCheckRemote: Boolean(v.autoCheckRemote),
+      updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : ""
+    };
+  }
+  return out;
+}
+function sanitizePushHistory(raw) {
+  if (!isRecord(raw)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!k.trim() || !Array.isArray(v)) continue;
+    const items = [];
+    for (const entry of v) {
+      if (!isRecord(entry)) continue;
+      const target = entry.target === "github-pages" || entry.target === "github-wiki" || entry.target === "git-sync" ? entry.target : null;
+      const trigger = entry.trigger === "manual" || entry.trigger === "auto-job" || entry.trigger === "auto-hook" || entry.trigger === "auto-sync" ? entry.trigger : "manual";
+      const time3 = typeof entry.time === "string" ? entry.time.trim() : "";
+      if (!target || !time3) continue;
+      items.push({
+        id: typeof entry.id === "string" && entry.id.trim() ? entry.id.trim().slice(0, 128) : crypto2.randomUUID(),
+        time: time3,
+        target,
+        trigger,
+        ok: Boolean(entry.ok),
+        changed: typeof entry.changed === "boolean" ? entry.changed : null,
+        pages: typeof entry.pages === "number" && Number.isFinite(entry.pages) ? Math.max(0, Math.round(entry.pages)) : null,
+        branch: typeof entry.branch === "string" && entry.branch.trim() ? entry.branch.trim().slice(0, 200) : null,
+        commit: typeof entry.commit === "string" && entry.commit.trim() ? entry.commit.trim().slice(0, 64) : null,
+        url: typeof entry.url === "string" && entry.url.trim() ? entry.url.trim().slice(0, 500) : null,
+        runId: typeof entry.runId === "string" && entry.runId.trim() ? entry.runId.trim().slice(0, 128) : null,
+        durationMs: typeof entry.durationMs === "number" && Number.isFinite(entry.durationMs) ? Math.max(0, Math.round(entry.durationMs)) : null,
+        message: typeof entry.message === "string" ? entry.message.slice(0, 1e3) : ""
+      });
+      if (items.length >= MAX_PUSH_HISTORY_PER_ROOT) break;
+    }
+    out[k] = items;
+  }
+  return out;
+}
+function synthesizeLegacyPushHistory(syncRec) {
+  if (!syncRec) return [];
+  const seeded = [];
+  if (syncRec.lastPagesAt) {
+    seeded.push({
+      id: `legacy-pages-${syncRec.lastPagesAt}`,
+      time: syncRec.lastPagesAt,
+      target: "github-pages",
+      trigger: syncRec.lastAutoPagesRunId ? "auto-hook" : "manual",
+      ok: syncRec.lastPagesOk !== false,
+      changed: null,
+      pages: syncRec.lastPagesCount,
+      branch: "gh-pages",
+      commit: null,
+      url: syncRec.lastPagesUrl,
+      runId: syncRec.lastAutoPagesRunId,
+      durationMs: null,
+      message: syncRec.lastPagesMessage || (syncRec.lastPagesOk === false ? "GitHub Pages \u53D1\u5E03\u5931\u8D25" : "GitHub Pages \u5DF2\u53D1\u5E03")
+    });
+  }
+  if (syncRec.lastPushAt) {
+    seeded.push({
+      id: `legacy-wiki-${syncRec.lastPushAt}`,
+      time: syncRec.lastPushAt,
+      target: "github-wiki",
+      trigger: syncRec.lastAutoPushRunId ? "auto-hook" : "manual",
+      ok: syncRec.lastPushOk !== false,
+      changed: null,
+      pages: syncRec.lastPushPages,
+      branch: null,
+      commit: null,
+      url: null,
+      runId: syncRec.lastAutoPushRunId,
+      durationMs: null,
+      message: syncRec.lastPushMessage || (syncRec.lastPushOk === false ? "GitHub Wiki \u63A8\u9001\u5931\u8D25" : "GitHub Wiki \u5DF2\u63A8\u9001")
+    });
+  }
+  seeded.sort((a, b) => {
+    const ta = Date.parse(a.time);
+    const tb = Date.parse(b.time);
+    return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+  });
+  return seeded;
+}
+function appendPushHistoryUnlocked(data, canonical, entry) {
+  const prevList = data.pushHistory[canonical] ?? synthesizeLegacyPushHistory(data.githubWikiSync[canonical]);
+  const rec = {
+    id: crypto2.randomUUID(),
+    time: entry.time || (/* @__PURE__ */ new Date()).toISOString(),
+    target: entry.target,
+    trigger: entry.trigger ?? "manual",
+    ok: Boolean(entry.ok),
+    changed: typeof entry.changed === "boolean" ? entry.changed : null,
+    pages: typeof entry.pages === "number" && Number.isFinite(entry.pages) ? Math.max(0, Math.round(entry.pages)) : null,
+    branch: entry.branch?.trim() ? entry.branch.trim().slice(0, 200) : null,
+    commit: entry.commit?.trim() ? entry.commit.trim().slice(0, 64) : null,
+    url: entry.url?.trim() ? entry.url.trim().slice(0, 500) : null,
+    runId: entry.runId?.trim() ? entry.runId.trim().slice(0, 128) : null,
+    durationMs: typeof entry.durationMs === "number" && Number.isFinite(entry.durationMs) ? Math.max(0, Math.round(entry.durationMs)) : null,
+    message: entry.message.slice(0, 1e3)
+  };
+  data.pushHistory[canonical] = [rec, ...prevList].slice(
+    0,
+    MAX_PUSH_HISTORY_PER_ROOT
+  );
+  return rec;
+}
 async function readRegistryUnlocked() {
   const filePath = getRegistryFilePath();
   try {
@@ -31855,7 +31976,9 @@ async function readRegistryUnlocked() {
       projectSpaces: sanitizeProjectSpaces(parsed.projectSpaces),
       exportConfigs: sanitizeExportConfigs(parsed.exportConfigs),
       customPrompts: sanitizeCustomPrompts(parsed.customPrompts),
-      githubWikiSync: sanitizeGithubWikiSync(parsed.githubWikiSync)
+      githubWikiSync: sanitizeGithubWikiSync(parsed.githubWikiSync),
+      gitSyncRoots: sanitizeGitSyncRoots(parsed.gitSyncRoots),
+      pushHistory: sanitizePushHistory(parsed.pushHistory)
     };
   } catch {
     return emptyRegistry();
@@ -31912,14 +32035,46 @@ async function setGithubWikiAutoPush(rootPath, enabled) {
   });
   return Boolean(enabled);
 }
-async function recordGithubWikiPushResult(rootPath, result) {
+async function recordPushHistory(rootPath, entry) {
   if (!rootPath.trim()) return;
   const canonical = await canonicalizeDir(rootPath);
   await updateWorkspaceRegistry((data) => {
+    appendPushHistoryUnlocked(data, canonical, entry);
+  });
+}
+async function getPushHistory(rootPath, limit = MAX_PUSH_HISTORY_PER_ROOT) {
+  if (!rootPath.trim()) return [];
+  const canonical = await canonicalizeDir(rootPath);
+  const reg = await readWorkspaceRegistry();
+  const list = reg.pushHistory[canonical] ?? synthesizeLegacyPushHistory(reg.githubWikiSync[canonical]);
+  const cap = Math.max(1, Math.min(MAX_PUSH_HISTORY_PER_ROOT, limit));
+  return list.slice(0, cap);
+}
+async function recordGithubWikiPushResult(rootPath, result) {
+  if (!rootPath.trim()) return;
+  const canonical = await canonicalizeDir(rootPath);
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  await updateWorkspaceRegistry((data) => {
     const prev = data.githubWikiSync[canonical] ?? emptyGithubWikiSyncRecord();
+    if (!result.skipHistory) {
+      appendPushHistoryUnlocked(data, canonical, {
+        time: now,
+        target: "github-wiki",
+        trigger: result.trigger ?? "manual",
+        ok: result.ok,
+        changed: result.changed ?? null,
+        pages: result.pages,
+        branch: result.branch ?? null,
+        commit: result.commit ?? null,
+        url: result.url ?? null,
+        runId: result.runId ?? null,
+        durationMs: result.durationMs ?? null,
+        message: result.message
+      });
+    }
     data.githubWikiSync[canonical] = {
       ...prev,
-      lastPushAt: (/* @__PURE__ */ new Date()).toISOString(),
+      lastPushAt: now,
       lastPushOk: result.ok,
       lastPushMessage: result.message.slice(0, 1e3),
       lastPushPages: result.pages
@@ -31941,11 +32096,28 @@ async function setGithubPagesAutoPublish(rootPath, enabled) {
 async function recordGithubPagesPublishResult(rootPath, result) {
   if (!rootPath.trim()) return;
   const canonical = await canonicalizeDir(rootPath);
+  const now = (/* @__PURE__ */ new Date()).toISOString();
   await updateWorkspaceRegistry((data) => {
     const prev = data.githubWikiSync[canonical] ?? emptyGithubWikiSyncRecord();
+    if (!result.skipHistory) {
+      appendPushHistoryUnlocked(data, canonical, {
+        time: now,
+        target: "github-pages",
+        trigger: result.trigger ?? "manual",
+        ok: result.ok,
+        changed: result.changed ?? null,
+        pages: result.pages,
+        branch: result.branch ?? "gh-pages",
+        commit: result.commit ?? null,
+        url: result.url ?? prev.lastPagesUrl,
+        runId: result.runId ?? null,
+        durationMs: result.durationMs ?? null,
+        message: result.message
+      });
+    }
     data.githubWikiSync[canonical] = {
       ...prev,
-      lastPagesAt: (/* @__PURE__ */ new Date()).toISOString(),
+      lastPagesAt: now,
       lastPagesOk: result.ok,
       lastPagesUrl: result.url ? result.url.slice(0, 500) : prev.lastPagesUrl,
       lastPagesMessage: result.message.slice(0, 1e3),
@@ -32031,6 +32203,17 @@ async function removeCustomProject(id) {
     reg.customProjects = reg.customProjects.filter((p) => p.id !== id);
   });
   return { ok: true, customProjects: data.customProjects };
+}
+async function upsertGitSyncWatcherRecord(rootPath, record2) {
+  const canonical = await canonicalizeDir(rootPath);
+  await updateWorkspaceRegistry((reg) => {
+    if (record2.mode === "local") {
+      delete reg.gitSyncRoots[canonical];
+    } else {
+      reg.gitSyncRoots[canonical] = record2;
+    }
+  });
+  return record2;
 }
 async function setWorkspaceIgnored(rootPath, ignored) {
   const rawTrimmed = rootPath.trim();
@@ -33097,17 +33280,32 @@ async function renderKnowledgeToGithubWikiDir(rootPath, wikiDir, ownerRepo, bran
   return { pages: entries.length };
 }
 var pushLocks = /* @__PURE__ */ new Map();
-function pushGithubWikiNow(rootPath) {
+function pushGithubWikiNow(rootPath, options) {
   const key = path3.resolve(rootPath);
   const prev = pushLocks.get(key) ?? Promise.resolve();
-  const next = prev.catch(() => void 0).then(() => pushGithubWikiNowInternal(rootPath));
+  const next = prev.catch(() => void 0).then(() => pushGithubWikiNowInternal(rootPath, options));
   pushLocks.set(key, next);
   return next;
 }
-async function pushGithubWikiNowInternal(rootPath) {
+async function pushGithubWikiNowInternal(rootPath, options) {
+  const startedAt = Date.now();
+  const trigger = options?.trigger ?? "manual";
+  const runId = options?.runId ?? null;
   const status = await inspectGithubWikiSync(rootPath, { probeRemote: true });
   if (!status.isGitRepo || !status.isGithubRemote) {
     const msg = "\u5F53\u524D\u76EE\u5F55\u4E0D\u662F GitHub \u4ED3\u5E93\uFF0C\u65E0\u6CD5\u63A8\u9001\u5230 GitHub Wiki\u3002";
+    await recordPushHistory(rootPath, {
+      target: "github-wiki",
+      trigger,
+      ok: false,
+      changed: false,
+      pages: 0,
+      url: status.wikiUrl || null,
+      runId,
+      durationMs: Date.now() - startedAt,
+      message: msg
+    }).catch(() => {
+    });
     return {
       ok: false,
       changed: false,
@@ -33119,6 +33317,18 @@ async function pushGithubWikiNowInternal(rootPath) {
   }
   if (!status.hasKnowledge) {
     const msg = "\u5F53\u524D\u4ED3\u5E93\u5C1A\u65E0 .rwiki/knowledge \u77E5\u8BC6\u6761\u76EE\uFF0C\u8BF7\u5148\u751F\u6210 Wiki\u3002";
+    await recordPushHistory(rootPath, {
+      target: "github-wiki",
+      trigger,
+      ok: false,
+      changed: false,
+      pages: 0,
+      url: status.wikiUrl || null,
+      runId,
+      durationMs: Date.now() - startedAt,
+      message: msg
+    }).catch(() => {
+    });
     return {
       ok: false,
       changed: false,
@@ -33130,13 +33340,26 @@ async function pushGithubWikiNowInternal(rootPath) {
   }
   const wikiGitUrl = deriveGithubWikiGitUrl(status.remoteUrl);
   if (!wikiGitUrl) {
+    const msg = "\u65E0\u6CD5\u89E3\u6790 GitHub Wiki \u8FDC\u7AEF\u5730\u5740\u3002";
+    await recordPushHistory(rootPath, {
+      target: "github-wiki",
+      trigger,
+      ok: false,
+      changed: false,
+      pages: 0,
+      url: status.wikiUrl || null,
+      runId,
+      durationMs: Date.now() - startedAt,
+      message: msg
+    }).catch(() => {
+    });
     return {
       ok: false,
       changed: false,
       pages: 0,
       wikiUrl: status.wikiUrl,
       wikiNotInitialized: false,
-      message: "\u65E0\u6CD5\u89E3\u6790 GitHub Wiki \u8FDC\u7AEF\u5730\u5740\u3002"
+      message: msg
     };
   }
   if (status.wikiRepoInitialized === false) {
@@ -33144,7 +33367,12 @@ async function pushGithubWikiNowInternal(rootPath) {
     await recordGithubWikiPushResult(rootPath, {
       ok: false,
       message: msg,
-      pages: 0
+      pages: 0,
+      changed: false,
+      trigger,
+      url: status.wikiUrl || null,
+      runId,
+      durationMs: Date.now() - startedAt
     });
     return {
       ok: false,
@@ -33176,7 +33404,12 @@ ${cloneRes.stdout}`.toLowerCase();
       await recordGithubWikiPushResult(rootPath, {
         ok: false,
         message: msg2,
-        pages: 0
+        pages: 0,
+        changed: false,
+        trigger,
+        url: status.wikiUrl || null,
+        runId,
+        durationMs: Date.now() - startedAt
       });
       return {
         ok: false,
@@ -33207,7 +33440,12 @@ ${cloneRes.stdout}`.toLowerCase();
       await recordGithubWikiPushResult(rootPath, {
         ok: true,
         message: msg2,
-        pages
+        pages,
+        changed: false,
+        trigger,
+        url: status.wikiUrl || null,
+        runId,
+        durationMs: Date.now() - startedAt
       });
       return {
         ok: true,
@@ -33230,7 +33468,12 @@ ${cloneRes.stdout}`.toLowerCase();
       await recordGithubWikiPushResult(rootPath, {
         ok: false,
         message: msg2,
-        pages
+        pages,
+        changed: false,
+        trigger,
+        url: status.wikiUrl || null,
+        runId,
+        durationMs: Date.now() - startedAt
       });
       return {
         ok: false,
@@ -33247,7 +33490,12 @@ ${cloneRes.stdout}`.toLowerCase();
       await recordGithubWikiPushResult(rootPath, {
         ok: false,
         message: msg2,
-        pages
+        pages,
+        changed: false,
+        trigger,
+        url: status.wikiUrl || null,
+        runId,
+        durationMs: Date.now() - startedAt
       });
       return {
         ok: false,
@@ -33258,11 +33506,18 @@ ${cloneRes.stdout}`.toLowerCase();
         message: msg2
       };
     }
+    const pushedCommit = await runGit(tmpDir, ["rev-parse", "HEAD"]) || null;
     const msg = `\u5DF2\u63A8\u9001 ${pages} \u7BC7 Wiki \u5230 GitHub Wiki\uFF08${status.ownerRepo}\uFF09`;
     await recordGithubWikiPushResult(rootPath, {
       ok: true,
       message: msg,
-      pages
+      pages,
+      changed: true,
+      trigger,
+      commit: pushedCommit,
+      url: status.wikiUrl || null,
+      runId,
+      durationMs: Date.now() - startedAt
     });
     return {
       ok: true,
@@ -33974,7 +34229,7 @@ async function syncSettingsToRwikiConfigInternal(settings, configPathOverride) {
     return {
       ok: true,
       configPath: configPath2,
-      message: "Using existing rwiki config.yaml (sync skipped)."
+      message: "Using existing rwiki config.yaml without overriding it."
     };
   }
   let configPath = configPathOverride?.trim() || "";
@@ -34092,18 +34347,37 @@ async function syncSettingsToRwikiConfigInternal(settings, configPathOverride) {
 }
 var WikiJobManager = class {
   jobs = /* @__PURE__ */ new Map();
+  queues = /* @__PURE__ */ new Map();
+  lastCompletedAt = /* @__PURE__ */ new Map();
+  drainingKeys = /* @__PURE__ */ new Set();
+  customExecutor;
   onJobSucceeded;
+  constructor(options) {
+    this.customExecutor = options?.executeAction;
+  }
   setOnJobSucceeded(cb) {
     this.onJobSucceeded = cb;
   }
   getJob(rootPath) {
-    return this.jobs.get(rootPath)?.snapshot ?? null;
+    const snap = this.jobs.get(rootPath)?.snapshot ?? null;
+    if (!snap) return null;
+    const queuedEntries = this.getQueuedEntries(rootPath);
+    return queuedEntries.length > 0 ? { ...snap, queuedEntries } : snap;
   }
   hasRunningJobs() {
     for (const rec of this.jobs.values()) {
       if (rec.snapshot.status === "running") return true;
     }
     return false;
+  }
+  hasActiveJobs() {
+    return this.hasRunningJobs();
+  }
+  getQueuedEntries(jobKey) {
+    return (this.queues.get(jobKey) ?? []).map((item) => item.only);
+  }
+  getLastCompletedAt(jobKey) {
+    return this.lastCompletedAt.get(jobKey) ?? null;
   }
   getActiveJobsForRoot(rootPath) {
     const out = [];
@@ -34120,9 +34394,11 @@ var WikiJobManager = class {
     return out;
   }
   async cancelJob(rootPath) {
+    const hadQueued = (this.queues.get(rootPath)?.length ?? 0) > 0;
+    this.queues.delete(rootPath);
     const rec = this.jobs.get(rootPath);
-    if (!rec || rec.snapshot.status !== "running" || !rec.child) {
-      return false;
+    if (!rec || rec.snapshot.status !== "running") {
+      return hadQueued;
     }
     rec.snapshot = {
       ...rec.snapshot,
@@ -34132,27 +34408,24 @@ var WikiJobManager = class {
     };
     const child = rec.child;
     rec.child = null;
-    try {
-      child.kill("SIGINT");
-      await new Promise((resolve14) => {
-        const timer = setTimeout(resolve14, 1200);
-        child.once("exit", () => {
-          clearTimeout(timer);
-          resolve14();
+    if (child) {
+      try {
+        child.kill("SIGINT");
+        await new Promise((resolve14) => {
+          const timer = setTimeout(resolve14, 1200);
+          child.once("exit", () => {
+            clearTimeout(timer);
+            resolve14();
+          });
         });
-      });
-    } catch {
+      } catch {
+      }
+      await terminateProcess(child);
     }
-    await terminateProcess(child);
     return true;
   }
-  hasActiveJobs() {
-    for (const record2 of this.jobs.values()) {
-      if (record2.snapshot.status === "running") return true;
-    }
-    return false;
-  }
   async shutdownAll() {
+    this.queues.clear();
     const active = [...this.jobs.values()].filter(
       (r) => r.snapshot.status === "running" && r.child
     );
@@ -34165,36 +34438,195 @@ var WikiJobManager = class {
       })
     );
   }
+  async drainQueue(key) {
+    if (this.drainingKeys.has(key)) return;
+    this.drainingKeys.add(key);
+    try {
+      while (true) {
+        const current = this.jobs.get(key);
+        if (current && current.snapshot.status === "running") {
+          return;
+        }
+        const queue = this.queues.get(key);
+        if (!queue || queue.length === 0) {
+          this.queues.delete(key);
+          return;
+        }
+        const next = queue.shift();
+        if (queue.length === 0) {
+          this.queues.delete(key);
+        }
+        try {
+          const snap = await this.startAction(next.settings, next.input);
+          if (snap.status === "running") {
+            return;
+          }
+          this.lastCompletedAt.set(
+            key,
+            snap.finishedAt ?? (/* @__PURE__ */ new Date()).toISOString()
+          );
+        } catch (err) {
+          console.error(
+            `[codex-plugin-repowiki] queued action "${next.only}" failed: ${err instanceof Error ? err.message : String(err)}`
+          );
+          this.lastCompletedAt.set(key, (/* @__PURE__ */ new Date()).toISOString());
+        }
+      }
+    } finally {
+      this.drainingKeys.delete(key);
+    }
+  }
   async startAction(settings, input) {
     const key = input.jobKey || input.rootPath;
     const workRoot = input.effectiveRoot || input.rootPath;
+    const trimmedOnly = input.only?.trim() || "";
     const existing = this.jobs.get(key);
     if (existing && existing.snapshot.status === "running") {
-      return existing.snapshot;
+      if (trimmedOnly && !input.dryRun && (input.action === "generate" || input.action === "update")) {
+        if (existing.only === trimmedOnly) {
+          return {
+            ...existing.snapshot,
+            only: existing.only,
+            alreadyRunning: true,
+            queuedEntries: this.getQueuedEntries(key)
+          };
+        }
+        const queue = this.queues.get(key) ?? [];
+        const existingIdx = queue.findIndex((q) => q.only === trimmedOnly);
+        if (existingIdx >= 0) {
+          return {
+            ...existing.snapshot,
+            queued: true,
+            alreadyQueued: true,
+            queuePosition: existingIdx + 1,
+            queuedEntries: queue.map((q) => q.only)
+          };
+        }
+        queue.push({
+          settings,
+          input: { ...input, only: trimmedOnly },
+          only: trimmedOnly
+        });
+        this.queues.set(key, queue);
+        return {
+          ...existing.snapshot,
+          queued: true,
+          alreadyQueued: false,
+          queuePosition: queue.length,
+          queuedEntries: queue.map((q) => q.only)
+        };
+      }
+      return {
+        ...existing.snapshot,
+        queuedEntries: this.getQueuedEntries(key)
+      };
     }
-    const bin = await resolveRwikiBinary(settings.rwikiPath);
-    if (!bin.available) {
-      const failed = {
-        jobId: `err-${Date.now()}`,
+    const startedAt = (/* @__PURE__ */ new Date()).toISOString();
+    const jobId = `wiki-${input.action}-${Date.now()}`;
+    const record2 = {
+      snapshot: {
+        jobId,
         rootPath: input.rootPath,
         action: input.action,
+        only: trimmedOnly || void 0,
+        status: "running",
+        startedAt,
+        finishedAt: null,
+        exitCode: null,
+        summary: trimmedOnly ? `Running rwiki ${input.action} (${trimmedOnly})...` : `Running rwiki ${input.action}...`,
+        outputTail: ""
+      },
+      child: null,
+      redactions: [],
+      effectiveRoot: workRoot,
+      language: input.language || "",
+      only: trimmedOnly || void 0
+    };
+    this.jobs.set(key, record2);
+    const isCancelled = () => record2.snapshot.status === "cancelled";
+    const failSync = (exitCode, summary, outputTail, idPrefix) => {
+      const finishedAt = (/* @__PURE__ */ new Date()).toISOString();
+      record2.snapshot = {
+        ...record2.snapshot,
+        jobId: `${idPrefix}-${Date.now()}`,
         status: "failed",
-        startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-        finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-        exitCode: 127,
-        summary: `rwiki binary not found (${bin.path})`,
-        outputTail: "Install rwiki from verified GitHub Releases in RepoWiki Settings (or set the rwiki path manually)."
+        finishedAt,
+        exitCode,
+        summary,
+        outputTail
       };
-      this.jobs.set(key, {
-        snapshot: failed,
-        child: null,
-        redactions: []
+      record2.child = null;
+      this.lastCompletedAt.set(key, finishedAt);
+      if (!this.drainingKeys.has(key)) {
+        void this.drainQueue(key);
+      }
+      return record2.snapshot;
+    };
+    if (this.customExecutor) {
+      const result = await this.customExecutor({
+        settings,
+        input: { ...input, only: trimmedOnly || void 0 },
+        onComplete: (finalSnapshot) => {
+          record2.child = null;
+          if (record2.snapshot.status === "cancelled") {
+            return;
+          }
+          const finishedAt = finalSnapshot.finishedAt ?? (/* @__PURE__ */ new Date()).toISOString();
+          record2.snapshot = {
+            ...finalSnapshot,
+            only: finalSnapshot.only ?? (trimmedOnly || void 0),
+            finishedAt
+          };
+          this.lastCompletedAt.set(key, finishedAt);
+          if (record2.snapshot.status === "succeeded" && this.onJobSucceeded) {
+            void Promise.resolve(
+              this.onJobSucceeded({
+                rootPath: input.rootPath,
+                effectiveRoot: workRoot,
+                action: input.action,
+                language: input.language || ""
+              })
+            ).catch(() => {
+            });
+          }
+          void this.drainQueue(key);
+        }
       });
-      return failed;
+      if (isCancelled()) {
+        return record2.snapshot;
+      }
+      record2.snapshot = {
+        ...result.snapshot,
+        only: result.snapshot.only ?? (trimmedOnly || void 0)
+      };
+      record2.child = result.child;
+      if (record2.snapshot.status !== "running") {
+        this.lastCompletedAt.set(
+          key,
+          record2.snapshot.finishedAt ?? (/* @__PURE__ */ new Date()).toISOString()
+        );
+        if (!this.drainingKeys.has(key)) {
+          void this.drainQueue(key);
+        }
+      }
+      return record2.snapshot;
+    }
+    const bin = await resolveRwikiBinary(settings.rwikiPath);
+    if (isCancelled()) {
+      return record2.snapshot;
+    }
+    if (!bin.available) {
+      return failSync(
+        127,
+        `rwiki binary not found (${bin.path})`,
+        "Install rwiki from verified GitHub Releases in RepoWiki Settings (or set the rwiki path manually).",
+        "err"
+      );
     }
     const args = ["-C", workRoot];
     const extraEnv = {};
     const redactions = [];
+    record2.redactions = redactions;
     let tempPromptFile = null;
     const cleanupTempPrompt = () => {
       if (!tempPromptFile) return;
@@ -34213,24 +34645,11 @@ var WikiJobManager = class {
     } else {
       if (settings.syncToRwikiConfig && settings.executorMode !== "rwiki-config") {
         const synced = await syncSettingsToRwikiConfig(settings);
+        if (isCancelled()) {
+          return record2.snapshot;
+        }
         if (!synced.ok) {
-          const failed = {
-            jobId: `cfg-${Date.now()}`,
-            rootPath: input.rootPath,
-            action: input.action,
-            status: "failed",
-            startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-            finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-            exitCode: 2,
-            summary: synced.message,
-            outputTail: synced.message
-          };
-          this.jobs.set(key, {
-            snapshot: failed,
-            child: null,
-            redactions: []
-          });
-          return failed;
+          return failSync(2, synced.message, synced.message, "cfg");
         }
       }
       if (input.action === "generate" && input.replanCatalog && !input.dryRun && !input.only?.trim()) {
@@ -34290,17 +34709,54 @@ var WikiJobManager = class {
           await fs5.rm(txnDir, { recursive: true, force: true });
         }
       }
-      args.push(
-        input.action,
-        "--output",
-        "plain",
-        "--overview-first",
-        "--progressive-catalog",
-        "--catalog-depth",
-        "3"
-      );
+      let useProgressiveCatalog = true;
+      if (trimmedOnly && !input.dryRun && (input.action === "generate" || input.action === "update")) {
+        const inspection = await inspectRwikiCatalogAndPlan(bin.path, workRoot, {
+          onlyId: trimmedOnly
+        });
+        if (isCancelled()) {
+          return record2.snapshot;
+        }
+        if (inspection.inspected) {
+          const hasProgressiveCatalog = Boolean(inspection.catalogOrder) && Object.keys(inspection.catalogOrder).length > 0;
+          const inCatalog = Boolean(
+            inspection.catalogOrder && Object.prototype.hasOwnProperty.call(
+              inspection.catalogOrder,
+              trimmedOnly
+            )
+          );
+          const existingEntries = hasProgressiveCatalog && !inCatalog ? await scanKnowledgeEntryMeta(workRoot) : void 0;
+          if (isCancelled()) {
+            return record2.snapshot;
+          }
+          const strategy = decideSingleEntryPlanStrategy({
+            onlyId: trimmedOnly,
+            action: input.action,
+            createMissing: Boolean(input.createMissing),
+            catalogOrder: inspection.catalogOrder,
+            planTasks: inspection.planTasks,
+            planModules: inspection.planModules,
+            existingEntries,
+            existsOnDisk: inspection.existsOnDisk
+          });
+          if (strategy.mode === "progressive") {
+            useProgressiveCatalog = true;
+          } else if (strategy.mode === "baseline") {
+            useProgressiveCatalog = false;
+          } else {
+            return failSync(0, strategy.message, strategy.message, "noop");
+          }
+        }
+      }
+      args.push(input.action, "--output", "plain", "--overview-first");
+      if (useProgressiveCatalog) {
+        args.push("--progressive-catalog", "--catalog-depth", "3");
+      }
       if (input.replanCatalog) {
         args.push("--replan-catalog");
+      }
+      if (input.evolveCatalog) {
+        args.push("--evolve-catalog");
       }
       if (input.action === "update" && input.createMissing) {
         args.push("--create");
@@ -34308,8 +34764,8 @@ var WikiJobManager = class {
       if (input.dryRun) {
         args.push("--dry-run");
       }
-      if (input.only?.trim()) {
-        args.push("--only", input.only.trim());
+      if (trimmedOnly) {
+        args.push("--only", trimmedOnly);
       }
       if (settings.concurrency > 0) {
         args.push("--concurrency", String(settings.concurrency));
@@ -34356,23 +34812,12 @@ var WikiJobManager = class {
       } else if (settings.executorMode === "agent" || settings.executorMode === "codex") {
         const agent = resolveEffectiveAgentProfile(settings);
         if (!agent) {
-          const failed = {
-            jobId: `cfg-${Date.now()}`,
-            rootPath: input.rootPath,
-            action: input.action,
-            status: "failed",
-            startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-            finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-            exitCode: 2,
-            summary: "\u65E0\u6CD5\u89E3\u6790\u5F53\u524D Codex / Agent \u6267\u884C\u5668\u914D\u7F6E",
-            outputTail: "\u8BF7\u5728 Provider \u8BBE\u7F6E\u4E2D\u9009\u62E9 codex / omp / antigravity / claude / opencode / cursor\uFF0C\u6216\u5207\u6362\u5230 Direct API \u6A21\u5F0F\u3002"
-          };
-          this.jobs.set(key, {
-            snapshot: failed,
-            child: null,
-            redactions: []
-          });
-          return failed;
+          return failSync(
+            2,
+            "\u65E0\u6CD5\u89E3\u6790\u5F53\u524D Codex / Agent \u6267\u884C\u5668\u914D\u7F6E",
+            "\u8BF7\u5728 Provider \u8BBE\u7F6E\u4E2D\u9009\u62E9 codex / omp / antigravity / claude / opencode / cursor\uFF0C\u6216\u5207\u6362\u5230 Direct API \u6A21\u5F0F\u3002",
+            "cfg"
+          );
         }
         let agyAccountEnv = {};
         if (agent.preset === "agy") {
@@ -34380,46 +34825,20 @@ var WikiJobManager = class {
             agyAccountEnv = await resolveAntigravityAccountEnv(settings.agyAccount);
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
-            const failed = {
-              jobId: `cfg-${Date.now()}`,
-              rootPath: input.rootPath,
-              action: input.action,
-              status: "failed",
-              startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-              finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-              exitCode: 2,
-              summary: msg,
-              outputTail: msg
-            };
-            this.jobs.set(key, {
-              snapshot: failed,
-              child: null,
-              redactions: []
-            });
-            return failed;
+            return failSync(2, msg, msg, "cfg");
+          }
+          if (isCancelled()) {
+            return record2.snapshot;
           }
         }
         if (settings.syncToRwikiConfig) {
           if (agent.preset === "agy") {
             const syncRes = await syncSettingsToRwikiConfig(settings);
+            if (isCancelled()) {
+              return record2.snapshot;
+            }
             if (!syncRes.ok) {
-              const failed = {
-                jobId: `cfg-${Date.now()}`,
-                rootPath: input.rootPath,
-                action: input.action,
-                status: "failed",
-                startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-                finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
-                exitCode: 2,
-                summary: syncRes.message,
-                outputTail: syncRes.message
-              };
-              this.jobs.set(key, {
-                snapshot: failed,
-                child: null,
-                redactions: []
-              });
-              return failed;
+              return failSync(2, syncRes.message, syncRes.message, "cfg");
             }
           }
           args.push("--executor", profileName);
@@ -34446,25 +34865,10 @@ var WikiJobManager = class {
         args.push("--prompt-file", tempPromptFile);
       }
     }
-    const jobId = `wiki-${input.action}-${Date.now()}`;
-    const record2 = {
-      snapshot: {
-        jobId,
-        rootPath: input.rootPath,
-        action: input.action,
-        status: "running",
-        startedAt: (/* @__PURE__ */ new Date()).toISOString(),
-        finishedAt: null,
-        exitCode: null,
-        summary: `Running rwiki ${input.action}...`,
-        outputTail: ""
-      },
-      child: null,
-      redactions,
-      effectiveRoot: workRoot,
-      language: input.language || ""
-    };
-    this.jobs.set(key, record2);
+    if (isCancelled()) {
+      cleanupTempPrompt();
+      return record2.snapshot;
+    }
     const child = (() => {
       try {
         return spawnProcess(bin.path, args, {
@@ -34474,6 +34878,8 @@ var WikiJobManager = class {
         });
       } catch (err) {
         cleanupTempPrompt();
+        const msg = err instanceof Error ? err.message : String(err);
+        failSync(1, msg, msg, "err");
         throw err;
       }
     })();
@@ -34494,16 +34900,22 @@ var WikiJobManager = class {
       appendOutput(`
 [process error] ${safeMsg}
 `);
-      if (record2.snapshot.status === "running") {
+      const wasRunning = record2.snapshot.status === "running";
+      if (wasRunning) {
+        const finishedAt = (/* @__PURE__ */ new Date()).toISOString();
         record2.snapshot = {
           ...record2.snapshot,
           status: "failed",
-          finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          finishedAt,
           exitCode: 1,
           summary: safeMsg
         };
+        this.lastCompletedAt.set(key, finishedAt);
       }
       record2.child = null;
+      if (wasRunning) {
+        void this.drainQueue(key);
+      }
     });
     child.on("close", (code) => {
       cleanupTempPrompt();
@@ -34512,14 +34924,18 @@ var WikiJobManager = class {
         return;
       }
       const exitCode = code ?? 1;
-      const ok = exitCode === 0;
+      const onlyTarget = trimmedOnly;
+      const isSingleEntryNoop = exitCode === 0 && Boolean(onlyTarget) && isRwikiNoopOutput(record2.snapshot.outputTail);
+      const ok = exitCode === 0 && !isSingleEntryNoop;
+      const finishedAt = (/* @__PURE__ */ new Date()).toISOString();
       record2.snapshot = {
         ...record2.snapshot,
         status: ok ? "succeeded" : "failed",
-        finishedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        finishedAt,
         exitCode,
-        summary: ok ? `rwiki ${input.action} completed` : summarizeRwikiFailure(record2.snapshot.outputTail, input.action, exitCode)
+        summary: isSingleEntryNoop ? `\u6761\u76EE\u300C${onlyTarget}\u300D\u672A\u5339\u914D\u5230\u5F85\u6267\u884C\u4EFB\u52A1\uFF08\u53EF\u80FD\u5DF2\u88AB\u5176\u4ED6\u7AE0\u8282\u8986\u76D6\u6216\u5DF2\u662F\u6700\u65B0\uFF09` : ok ? `rwiki ${input.action} completed` : summarizeRwikiFailure(record2.snapshot.outputTail, input.action, exitCode)
       };
+      this.lastCompletedAt.set(key, finishedAt);
       if (ok && this.onJobSucceeded) {
         void Promise.resolve(
           this.onJobSucceeded({
@@ -34534,6 +34950,7 @@ var WikiJobManager = class {
           );
         });
       }
+      void this.drainQueue(key);
     });
     if (input.action === "init" || input.action === "verify") {
       await new Promise((resolve14) => {
@@ -34593,6 +35010,412 @@ function summarizeRwikiFailure(outputTail, action, exitCode) {
   const last = meaningful.pop() ?? "";
   return last || `rwiki ${action} failed (exit ${exitCode})`;
 }
+function isRwikiNoopOutput(outputTail) {
+  return /nothing to do:/i.test(outputTail);
+}
+function decideSingleEntryPlanStrategy(input) {
+  const {
+    onlyId,
+    action,
+    createMissing,
+    catalogOrder,
+    planTasks,
+    planModules,
+    existingEntries,
+    existsOnDisk
+  } = input;
+  const hasProgressiveCatalog = Boolean(catalogOrder) && Object.keys(catalogOrder).length > 0;
+  if (catalogOrder && Object.prototype.hasOwnProperty.call(catalogOrder, onlyId)) {
+    return { mode: "progressive" };
+  }
+  if (hasProgressiveCatalog && existingEntries && existingEntries.length > 0) {
+    const cover = findCoveringEntryForId(
+      onlyId,
+      "",
+      existingEntries,
+      planModules
+    );
+    if (cover) {
+      return {
+        mode: "unplanned",
+        reason: "already_covered",
+        message: `\u6761\u76EE\u300C${onlyId}\u300D\u5DF2\u7531\u73B0\u6709\u7AE0\u8282\u300C${cover.title || cover.id}\u300D\u8986\u76D6\uFF0C\u65E0\u9700\u91CD\u590D\u751F\u6210`
+      };
+    }
+  }
+  const matchingTask = planTasks.find((t) => {
+    if (t.id !== onlyId) return false;
+    if (action === "generate") return true;
+    if (t.action === "refresh" || t.action === "extend") return true;
+    return Boolean(createMissing && t.action === "create");
+  });
+  if (matchingTask) {
+    if (hasProgressiveCatalog && onlyId.startsWith("modules/")) {
+      return { mode: "progressive" };
+    }
+    return { mode: "baseline" };
+  }
+  if (existsOnDisk) {
+    return {
+      mode: "unplanned",
+      reason: "already_fresh",
+      message: `\u6761\u76EE\u300C${onlyId}\u300D\u5F53\u524D\u5DF2\u662F\u6700\u65B0\u4E14\u4E0D\u5728\u6E10\u8FDB\u76EE\u5F55\u8BA1\u5212\u4E2D\uFF0C\u65E0\u9700\u91CD\u65B0\u751F\u6210`
+    };
+  }
+  const isKnownModule = planModules.some((m) => m.id === onlyId);
+  if (isKnownModule) {
+    return {
+      mode: "unplanned",
+      reason: "already_covered",
+      message: `\u6761\u76EE\u300C${onlyId}\u300D\u5BF9\u5E94\u7684\u6E90\u7801\u76EE\u5F55\u5DF2\u88AB\u73B0\u6709\u7AE0\u8282\u8986\u76D6\uFF0C\u65E0\u9700\u91CD\u590D\u751F\u6210`
+    };
+  }
+  return {
+    mode: "unplanned",
+    reason: "not_in_plan",
+    message: `\u6761\u76EE\u300C${onlyId}\u300D\u4E0D\u5728\u5F53\u524D\u751F\u6210\u8BA1\u5212\u4E2D\uFF0C\u65E0\u6CD5\u5355\u72EC\u751F\u6210`
+  };
+}
+function unquoteYamlScalar(raw) {
+  const s = raw.trim();
+  if (s.length >= 2) {
+    if (s.startsWith('"') && s.endsWith('"')) {
+      try {
+        return JSON.parse(s);
+      } catch {
+        return s.slice(1, -1);
+      }
+    }
+    if (s.startsWith("'") && s.endsWith("'")) {
+      return s.slice(1, -1).replace(/''/g, "'");
+    }
+  }
+  return s;
+}
+function parseEntryFrontmatterMeta(markdown) {
+  const normalized = markdown.replace(/\r\n/g, "\n");
+  if (!normalized.startsWith("---\n")) return null;
+  const endIdx = normalized.indexOf("\n---", 4);
+  let fm;
+  if (endIdx >= 0) {
+    fm = normalized.slice(4, endIdx);
+  } else {
+    const lastNl = normalized.lastIndexOf("\n");
+    fm = lastNl > 4 ? normalized.slice(4, lastNl) : normalized.slice(4);
+  }
+  const lines = fm.split("\n");
+  let id = "";
+  let kind = "";
+  let title = "";
+  const scope = [];
+  let inScopeList = false;
+  for (const line of lines) {
+    if (inScopeList) {
+      const itemMatch = line.match(/^\s+-\s+(.+)$/);
+      if (itemMatch) {
+        const val2 = unquoteYamlScalar(itemMatch[1]);
+        if (val2) scope.push(val2);
+        continue;
+      }
+      if (/^\s*$/.test(line)) continue;
+      inScopeList = false;
+    }
+    const kv = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+    if (!kv) continue;
+    const [, key, rawVal] = kv;
+    const val = (rawVal ?? "").trim();
+    if (key === "id") {
+      id = unquoteYamlScalar(val);
+    } else if (key === "kind") {
+      kind = unquoteYamlScalar(val);
+    } else if (key === "title") {
+      title = unquoteYamlScalar(val);
+    } else if (key === "scope") {
+      if (!val) {
+        inScopeList = true;
+      } else if (val.startsWith("[") && val.endsWith("]")) {
+        const inner = val.slice(1, -1).trim();
+        if (inner) {
+          for (const part of inner.split(",")) {
+            const item = unquoteYamlScalar(part);
+            if (item) scope.push(item);
+          }
+        }
+      } else {
+        const single = unquoteYamlScalar(val);
+        if (single) scope.push(single);
+      }
+    }
+  }
+  if (!id) return null;
+  return { id, kind: kind || "entry", title: title || id, scope };
+}
+function normalizeScopeDir(raw) {
+  let s = raw.trim().replace(/\\/g, "/");
+  s = s.replace(/^\/+/, "");
+  s = s.replace(/\/?\*\*\/?$/, "");
+  s = s.replace(/\/\*$/, "");
+  s = s.replace(/\/+$/, "");
+  return s;
+}
+function scoreEntryCoveringDir(entry, targetDir) {
+  const normDir = normalizeScopeDir(targetDir);
+  if (!normDir) return 0;
+  let best = 0;
+  for (const rawScope of entry.scope) {
+    const normScope = normalizeScopeDir(rawScope);
+    if (!normScope) continue;
+    if (normScope === normDir) {
+      best = Math.max(best, 100);
+    } else if (normDir.startsWith(`${normScope}/`)) {
+      best = Math.max(best, 70);
+    } else if (normScope.startsWith(`${normDir}/`)) {
+      best = Math.max(best, 50);
+    } else if (!normDir.includes("/") && normScope.endsWith(`/${normDir}`)) {
+      best = Math.max(best, 30);
+    }
+  }
+  if (best === 0) return 0;
+  if (entry.kind === "module") best += 10;
+  const depth = entry.id.split("/").length - 1;
+  best += Math.max(0, 6 - depth * 2);
+  return best;
+}
+function findCoveringEntryForId(relId, currentEntryId, existingEntries, planModules) {
+  const mod = planModules.find((m) => m.id === relId);
+  const candidateDir = mod?.dir || (relId.startsWith("modules/") ? relId.slice("modules/".length) : "");
+  if (!candidateDir) return null;
+  const isEligibleCover = (e) => e.id !== "overview" && e.id !== "architecture" && e.kind !== "overview" && e.scope.length > 0;
+  const pickBest = (candidates) => {
+    let bestEntry = null;
+    let bestScore = 0;
+    for (const candidate of candidates) {
+      const score = scoreEntryCoveringDir(candidate, candidateDir);
+      if (score > bestScore || score > 0 && score === bestScore && bestEntry && candidate.id < bestEntry.id) {
+        bestScore = score;
+        bestEntry = candidate;
+      }
+    }
+    return bestEntry;
+  };
+  const bestOther = pickBest(
+    existingEntries.filter(
+      (e) => e.id !== currentEntryId && isEligibleCover(e)
+    )
+  );
+  if (bestOther) return bestOther;
+  if (currentEntryId) {
+    const selfCandidate = existingEntries.find(
+      (e) => e.id === currentEntryId && isEligibleCover(e)
+    );
+    if (selfCandidate && scoreEntryCoveringDir(selfCandidate, candidateDir) > 0) {
+      return selfCandidate;
+    }
+  }
+  return null;
+}
+function resolveRelatedEntries(input) {
+  const {
+    currentEntryId,
+    relatedIds,
+    existingEntries,
+    catalogOrder,
+    planTasks,
+    planModules
+  } = input;
+  const existingById = /* @__PURE__ */ new Map();
+  for (const e of existingEntries) {
+    existingById.set(e.id, e);
+  }
+  const createTaskIds = new Set(
+    planTasks.filter((t) => t.action === "create").map((t) => t.id)
+  );
+  const hasProgressiveCatalog = Boolean(catalogOrder) && Object.keys(catalogOrder).length > 0;
+  return relatedIds.map((relId) => {
+    if (existingById.has(relId)) {
+      return { id: relId, status: "existing" };
+    }
+    if (catalogOrder && Object.prototype.hasOwnProperty.call(catalogOrder, relId)) {
+      return { id: relId, status: "planned" };
+    }
+    if (hasProgressiveCatalog) {
+      const coveredBy2 = findCoveringEntryForId(
+        relId,
+        currentEntryId,
+        existingEntries,
+        planModules
+      );
+      if (coveredBy2) {
+        return {
+          id: relId,
+          status: "covered",
+          targetEntryId: coveredBy2.id,
+          targetTitle: coveredBy2.title || coveredBy2.id
+        };
+      }
+    }
+    if (createTaskIds.has(relId)) {
+      return { id: relId, status: "planned" };
+    }
+    const coveredBy = findCoveringEntryForId(
+      relId,
+      currentEntryId,
+      existingEntries,
+      planModules
+    );
+    if (coveredBy) {
+      return {
+        id: relId,
+        status: "covered",
+        targetEntryId: coveredBy.id,
+        targetTitle: coveredBy.title || coveredBy.id
+      };
+    }
+    return { id: relId, status: "unavailable" };
+  });
+}
+function isSafeEntryIdPath(entryId) {
+  const trimmed = entryId.trim();
+  if (!trimmed || trimmed.startsWith("/") || trimmed.startsWith("-") || trimmed.includes("\\") || trimmed.includes("\0")) {
+    return false;
+  }
+  return trimmed.split("/").every((seg) => Boolean(seg) && seg !== "." && seg !== "..");
+}
+async function entryExistsOnDisk(workRoot, entryId) {
+  if (!isSafeEntryIdPath(entryId)) return false;
+  const fullPath = path5.join(
+    workRoot,
+    ".rwiki",
+    "knowledge",
+    ...entryId.split("/")
+  ) + ".md";
+  try {
+    const st = await fs5.lstat(fullPath);
+    return !st.isSymbolicLink() && st.isFile();
+  } catch {
+    return false;
+  }
+}
+async function scanKnowledgeEntryMeta(workRoot) {
+  const knowledgeDir = path5.join(workRoot, ".rwiki", "knowledge");
+  try {
+    const st = await fs5.lstat(knowledgeDir);
+    if (st.isSymbolicLink() || !st.isDirectory()) return [];
+  } catch {
+    return [];
+  }
+  const out = [];
+  const MAX_ENTRIES = 300;
+  const MAX_DEPTH = 4;
+  const walk = async (dir, relPrefix, depth) => {
+    if (depth > MAX_DEPTH || out.length >= MAX_ENTRIES) return;
+    let dirents;
+    try {
+      dirents = await fs5.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const d of dirents) {
+      if (out.length >= MAX_ENTRIES) return;
+      if (d.isSymbolicLink()) continue;
+      const full = path5.join(dir, d.name);
+      if (d.isDirectory()) {
+        const nextPrefix = relPrefix ? `${relPrefix}/${d.name}` : d.name;
+        await walk(full, nextPrefix, depth + 1);
+      } else if (d.isFile() && d.name.endsWith(".md")) {
+        try {
+          const fh = await fs5.open(full, "r");
+          try {
+            const buf = Buffer.alloc(16384);
+            const { bytesRead } = await fh.read(buf, 0, buf.length, 0);
+            const head = buf.toString("utf8", 0, bytesRead);
+            const meta3 = parseEntryFrontmatterMeta(head);
+            if (meta3) {
+              out.push(meta3);
+            } else {
+              const stem = d.name.slice(0, -3);
+              const fallbackId = relPrefix ? `${relPrefix}/${stem}` : stem;
+              out.push({ id: fallbackId, kind: "entry", title: fallbackId, scope: [] });
+            }
+          } finally {
+            await fh.close();
+          }
+        } catch {
+        }
+      }
+    }
+  };
+  await walk(knowledgeDir, "", 0);
+  return out;
+}
+async function inspectRwikiCatalogAndPlan(binPath, workRoot, options) {
+  let catalogOrder = null;
+  let progressParsed = false;
+  try {
+    const progRes = await execRwiki(
+      binPath,
+      ["-C", workRoot, "--json", "progress"],
+      { timeoutMs: 4e3, allowNonZero: true }
+    );
+    if (progRes.exitCode === 0 && progRes.stdout.trim()) {
+      const parsed = parseJsonSafe(progRes.stdout);
+      if (parsed) {
+        progressParsed = true;
+        if (parsed.catalog_order && typeof parsed.catalog_order === "object") {
+          const cleaned = {};
+          for (const [k, v] of Object.entries(parsed.catalog_order)) {
+            const n = Number(v);
+            if (k && Number.isFinite(n) && n > 0) {
+              cleaned[k] = Math.trunc(n);
+            }
+          }
+          if (Object.keys(cleaned).length > 0) {
+            catalogOrder = cleaned;
+          }
+        }
+      }
+    }
+  } catch {
+  }
+  if (options?.onlyId && catalogOrder && Object.prototype.hasOwnProperty.call(catalogOrder, options.onlyId)) {
+    return {
+      inspected: true,
+      catalogOrder,
+      planTasks: [],
+      planModules: [],
+      existsOnDisk: false
+    };
+  }
+  let planTasks = [];
+  let planModules = [];
+  let planParsed = false;
+  const [planRes, existsOnDisk] = await Promise.all([
+    execRwiki(binPath, ["-C", workRoot, "--json", "plan"], {
+      timeoutMs: 6e3,
+      allowNonZero: true
+    }).catch(() => null),
+    options?.onlyId ? entryExistsOnDisk(workRoot, options.onlyId) : Promise.resolve(false)
+  ]);
+  if (planRes && planRes.exitCode === 0 && planRes.stdout.trim()) {
+    const parsed = parseJsonSafe(planRes.stdout);
+    if (parsed) {
+      planParsed = true;
+      planTasks = (parsed.tasks ?? []).filter((t) => Boolean(t.id)).map((t) => ({ id: String(t.id), action: String(t.action ?? "") }));
+      planModules = (parsed.modules ?? []).filter((m) => Boolean(m.id)).map((m) => ({
+        id: String(m.id),
+        dir: String(m.dir ?? ""),
+        scope: m.scope
+      }));
+    }
+  }
+  return {
+    inspected: progressParsed || planParsed,
+    catalogOrder,
+    planTasks,
+    planModules,
+    existsOnDisk
+  };
+}
 function getReleaseTargetSuffix() {
   const osMap = {
     darwin: "darwin",
@@ -34643,7 +35466,7 @@ async function fetchWithTimeout(url2, headers, timeoutMs) {
     clearTimeout(timer);
   }
 }
-var FALLBACK_RWIKI_RELEASE_TAG = "v0.3.1";
+var FALLBACK_RWIKI_RELEASE_TAG = "v0.4.0";
 var SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
 function parseChecksumForAsset(checksumText, assetName) {
   for (const rawLine of checksumText.split(/\r?\n/)) {
@@ -34847,6 +35670,19 @@ async function installViaGo() {
     rwikiVersion: bin.version,
     message: `\u5DF2\u901A\u8FC7 go install \u5B89\u88C5 ${bin.version} \u81F3 ${bin.path}`
   };
+}
+function resolveEffectiveLastAutoOk(hooksJson) {
+  const rawOk = hooksJson?.summary?.lastAuto?.ok;
+  if (typeof rawOk !== "boolean") return null;
+  if (rawOk) return true;
+  const pending = typeof hooksJson?.pendingEvents === "number" ? hooksJson.pendingEvents : 0;
+  if (pending > 0) return false;
+  const autoMs = Date.parse(hooksJson?.summary?.lastAuto?.time ?? "");
+  const updateMs = Date.parse(hooksJson?.summary?.lastUpdate?.time ?? "");
+  if (Number.isFinite(autoMs) && Number.isFinite(updateMs) && updateMs >= autoMs) {
+    return true;
+  }
+  return false;
 }
 async function installRwikiBinary(method = "release") {
   invalidateRwikiBinaryCache();
@@ -37291,10 +38127,27 @@ function publishGithubPagesNow(rootPath, options) {
   return next;
 }
 async function publishGithubPagesNowInternal(rootPath, options) {
+  const startedAt = Date.now();
+  const trigger = options?.trigger ?? "manual";
+  const runId = options?.runId ?? null;
   const pagesBranch = sanitizeBranchName2(options?.branch || DEFAULT_PAGES_BRANCH) || DEFAULT_PAGES_BRANCH;
   const status = await inspectGithubPagesSync(rootPath, { probeRemote: true });
   if (!status.isGitRepo || !status.isGithubRemote) {
     const msg = "\u5F53\u524D\u76EE\u5F55\u4E0D\u662F GitHub \u4ED3\u5E93\uFF0C\u65E0\u6CD5\u53D1\u5E03\u5230 GitHub Pages\u3002";
+    await recordPushHistory(rootPath, {
+      target: "github-pages",
+      trigger,
+      ok: false,
+      changed: false,
+      pages: 0,
+      branch: pagesBranch,
+      commit: null,
+      url: null,
+      runId,
+      durationMs: Date.now() - startedAt,
+      message: msg
+    }).catch(() => {
+    });
     return {
       ok: false,
       changed: false,
@@ -37307,6 +38160,20 @@ async function publishGithubPagesNowInternal(rootPath, options) {
   }
   if (!status.hasKnowledge) {
     const msg = "\u5F53\u524D\u4ED3\u5E93\u5C1A\u65E0 .rwiki/knowledge \u77E5\u8BC6\u6761\u76EE\uFF0C\u8BF7\u5148\u751F\u6210 Wiki\u3002";
+    await recordPushHistory(rootPath, {
+      target: "github-pages",
+      trigger,
+      ok: false,
+      changed: false,
+      pages: 0,
+      branch: pagesBranch,
+      commit: null,
+      url: status.pagesUrl || null,
+      runId,
+      durationMs: Date.now() - startedAt,
+      message: msg
+    }).catch(() => {
+    });
     return {
       ok: false,
       changed: false,
@@ -37364,7 +38231,13 @@ async function publishGithubPagesNowInternal(rootPath, options) {
           ok: false,
           url: status.pagesUrl || null,
           message: msg2,
-          pages: 0
+          pages: 0,
+          changed: false,
+          trigger,
+          branch: pagesBranch,
+          commit: null,
+          runId,
+          durationMs: Date.now() - startedAt
         });
         return {
           ok: false,
@@ -37385,6 +38258,7 @@ async function publishGithubPagesNowInternal(rootPath, options) {
     await copyDirContents(buildDir, repoDir);
     const statusRes = await runCmd("git", repoDir, ["status", "--porcelain"], 8e3);
     let changed = Boolean(statusRes.stdout.trim());
+    let pushedCommit = null;
     if (changed) {
       const nameRes = await runCmd("git", rootPath, ["config", "user.name"], 5e3);
       const emailRes = await runCmd("git", rootPath, ["config", "user.email"], 5e3);
@@ -37401,7 +38275,13 @@ async function publishGithubPagesNowInternal(rootPath, options) {
           ok: false,
           url: status.pagesUrl || null,
           message: msg2,
-          pages: rendered.pages
+          pages: rendered.pages,
+          changed: false,
+          trigger,
+          branch: pagesBranch,
+          commit: null,
+          runId,
+          durationMs: Date.now() - startedAt
         });
         return {
           ok: false,
@@ -37425,7 +38305,13 @@ async function publishGithubPagesNowInternal(rootPath, options) {
           ok: false,
           url: status.pagesUrl || null,
           message: msg2,
-          pages: rendered.pages
+          pages: rendered.pages,
+          changed: false,
+          trigger,
+          branch: pagesBranch,
+          commit: null,
+          runId,
+          durationMs: Date.now() - startedAt
         });
         return {
           ok: false,
@@ -37436,6 +38322,10 @@ async function publishGithubPagesNowInternal(rootPath, options) {
           alreadyEnabled: false,
           message: msg2
         };
+      }
+      const pushedShaRes = await runCmd("git", repoDir, ["rev-parse", "HEAD"], 5e3);
+      if (pushedShaRes.ok && pushedShaRes.stdout) {
+        pushedCommit = pushedShaRes.stdout;
       }
     }
     let finalUrl = status.pagesUrl || status.expectedPagesUrl;
@@ -37502,7 +38392,13 @@ async function publishGithubPagesNowInternal(rootPath, options) {
       ok: true,
       url: finalUrl,
       message: msg,
-      pages: rendered.pages
+      pages: rendered.pages,
+      changed,
+      trigger,
+      branch: pagesBranch,
+      commit: pushedCommit,
+      runId,
+      durationMs: Date.now() - startedAt
     });
     return {
       ok: true,
@@ -37722,6 +38618,872 @@ async function installGithubPagesWorkflow(rootPath, requestedBranches) {
     pagesUrl: status.pagesUrl || status.expectedPagesUrl,
     message: `\u5DF2\u751F\u6210 ${GITHUB_PAGES_WORKFLOW_REL_PATH}\uFF08\u76D1\u542C\u5206\u652F\uFF1A${branches.join(", ")}\uFF09`
   };
+}
+
+// src/core/git-sync.ts
+import { execFile as execFile4, spawn as spawn2 } from "node:child_process";
+import { promisify as promisify3 } from "node:util";
+var execFileAsync3 = promisify3(execFile4);
+function extractErrorMessage(stdout, stderr, fallback) {
+  const parsed = parseJsonSafe(stdout);
+  if (parsed?.error) return parsed.error;
+  if (parsed?.message) return parsed.message;
+  const errLine = stderr.trim() || stdout.trim();
+  return errLine || fallback;
+}
+async function resolveBin(rwikiPath) {
+  const resolved = await resolveRwikiBinary(rwikiPath);
+  if (!resolved.available || !resolved.path) {
+    throw new Error("\u672A\u627E\u5230 rwiki \u547D\u4EE4\uFF0C\u8BF7\u5148\u5B89\u88C5\u6216\u914D\u7F6E rwiki \u8DEF\u5F84");
+  }
+  return resolved.path;
+}
+async function execRwikiWithStdin(binPath, args, stdinText, cwd, timeoutMs = 3e4) {
+  return new Promise((resolve14) => {
+    const child = spawn2(binPath, args, {
+      cwd,
+      env: buildAugmentedEnv(),
+      stdio: ["pipe", "pipe", "pipe"]
+    });
+    let stdout = "";
+    let stderr = "";
+    let done = false;
+    const timer = setTimeout(() => {
+      if (!done) {
+        done = true;
+        child.kill("SIGTERM");
+        resolve14({ stdout, stderr: stderr || "command timed out", exitCode: 124 });
+      }
+    }, timeoutMs);
+    child.stdout.on("data", (d) => {
+      stdout += String(d);
+    });
+    child.stderr.on("data", (d) => {
+      stderr += String(d);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (!done) {
+        done = true;
+        resolve14({ stdout, stderr, exitCode: typeof code === "number" ? code : 1 });
+      }
+    });
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      if (!done) {
+        done = true;
+        resolve14({ stdout, stderr: err.message, exitCode: 1 });
+      }
+    });
+    child.stdin.write(stdinText);
+    child.stdin.end();
+  });
+}
+async function listGitRemotes(rootPath) {
+  const env = buildAugmentedEnv();
+  let remotes = [];
+  let remoteUrl = "";
+  let currentBranch = "";
+  try {
+    const { stdout } = await execFileAsync3("git", ["remote"], {
+      cwd: rootPath,
+      env,
+      timeout: 5e3
+    });
+    remotes = stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  } catch {
+    remotes = [];
+  }
+  const preferredRemote = remotes.includes("origin") ? "origin" : remotes[0] ?? "";
+  if (preferredRemote) {
+    try {
+      const { stdout } = await execFileAsync3(
+        "git",
+        ["remote", "get-url", "--", preferredRemote],
+        { cwd: rootPath, env, timeout: 5e3 }
+      );
+      remoteUrl = stdout.trim();
+    } catch {
+      remoteUrl = "";
+    }
+  }
+  try {
+    const { stdout } = await execFileAsync3(
+      "git",
+      ["symbolic-ref", "--short", "-q", "HEAD"],
+      { cwd: rootPath, env, timeout: 5e3 }
+    );
+    currentBranch = stdout.trim();
+  } catch {
+    currentBranch = "";
+  }
+  const { host, label } = parseGitRemoteLabel(remoteUrl);
+  return { remotes, remoteHost: host, repoLabel: label, currentBranch };
+}
+function parseGitRemoteLabel(remoteUrl) {
+  const raw = remoteUrl.trim();
+  if (!raw) return { host: "", label: "" };
+  let host = "";
+  let repoPath = "";
+  const sshMatch = raw.match(/^(?:[^@]+@)?([^:/]+):(.+)$/);
+  if (sshMatch && !raw.includes("://")) {
+    host = sshMatch[1] ?? "";
+    repoPath = sshMatch[2] ?? "";
+  } else {
+    try {
+      const u = new URL(raw);
+      host = u.hostname;
+      repoPath = u.pathname.replace(/^\/+/, "");
+    } catch {
+      return { host: "", label: "" };
+    }
+  }
+  repoPath = repoPath.replace(/\.git$/i, "").replace(/^\/+|\/+$/g, "");
+  let provider = host;
+  const low = host.toLowerCase();
+  if (low.includes("codeup.aliyun.com")) provider = "Codeup";
+  else if (low === "github.com") provider = "GitHub";
+  else if (low.includes("gitlab")) provider = "GitLab";
+  else if (low.includes("gitee.com")) provider = "Gitee";
+  return {
+    host,
+    label: repoPath ? `${provider} \xB7 ${repoPath}` : provider
+  };
+}
+function normalizeStatusReport(raw) {
+  const arrStr = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  const num = (v) => typeof v === "number" && Number.isFinite(v) ? Math.round(v) : 0;
+  const str = (v, fallback = "") => typeof v === "string" ? v : fallback;
+  const cfgObj = raw.config && typeof raw.config === "object" && !Array.isArray(raw.config) ? raw.config : null;
+  const localModifiedList = arrStr(raw.localModified);
+  return {
+    wikiStorage: str(raw.wikiStorage, "local"),
+    wikiRemote: str(raw.wikiRemote),
+    wikiBranch: str(raw.wikiBranch, cfgObj ? str(cfgObj.branch) : ""),
+    remoteHost: str(raw.remoteHost),
+    sourceBranch: str(raw.sourceBranch),
+    sourceCommit: str(raw.sourceCommit),
+    currentBranch: str(raw.currentBranch),
+    currentCommit: str(raw.currentCommit),
+    onSourceBranch: raw.onSourceBranch !== false,
+    role: str(raw.role, cfgObj ? str(cfgObj.role, "maintainer") : "maintainer"),
+    status: str(raw.status, "synced"),
+    pages: num(raw.pages),
+    behindCommits: num(raw.behindCommits),
+    divergedCommits: num(raw.divergedCommits),
+    affectedPages: num(raw.affectedPages),
+    affectedEntries: arrStr(raw.affectedEntries),
+    newModules: num(raw.newModules),
+    changedFiles: arrStr(raw.changedFiles),
+    forceRegenerate: arrStr(raw.forceRegenerate),
+    previewEntries: arrStr(raw.previewEntries),
+    localModified: Array.isArray(raw.localModified) ? localModifiedList.length > 0 : Boolean(raw.localModified),
+    remoteUpdateAvailable: Boolean(raw.remoteAhead || raw.remoteUpdateAvailable),
+    mergeInProgress: Boolean(raw.mergeInProgress),
+    conflictedFiles: arrStr(raw.conflictedFiles),
+    updating: Boolean(raw.updating),
+    remoteCommit: str(raw.remoteCommit),
+    manifestGeneratedAt: str(raw.manifestGeneratedAt),
+    catalogVersion: num(raw.catalogVersion)
+  };
+}
+function normalizeMergeStatus(raw) {
+  const arrStr = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  return {
+    currentBranch: typeof raw.currentBranch === "string" ? raw.currentBranch : "",
+    mergeDriverInstalled: Boolean(raw.mergeDriverInstalled),
+    gitattributesConfigured: Boolean(raw.gitattributesConfigured),
+    mergeInProgress: Boolean(raw.mergeInProgress),
+    conflictedManaged: arrStr(raw.conflictedManaged),
+    conflictedUnmanaged: arrStr(raw.conflictedUnmanaged),
+    conflictedMetadata: arrStr(raw.conflictedMetadata),
+    forceRegenerate: arrStr(raw.forceRegenerate)
+  };
+}
+function normalizeEffectiveConfig(raw) {
+  const mode = raw.mode === "in-repo" || raw.mode === "git-branch" ? raw.mode : "local";
+  const targetType = raw.targetType === "external-repo" ? "external-repo" : "same-repo-branch";
+  const role = raw.role === "reader" || raw.role === "publisher" ? raw.role : "maintainer";
+  return {
+    mode,
+    targetType,
+    remote: typeof raw.remote === "string" && raw.remote ? raw.remote : "origin",
+    remoteUrl: typeof raw.remoteUrl === "string" ? raw.remoteUrl : "",
+    branch: typeof raw.branch === "string" && raw.branch ? raw.branch : "rwiki-docs",
+    sourceBranch: typeof raw.sourceBranch === "string" && raw.sourceBranch ? raw.sourceBranch : "main",
+    hookBranches: Array.isArray(raw.hookBranches) ? raw.hookBranches.filter((x) => typeof x === "string") : ["main"],
+    role,
+    autoPull: Boolean(raw.autoPull),
+    autoUpdate: Boolean(raw.autoUpdate),
+    autoEvolve: raw.autoEvolve !== false,
+    autoPush: Boolean(raw.autoPush),
+    autoCheckRemote: Boolean(raw.autoCheckRemote),
+    autoCommitInRepo: Boolean(raw.autoCommitInRepo),
+    excludeLocally: raw.excludeLocally !== false
+  };
+}
+async function getGitSyncStatus(rootPath, options) {
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    const args = ["-C", rootPath, "--json", "sync", "status"];
+    if (options?.checkRemote) args.push("--remote");
+    const res = await execRwiki(bin, args, {
+      cwd: rootPath,
+      timeoutMs: options?.checkRemote ? 25e3 : 12e3,
+      allowNonZero: true
+    });
+    const parsed = parseJsonSafe(res.stdout);
+    if (res.exitCode !== 0 || !parsed) {
+      return {
+        ok: false,
+        report: null,
+        error: extractErrorMessage(res.stdout, res.stderr, "\u83B7\u53D6\u540C\u6B65\u72B6\u6001\u5931\u8D25")
+      };
+    }
+    return { ok: true, report: normalizeStatusReport(parsed), error: null };
+  } catch (err) {
+    return {
+      ok: false,
+      report: null,
+      error: err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+async function getGitSyncConfig(rootPath, options) {
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    const [cfgRes, mergeRes, gitMeta] = await Promise.all([
+      execRwiki(bin, ["-C", rootPath, "--json", "sync", "config", "show"], {
+        cwd: rootPath,
+        timeoutMs: 12e3,
+        allowNonZero: true
+      }),
+      execRwiki(bin, ["-C", rootPath, "--json", "git", "status"], {
+        cwd: rootPath,
+        timeoutMs: 1e4,
+        allowNonZero: true
+      }),
+      listGitRemotes(rootPath)
+    ]);
+    const parsedCfg = parseJsonSafe(cfgRes.stdout);
+    if (cfgRes.exitCode !== 0 || !parsedCfg) {
+      return {
+        ok: false,
+        config: null,
+        remotes: gitMeta.remotes,
+        remoteHost: gitMeta.remoteHost,
+        repoLabel: gitMeta.repoLabel,
+        currentBranch: gitMeta.currentBranch,
+        mergeStatus: null,
+        error: extractErrorMessage(cfgRes.stdout, cfgRes.stderr, "\u8BFB\u53D6\u540C\u6B65\u914D\u7F6E\u5931\u8D25")
+      };
+    }
+    const config2 = normalizeEffectiveConfig(parsedCfg);
+    const parsedMerge = parseJsonSafe(mergeRes.stdout);
+    const mergeStatus = mergeRes.exitCode === 0 && parsedMerge ? normalizeMergeStatus(parsedMerge) : null;
+    await upsertGitSyncWatcherRecord(rootPath, {
+      mode: config2.mode,
+      role: config2.role,
+      autoPull: config2.autoPull,
+      autoPush: config2.autoPush,
+      autoCheckRemote: config2.autoCheckRemote,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    }).catch(() => {
+    });
+    return {
+      ok: true,
+      config: config2,
+      remotes: gitMeta.remotes,
+      remoteHost: gitMeta.remoteHost,
+      repoLabel: gitMeta.repoLabel,
+      currentBranch: gitMeta.currentBranch,
+      mergeStatus,
+      error: null
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      config: null,
+      remotes: [],
+      remoteHost: "",
+      repoLabel: "",
+      currentBranch: "",
+      mergeStatus: null,
+      error: err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+async function saveGitSyncConfig(rootPath, config2, options) {
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    const args = [
+      "-C",
+      rootPath,
+      "--json",
+      "sync",
+      "config",
+      "set",
+      "--mode",
+      config2.mode,
+      "--target-type",
+      config2.targetType,
+      "--remote",
+      config2.remote || "origin",
+      "--remote-url",
+      config2.remoteUrl || "",
+      "--branch",
+      config2.branch || "rwiki-docs",
+      "--source-branch",
+      config2.sourceBranch || "main",
+      "--hook-branches",
+      (config2.hookBranches ?? []).join(","),
+      "--role",
+      config2.role,
+      "--auto-pull",
+      String(config2.autoPull),
+      "--auto-update",
+      String(config2.autoUpdate),
+      "--auto-evolve",
+      String(config2.autoEvolve),
+      "--auto-push",
+      String(config2.autoPush),
+      "--auto-check-remote",
+      String(config2.autoCheckRemote),
+      "--auto-commit-in-repo",
+      String(config2.autoCommitInRepo),
+      "--exclude-locally",
+      String(config2.excludeLocally)
+    ];
+    if (options?.applyHooks !== false) {
+      args.push("--apply-hooks");
+    }
+    const res = await execRwiki(bin, args, {
+      cwd: rootPath,
+      timeoutMs: 2e4,
+      allowNonZero: true
+    });
+    const parsed = parseJsonSafe(res.stdout);
+    if (res.exitCode !== 0 || !parsed?.ok || !parsed.config) {
+      return {
+        ok: false,
+        config: null,
+        hookWarning: "",
+        error: extractErrorMessage(res.stdout, res.stderr, "\u4FDD\u5B58\u540C\u6B65\u914D\u7F6E\u5931\u8D25")
+      };
+    }
+    const saved = normalizeEffectiveConfig(parsed.config);
+    await upsertGitSyncWatcherRecord(rootPath, {
+      mode: saved.mode,
+      role: saved.role,
+      autoPull: saved.autoPull,
+      autoPush: saved.autoPush,
+      autoCheckRemote: saved.autoCheckRemote,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    }).catch(() => {
+    });
+    return {
+      ok: true,
+      config: saved,
+      hookWarning: typeof parsed.hookWarning === "string" ? parsed.hookWarning : "",
+      error: null
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      config: null,
+      hookWarning: "",
+      error: err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+async function testGitSyncConnection(rootPath, overrides) {
+  try {
+    const bin = await resolveBin(overrides?.rwikiPath);
+    const args = ["-C", rootPath, "--json", "sync", "test"];
+    if (overrides?.mode) args.push("--mode", overrides.mode);
+    if (overrides?.targetType) args.push("--target-type", overrides.targetType);
+    if (overrides?.remote) args.push("--remote", overrides.remote);
+    if (overrides?.remoteUrl) args.push("--remote-url", overrides.remoteUrl);
+    if (overrides?.branch) args.push("--branch", overrides.branch);
+    const res = await execRwiki(bin, args, {
+      cwd: rootPath,
+      timeoutMs: 25e3,
+      allowNonZero: true
+    });
+    const parsed = parseJsonSafe(res.stdout);
+    if (parsed) {
+      return {
+        ok: Boolean(parsed.ok),
+        remoteUrl: parsed.remoteUrl ?? "",
+        branch: parsed.branch ?? "",
+        branchExists: Boolean(parsed.branchExists),
+        message: parsed.message || extractErrorMessage(res.stdout, res.stderr, "\u6D4B\u8BD5\u5B8C\u6210")
+      };
+    }
+    return {
+      ok: false,
+      remoteUrl: "",
+      branch: "",
+      branchExists: false,
+      message: extractErrorMessage(res.stdout, res.stderr, "\u8FDE\u63A5\u6D4B\u8BD5\u5931\u8D25")
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      remoteUrl: "",
+      branch: "",
+      branchExists: false,
+      message: err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+async function runGitSyncPull(rootPath, options) {
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    const args = ["-C", rootPath, "--json", "sync", "pull"];
+    if (options?.force) args.push("--force");
+    if (options?.dryRun) args.push("--dry-run");
+    const res = await execRwiki(bin, args, {
+      cwd: rootPath,
+      timeoutMs: 6e4,
+      allowNonZero: true
+    });
+    const parsed = parseJsonSafe(res.stdout);
+    if (parsed) {
+      const arr = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+      return {
+        ok: Boolean(parsed.ok),
+        mode: typeof parsed.mode === "string" ? parsed.mode : "",
+        remoteCommit: typeof parsed.remoteCommit === "string" ? parsed.remoteCommit : "",
+        updatedFiles: arr(parsed.updatedFiles),
+        removedFiles: arr(parsed.removedFiles),
+        conflicts: arr(parsed.conflicts),
+        preservedLocal: arr(parsed.preservedLocal),
+        message: typeof parsed.message === "string" && parsed.message ? parsed.message : extractErrorMessage(res.stdout, res.stderr, "\u62C9\u53D6\u5B8C\u6210")
+      };
+    }
+    return {
+      ok: false,
+      mode: "",
+      remoteCommit: "",
+      updatedFiles: [],
+      removedFiles: [],
+      conflicts: [],
+      preservedLocal: [],
+      message: extractErrorMessage(res.stdout, res.stderr, "\u62C9\u53D6\u8FDC\u7AEF Wiki \u5931\u8D25")
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      mode: "",
+      remoteCommit: "",
+      updatedFiles: [],
+      removedFiles: [],
+      conflicts: [],
+      preservedLocal: [],
+      message: err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+async function runGitSyncPush(rootPath, options) {
+  const startedAt = Date.now();
+  const trigger = options?.trigger ?? "manual";
+  const recordIfNeeded = async (out) => {
+    if (options?.dryRun) return;
+    await recordPushHistory(rootPath, {
+      target: "git-sync",
+      trigger,
+      ok: out.ok,
+      changed: out.ok ? Boolean(out.commit) || out.filesPushed > 0 : false,
+      pages: out.filesPushed,
+      branch: out.branch || null,
+      commit: out.commit || null,
+      url: null,
+      runId: null,
+      durationMs: Date.now() - startedAt,
+      message: out.message
+    }).catch(() => {
+    });
+  };
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    const args = ["-C", rootPath, "--json", "sync", "push"];
+    if (options?.dryRun) args.push("--dry-run");
+    if (options?.message) args.push("--message", options.message);
+    const res = await execRwiki(bin, args, {
+      cwd: rootPath,
+      timeoutMs: 6e4,
+      allowNonZero: true
+    });
+    const parsed = parseJsonSafe(res.stdout);
+    if (parsed) {
+      const arr = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+      const out = {
+        ok: Boolean(parsed.ok),
+        mode: typeof parsed.mode === "string" ? parsed.mode : "",
+        commit: typeof parsed.commit === "string" ? parsed.commit : "",
+        branch: typeof parsed.branch === "string" ? parsed.branch : "",
+        filesPushed: typeof parsed.filesPushed === "number" ? parsed.filesPushed : 0,
+        preservedRemote: arr(parsed.preservedRemote),
+        conflicts: arr(parsed.conflicts),
+        message: typeof parsed.message === "string" && parsed.message ? parsed.message : extractErrorMessage(res.stdout, res.stderr, "\u63A8\u9001\u5B8C\u6210")
+      };
+      await recordIfNeeded(out);
+      return out;
+    }
+    const failOut = {
+      ok: false,
+      mode: "",
+      commit: "",
+      branch: "",
+      filesPushed: 0,
+      preservedRemote: [],
+      conflicts: [],
+      message: extractErrorMessage(res.stdout, res.stderr, "\u63A8\u9001 Wiki \u5931\u8D25")
+    };
+    await recordIfNeeded(failOut);
+    return failOut;
+  } catch (err) {
+    const failOut = {
+      ok: false,
+      mode: "",
+      commit: "",
+      branch: "",
+      filesPushed: 0,
+      preservedRemote: [],
+      conflicts: [],
+      message: err instanceof Error ? err.message : String(err)
+    };
+    await recordIfNeeded(failOut);
+    return failOut;
+  }
+}
+async function runGitSyncOrchestrate(rootPath, options) {
+  const startedAt = Date.now();
+  const trigger = options?.trigger ?? "manual";
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    const args = ["-C", rootPath, "--json", "sync"];
+    if (options?.dryRun) args.push("--dry-run");
+    const res = await execRwiki(bin, args, {
+      cwd: rootPath,
+      timeoutMs: 18e4,
+      allowNonZero: true
+    });
+    const parsed = parseJsonSafe(res.stdout);
+    if (parsed) {
+      if (!options?.dryRun && parsed.push && typeof parsed.push === "object") {
+        const p = parsed.push;
+        const ok = Boolean(p.ok);
+        const commit = typeof p.commit === "string" ? p.commit : "";
+        const branch = typeof p.branch === "string" ? p.branch : "";
+        const filesPushed = typeof p.filesPushed === "number" ? p.filesPushed : 0;
+        const message = typeof p.message === "string" && p.message || parsed.message || (ok ? "\u540C\u6B65\u63A8\u9001\u5B8C\u6210" : "\u540C\u6B65\u63A8\u9001\u5931\u8D25");
+        await recordPushHistory(rootPath, {
+          target: "git-sync",
+          trigger,
+          ok,
+          changed: ok ? Boolean(commit) || filesPushed > 0 : false,
+          pages: filesPushed,
+          branch: branch || null,
+          commit: commit || null,
+          url: null,
+          runId: null,
+          durationMs: Date.now() - startedAt,
+          message
+        }).catch(() => {
+        });
+      }
+      return {
+        ok: Boolean(parsed.ok),
+        mode: parsed.mode ?? "",
+        role: parsed.role ?? "",
+        message: parsed.message || extractErrorMessage(res.stdout, res.stderr, "\u540C\u6B65\u5B8C\u6210")
+      };
+    }
+    return {
+      ok: false,
+      mode: "",
+      role: "",
+      message: extractErrorMessage(res.stdout, res.stderr, "\u540C\u6B65\u5931\u8D25")
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      mode: "",
+      role: "",
+      message: err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+async function getGitSyncHistory(rootPath, options) {
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    const args = ["-C", rootPath, "--json", "sync", "history"];
+    if (options?.limit) args.push("--limit", String(options.limit));
+    const res = await execRwiki(bin, args, {
+      cwd: rootPath,
+      timeoutMs: 3e4,
+      allowNonZero: true
+    });
+    const parsed = parseJsonSafe(res.stdout);
+    if (res.exitCode !== 0 || !parsed) {
+      return {
+        ok: false,
+        mode: "",
+        branch: "",
+        commits: [],
+        error: extractErrorMessage(res.stdout, res.stderr, "\u8BFB\u53D6 Wiki \u5386\u53F2\u5931\u8D25")
+      };
+    }
+    return {
+      ok: true,
+      mode: parsed.mode ?? "",
+      branch: parsed.branch ?? "",
+      commits: Array.isArray(parsed.commits) ? parsed.commits : [],
+      error: null
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      mode: "",
+      branch: "",
+      commits: [],
+      error: err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+async function checkGitSyncMigration(rootPath, targetMode, options) {
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    const res = await execRwiki(
+      bin,
+      ["-C", rootPath, "--json", "sync", "migrate-check", "--to", targetMode],
+      { cwd: rootPath, timeoutMs: 12e3, allowNonZero: true }
+    );
+    const parsed = parseJsonSafe(res.stdout);
+    if (res.exitCode !== 0 || !parsed) {
+      return {
+        ok: false,
+        check: null,
+        error: extractErrorMessage(res.stdout, res.stderr, "\u8FC1\u79FB\u5B89\u5168\u68C0\u67E5\u5931\u8D25")
+      };
+    }
+    return {
+      ok: true,
+      check: {
+        currentMode: parsed.currentMode ?? "local",
+        targetMode: parsed.targetMode ?? targetMode,
+        trackedWikiFiles: Array.isArray(parsed.trackedWikiFiles) ? parsed.trackedWikiFiles : [],
+        dirtyWikiFiles: Array.isArray(parsed.dirtyWikiFiles) ? parsed.dirtyWikiFiles : [],
+        suggestedCommands: Array.isArray(parsed.suggestedCommands) ? parsed.suggestedCommands : [],
+        warnings: Array.isArray(parsed.warnings) ? parsed.warnings : [],
+        safe: Boolean(parsed.safe)
+      },
+      error: null
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      check: null,
+      error: err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+async function runGitSyncPreview(rootPath, action, options) {
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    const args = ["-C", rootPath, "--json", "sync", "preview"];
+    if (action === "status") args.push("--status");
+    else if (action === "clean") args.push("--clean");
+    const res = await execRwiki(bin, args, {
+      cwd: rootPath,
+      timeoutMs: action === "generate" ? 3e5 : 2e4,
+      allowNonZero: true
+    });
+    const parsed = parseJsonSafe(res.stdout);
+    const arr = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+    if (res.exitCode !== 0 || !parsed) {
+      return {
+        ok: false,
+        branch: "",
+        sourceBranch: "",
+        divergedCommits: 0,
+        affectedEntries: [],
+        changedFiles: [],
+        previewEntries: [],
+        published: 0,
+        message: extractErrorMessage(res.stdout, res.stderr, "\u5206\u652F\u9884\u89C8\u64CD\u4F5C\u5931\u8D25")
+      };
+    }
+    return {
+      ok: parsed.ok !== false,
+      branch: typeof parsed.branch === "string" ? parsed.branch : "",
+      sourceBranch: typeof parsed.sourceBranch === "string" ? parsed.sourceBranch : "",
+      divergedCommits: typeof parsed.divergedCommits === "number" ? parsed.divergedCommits : 0,
+      affectedEntries: arr(parsed.affectedEntries),
+      changedFiles: arr(parsed.changedFiles),
+      previewEntries: arr(parsed.previewEntries),
+      published: typeof parsed.published === "number" ? parsed.published : 0,
+      message: typeof parsed.message === "string" && parsed.message ? parsed.message : action === "clean" ? "\u5DF2\u6E05\u7406\u672C\u5730\u589E\u91CF\u9884\u89C8" : "\u9884\u89C8\u72B6\u6001\u5DF2\u5237\u65B0"
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      branch: "",
+      sourceBranch: "",
+      divergedCommits: 0,
+      affectedEntries: [],
+      changedFiles: [],
+      previewEntries: [],
+      published: 0,
+      message: err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+async function getGitMergeStatus(rootPath, options) {
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    const res = await execRwiki(bin, ["-C", rootPath, "--json", "git", "status"], {
+      cwd: rootPath,
+      timeoutMs: 12e3,
+      allowNonZero: true
+    });
+    const parsed = parseJsonSafe(res.stdout);
+    if (res.exitCode !== 0 || !parsed) {
+      return {
+        ok: false,
+        status: null,
+        error: extractErrorMessage(res.stdout, res.stderr, "\u8BFB\u53D6 Git \u5408\u5E76\u72B6\u6001\u5931\u8D25")
+      };
+    }
+    return { ok: true, status: normalizeMergeStatus(parsed), error: null };
+  } catch (err) {
+    return {
+      ok: false,
+      status: null,
+      error: err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+async function setupGitMergeDriver(rootPath, options) {
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    const args = ["-C", rootPath, "--json", "git", "setup-merge"];
+    if (options?.uninstall) args.push("--uninstall");
+    const res = await execRwiki(bin, args, {
+      cwd: rootPath,
+      timeoutMs: 12e3,
+      allowNonZero: true
+    });
+    const parsed = parseJsonSafe(res.stdout);
+    if (res.exitCode !== 0 || !parsed) {
+      return {
+        ok: false,
+        status: null,
+        message: extractErrorMessage(res.stdout, res.stderr, "\u914D\u7F6E\u5408\u5E76\u9A71\u52A8\u5931\u8D25")
+      };
+    }
+    return {
+      ok: true,
+      status: normalizeMergeStatus(parsed),
+      message: options?.uninstall ? "\u5DF2\u79FB\u9664 RepoWiki Git \u5408\u5E76\u9A71\u52A8\u914D\u7F6E" : "\u5DF2\u5B89\u88C5 RepoWiki Git \u5408\u5E76\u9A71\u52A8\uFF08merge=rwiki\uFF09\u5E76\u5199\u5165 .gitattributes"
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      status: null,
+      message: err instanceof Error ? err.message : String(err)
+    };
+  }
+}
+async function resolveGitMergeConflicts(rootPath, options) {
+  try {
+    const bin = await resolveBin(options?.rwikiPath);
+    if (options?.applyPath) {
+      const res2 = await execRwikiWithStdin(
+        bin,
+        [
+          "-C",
+          rootPath,
+          "--json",
+          "merge-resolve",
+          "--apply-path",
+          options.applyPath,
+          "--file",
+          "-"
+        ],
+        options.content ?? "",
+        rootPath
+      );
+      const parsed2 = parseJsonSafe(res2.stdout);
+      if (res2.exitCode !== 0 || !parsed2?.ok) {
+        return {
+          ok: false,
+          resolved: [],
+          forceRegenerate: [],
+          manualRequired: [],
+          needsUpdate: false,
+          message: extractErrorMessage(res2.stdout, res2.stderr, "\u5E94\u7528\u51B2\u7A81\u89E3\u51B3\u5931\u8D25")
+        };
+      }
+      return {
+        ok: true,
+        resolved: [],
+        forceRegenerate: [],
+        manualRequired: [],
+        needsUpdate: false,
+        applied: parsed2.applied ?? options.applyPath,
+        message: parsed2.message ?? `\u5DF2\u5199\u5165\u5E76\u6682\u5B58 ${options.applyPath}`
+      };
+    }
+    const res = await execRwiki(
+      bin,
+      ["-C", rootPath, "--json", "merge-resolve"],
+      { cwd: rootPath, timeoutMs: 2e4, allowNonZero: true }
+    );
+    const parsed = parseJsonSafe(res.stdout);
+    if (res.exitCode !== 0 || !parsed) {
+      return {
+        ok: false,
+        resolved: [],
+        forceRegenerate: [],
+        manualRequired: [],
+        needsUpdate: false,
+        message: extractErrorMessage(res.stdout, res.stderr, "\u5904\u7406 Wiki \u51B2\u7A81\u5931\u8D25")
+      };
+    }
+    const resolved = Array.isArray(parsed.resolved) ? parsed.resolved : [];
+    const forceRegenerate = Array.isArray(parsed.forceRegenerate) ? parsed.forceRegenerate : [];
+    const manualRequired = Array.isArray(parsed.manualRequired) ? parsed.manualRequired : [];
+    const parts = [];
+    if (resolved.length > 0) {
+      parts.push(`\u5DF2\u81EA\u52A8\u5904\u7406 ${resolved.length} \u4E2A AI \u6258\u7BA1/\u5143\u6570\u636E\u51B2\u7A81`);
+    }
+    if (forceRegenerate.length > 0) {
+      parts.push(`\u5DF2\u52A0\u5165\u5F85\u91CD\u7B97\u961F\u5217\uFF08${forceRegenerate.length} \u7BC7\uFF09`);
+    }
+    if (manualRequired.length > 0) {
+      parts.push(`\u5C1A\u6709 ${manualRequired.length} \u7BC7\u4EBA\u5DE5\u7EF4\u62A4\u6587\u6863\u9700\u786E\u8BA4\u5408\u5E76`);
+    }
+    return {
+      ok: true,
+      resolved,
+      forceRegenerate,
+      manualRequired,
+      needsUpdate: Boolean(parsed.needsUpdate),
+      message: parts.length > 0 ? parts.join("\uFF1B") : "\u5F53\u524D\u6CA1\u6709\u5F85\u5904\u7406\u7684 Wiki \u51B2\u7A81"
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      resolved: [],
+      forceRegenerate: [],
+      manualRequired: [],
+      needsUpdate: false,
+      message: err instanceof Error ? err.message : String(err)
+    };
+  }
 }
 
 // src/core/stats.ts
@@ -38263,6 +40025,7 @@ async function computeWikiStats(workRoot, language, settings) {
 var MAX_AUTO_JSON_BYTES = 64 * 1024;
 var DEFAULT_POLL_INTERVAL_MS = 5e3;
 var DEFAULT_INITIAL_DELAY_MS = 1500;
+var DEFAULT_GENERIC_GIT_SYNC_INTERVAL_MS = 6e4;
 async function readAutoResult(rootPath) {
   try {
     const stateDir = await resolveRwikiStateDir(rootPath);
@@ -38314,19 +40077,32 @@ async function isExistingDir(dirPath) {
 var HookAutoSyncWatcher = class {
   pushWiki;
   publishPages;
+  gitSyncPull;
+  gitSyncOrchestrate;
   pollIntervalMs;
   initialDelayMs;
+  genericGitSyncIntervalMs;
   initialTimer = null;
   intervalTimer = null;
   scanning = false;
   stopped = false;
   inFlight = /* @__PURE__ */ new Set();
   activeTasks = /* @__PURE__ */ new Set();
+  lastGenericSyncAt = /* @__PURE__ */ new Map();
   constructor(options) {
-    this.pushWiki = options?.pushWiki ?? ((rootPath) => pushGithubWikiNow(rootPath));
-    this.publishPages = options?.publishPages ?? ((rootPath) => publishGithubPagesNow(rootPath));
+    this.pushWiki = options?.pushWiki ?? ((rootPath, meta3) => pushGithubWikiNow(rootPath, {
+      trigger: "auto-hook",
+      runId: meta3?.runId ?? null
+    }));
+    this.publishPages = options?.publishPages ?? ((rootPath, meta3) => publishGithubPagesNow(rootPath, {
+      trigger: "auto-hook",
+      runId: meta3?.runId ?? null
+    }));
+    this.gitSyncPull = options?.gitSyncPull ?? ((rootPath) => runGitSyncPull(rootPath));
+    this.gitSyncOrchestrate = options?.gitSyncOrchestrate ?? ((rootPath) => runGitSyncOrchestrate(rootPath, { trigger: "auto-sync" }));
     this.pollIntervalMs = options?.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
     this.initialDelayMs = options?.initialDelayMs ?? DEFAULT_INITIAL_DELAY_MS;
+    this.genericGitSyncIntervalMs = options?.genericGitSyncIntervalMs ?? DEFAULT_GENERIC_GIT_SYNC_INTERVAL_MS;
   }
   start() {
     this.stopped = false;
@@ -38418,6 +40194,27 @@ var HookAutoSyncWatcher = class {
           }
         }
       }
+      const now = Date.now();
+      for (const [rootPath, gRec] of Object.entries(reg.gitSyncRoots ?? {})) {
+        if (this.stopped) break;
+        if (gRec.mode === "local") continue;
+        const shouldCheckRemote = gRec.role === "publisher" && gRec.autoCheckRemote;
+        const shouldAutoPull = !shouldCheckRemote && gRec.autoPull && gRec.mode === "git-branch";
+        if (!shouldCheckRemote && !shouldAutoPull) continue;
+        if (await isWorkspaceIgnored(rootPath)) continue;
+        if (!await isExistingDir(rootPath)) continue;
+        const lastAt = this.lastGenericSyncAt.get(rootPath) ?? 0;
+        if (now - lastAt < this.genericGitSyncIntervalMs) continue;
+        const key = `${rootPath}::git-sync`;
+        if (this.inFlight.has(key)) continue;
+        this.lastGenericSyncAt.set(rootPath, now);
+        const task = this.runGenericGitSync(
+          key,
+          rootPath,
+          shouldCheckRemote ? "orchestrate" : "pull"
+        );
+        triggered.push(task);
+      }
       if (triggered.length > 0) {
         await Promise.allSettled(triggered);
       }
@@ -38434,7 +40231,7 @@ var HookAutoSyncWatcher = class {
     const p = (async () => {
       try {
         if (target === "wiki") {
-          const res = await this.pushWiki(rootPath);
+          const res = await this.pushWiki(rootPath, { runId });
           if (!res.ok) {
             console.error(
               `[codex-plugin-repowiki] GitHub Wiki hook auto-push failed (${rootPath}, run=${runId}): ${res.message}`
@@ -38442,7 +40239,7 @@ var HookAutoSyncWatcher = class {
           }
           await markGithubWikiAutoPushRun(rootPath, runId);
         } else {
-          const res = await this.publishPages(rootPath);
+          const res = await this.publishPages(rootPath, { runId });
           if (!res.ok) {
             console.error(
               `[codex-plugin-repowiki] GitHub Pages hook auto-publish failed (${rootPath}, run=${runId}): ${res.message}`
@@ -38461,6 +40258,37 @@ var HookAutoSyncWatcher = class {
           await markGithubPagesAutoPublishRun(rootPath, runId).catch(() => {
           });
         }
+      } finally {
+        this.inFlight.delete(key);
+      }
+    })();
+    this.activeTasks.add(p);
+    void p.finally(() => this.activeTasks.delete(p));
+    return p;
+  }
+  runGenericGitSync(key, rootPath, kind) {
+    this.inFlight.add(key);
+    const p = (async () => {
+      try {
+        if (kind === "orchestrate") {
+          const res = await this.gitSyncOrchestrate(rootPath);
+          if (!res.ok) {
+            console.error(
+              `[codex-plugin-repowiki] generic Git auto-check sync failed (${rootPath}): ${res.message}`
+            );
+          }
+        } else {
+          const res = await this.gitSyncPull(rootPath);
+          if (!res.ok) {
+            console.error(
+              `[codex-plugin-repowiki] generic Git auto-pull failed (${rootPath}): ${res.message}`
+            );
+          }
+        }
+      } catch (err) {
+        console.error(
+          `[codex-plugin-repowiki] generic Git background sync (${kind}) error (${rootPath}): ${err instanceof Error ? err.message : String(err)}`
+        );
       } finally {
         this.inFlight.delete(key);
       }
@@ -41912,13 +43740,13 @@ async function readRunSummarySafe(stateDir, runId) {
     return null;
   }
 }
-function attachPostJobAutoPublishHooks(jobManager) {
+function attachPostJobAutoPublishHooks(jobManager, settingsHandle) {
   jobManager.setOnJobSucceeded(async ({ rootPath, effectiveRoot, action }) => {
     if (action !== "generate" && action !== "update") return;
     if (path15.resolve(rootPath) !== path15.resolve(effectiveRoot)) return;
     const syncRec = await getGithubWikiSyncRecord(rootPath);
     if (syncRec.autoPush) {
-      const res = await pushGithubWikiNow(rootPath);
+      const res = await pushGithubWikiNow(rootPath, { trigger: "auto-job" });
       if (!res.ok) {
         console.error(
           `[codex-plugin-repowiki] GitHub Wiki auto-push failed (${rootPath}): ${res.message}`
@@ -41926,10 +43754,36 @@ function attachPostJobAutoPublishHooks(jobManager) {
       }
     }
     if (syncRec.autoPublishPages) {
-      const res = await publishGithubPagesNow(rootPath);
+      const res = await publishGithubPagesNow(rootPath, { trigger: "auto-job" });
       if (!res.ok) {
         console.error(
           `[codex-plugin-repowiki] GitHub Pages auto-publish failed (${rootPath}): ${res.message}`
+        );
+      }
+    }
+    if (settingsHandle) {
+      try {
+        const settings = await readCurrentSettings(settingsHandle);
+        const rwikiPath = settings.rwikiPath;
+        const cfgRes = await getGitSyncConfig(rootPath, { rwikiPath });
+        const cfg = cfgRes.config;
+        if (cfg && cfg.mode !== "local" && cfg.role === "publisher" && cfg.autoPush && (cfg.mode === "git-branch" || cfg.autoCommitInRepo)) {
+          const stRes = await getGitSyncStatus(rootPath, { rwikiPath });
+          if (stRes.report?.onSourceBranch) {
+            const pushRes = await runGitSyncPush(rootPath, {
+              rwikiPath,
+              trigger: "auto-job"
+            });
+            if (!pushRes.ok) {
+              console.error(
+                `[codex-plugin-repowiki] Git Wiki auto-push failed (${rootPath}): ${pushRes.message}`
+              );
+            }
+          }
+        }
+      } catch (err) {
+        console.error(
+          `[codex-plugin-repowiki] Git Wiki auto-push error (${rootPath}): ${err instanceof Error ? err.message : String(err)}`
         );
       }
     }
@@ -42207,7 +44061,7 @@ function createHandlers(settingsHandle, jobManager, options) {
           hooksAutoConfigured: Boolean(hooksJson2?.autoUpdateConfigured),
           hooksAutoRunning: Boolean(hooksJson2?.autoRunning),
           hooksPendingEvents: typeof hooksJson2?.pendingEvents === "number" ? hooksJson2.pendingEvents : 0,
-          lastAutoOk: typeof hooksJson2?.summary?.lastAuto?.ok === "boolean" ? hooksJson2.summary.lastAuto.ok : null,
+          lastAutoOk: resolveEffectiveLastAutoOk(hooksJson2),
           lastAutoAt: hooksJson2?.summary?.lastAuto?.time ?? null,
           customPrompt: customPrompt2,
           updatedAt: null,
@@ -42215,17 +44069,25 @@ function createHandlers(settingsHandle, jobManager, options) {
         };
       }
       const effectiveRoot = target.effectiveRoot;
-      const [hooksRes, customPrompt, overviewRes, runsRes, updatedAt] = await Promise.all([
+      const [hooksRes, customPrompt, overviewRes, runsRes, planRes, updatedAt] = await Promise.all([
         hooksPromise,
         customPromptPromise,
-        execRwiki(bin.path, ["-C", effectiveRoot, "--json", "overview"], {
-          timeoutMs: 1e4,
-          allowNonZero: true
-        }),
+        execRwiki(
+          bin.path,
+          ["-C", effectiveRoot, "--json", "overview", "--budget", "-1"],
+          {
+            timeoutMs: 1e4,
+            allowNonZero: true
+          }
+        ),
         execRwiki(bin.path, ["-C", effectiveRoot, "--json", "runs"], {
           timeoutMs: 8e3,
           allowNonZero: true
         }),
+        execRwiki(bin.path, ["-C", effectiveRoot, "--json", "plan"], {
+          timeoutMs: 6e3,
+          allowNonZero: true
+        }).catch(() => null),
         getLatestWikiUpdatedAt(effectiveRoot)
       ]);
       const hooksJson = parseJsonSafe(hooksRes.stdout);
@@ -42233,10 +44095,36 @@ function createHandlers(settingsHandle, jobManager, options) {
       const hooksAutoConfigured = Boolean(hooksJson?.autoUpdateConfigured);
       const hooksAutoRunning = Boolean(hooksJson?.autoRunning);
       const hooksPendingEvents = typeof hooksJson?.pendingEvents === "number" ? hooksJson.pendingEvents : 0;
-      const lastAutoOk = typeof hooksJson?.summary?.lastAuto?.ok === "boolean" ? hooksJson.summary.lastAuto.ok : null;
+      const lastAutoOk = resolveEffectiveLastAutoOk(hooksJson);
       const lastAutoAt = hooksJson?.summary?.lastAuto?.time ?? null;
       const overviewJson = parseJsonSafe(overviewRes.stdout);
       const runsJson = parseJsonSafe(runsRes.stdout);
+      const planJson = planRes && planRes.exitCode === 0 && planRes.stdout.trim() ? parseJsonSafe(planRes.stdout) : null;
+      let planCounts = null;
+      if (planJson?.tasks) {
+        let missing = 0;
+        let stale = 0;
+        let drifted = 0;
+        for (const t of planJson.tasks) {
+          if (t.action === "create") missing++;
+          else if (t.action === "refresh") stale++;
+          else if (t.action === "extend") drifted++;
+        }
+        planCounts = { missing, stale, drifted };
+      }
+      const rawDrift = planJson?.catalog_drift;
+      const catalogDrift = rawDrift ? {
+        uncoveredModules: (rawDrift.uncovered_modules ?? []).filter((m) => Boolean(m.id)).map((m) => ({
+          id: String(m.id),
+          dir: String(m.dir ?? ""),
+          files: Number(m.files ?? 0)
+        })),
+        obsoleteNodes: (rawDrift.obsolete_nodes ?? []).filter(Boolean),
+        uncoveredFiles: Number(rawDrift.uncovered_files ?? 0),
+        totalCodeFiles: Number(rawDrift.total_code_files ?? 0),
+        uncoveredPercent: Number(rawDrift.uncovered_percent ?? 0)
+      } : null;
+      const hasProgressiveCatalog = Boolean(planJson?.has_progressive_catalog);
       const proj = overviewJson?.project;
       const initialized = Boolean(
         proj?.initialized ?? await pathExists(path15.join(effectiveRoot, ".rwiki", "config.yaml"))
@@ -42247,7 +44135,8 @@ function createHandlers(settingsHandle, jobManager, options) {
         title: String(e.title ?? e.id),
         summary: e.summary,
         basis: e.basis,
-        freshness: e.freshness
+        freshness: e.freshness,
+        preview: Boolean(e.preview) || void 0
       }));
       const catalog = (overviewJson?.catalog ?? []).map((group) => ({
         kind: String(group.kind ?? "other"),
@@ -42257,7 +44146,8 @@ function createHandlers(settingsHandle, jobManager, options) {
           title: String(e.title ?? e.id),
           summary: e.summary,
           basis: e.basis,
-          freshness: e.freshness
+          freshness: e.freshness,
+          preview: Boolean(e.preview) || void 0
         }))
       }));
       const runs = (runsJson?.runs ?? []).filter((r) => Boolean(r.id)).slice(0, 12).map((r) => ({
@@ -42283,7 +44173,9 @@ function createHandlers(settingsHandle, jobManager, options) {
         isSecondaryLanguage: target.isSecondary,
         initialized,
         counts: normalizeCounts(overviewJson?.knowledge),
-        plan: null,
+        plan: planCounts,
+        hasProgressiveCatalog,
+        catalogDrift,
         intro,
         catalog,
         runs,
@@ -42342,6 +44234,45 @@ ${readRes.stdout}`.includes("no-drift")) {
         const sourcesJson = parseJsonSafe(sourcesRes.stdout);
         rawSources = sourcesJson?.sources ?? [];
       }
+      const relatedIds = readJson.related ?? [];
+      let relatedItems = [];
+      if (relatedIds.length > 0) {
+        const existenceFlags = await Promise.all(
+          relatedIds.map((relId) => entryExistsOnDisk(target.effectiveRoot, relId))
+        );
+        const hasMissing = existenceFlags.some((exists) => !exists);
+        if (!hasMissing) {
+          relatedItems = relatedIds.map((id) => ({ id, status: "existing" }));
+        } else {
+          const inspection = await inspectRwikiCatalogAndPlan(
+            bin.path,
+            target.effectiveRoot
+          );
+          if (!inspection.inspected) {
+            relatedItems = void 0;
+          } else {
+            const createTaskIds = new Set(
+              inspection.planTasks.filter((t) => t.action === "create").map((t) => t.id)
+            );
+            const hasProgressiveCatalog = Boolean(inspection.catalogOrder) && Object.keys(inspection.catalogOrder).length > 0;
+            const needsScopeScan = relatedIds.some(
+              (relId, idx) => !existenceFlags[idx] && !(inspection.catalogOrder && Object.prototype.hasOwnProperty.call(
+                inspection.catalogOrder,
+                relId
+              )) && (hasProgressiveCatalog || !createTaskIds.has(relId))
+            );
+            const existingEntries = needsScopeScan ? await scanKnowledgeEntryMeta(target.effectiveRoot) : relatedIds.filter((_, idx) => existenceFlags[idx]).map((id) => ({ id, kind: "entry", title: id, scope: [] }));
+            relatedItems = resolveRelatedEntries({
+              currentEntryId: readJson.id ?? input.entryId,
+              relatedIds,
+              existingEntries,
+              catalogOrder: inspection.catalogOrder,
+              planTasks: inspection.planTasks,
+              planModules: inspection.planModules
+            });
+          }
+        }
+      }
       return {
         id: readJson.id ?? input.entryId,
         kind: readJson.kind ?? "entry",
@@ -42351,7 +44282,8 @@ ${readRes.stdout}`.includes("no-drift")) {
         freshness: readJson.freshness ?? "unknown",
         managed: Boolean(readJson.managed),
         tags: readJson.tags ?? [],
-        related: readJson.related ?? [],
+        related: relatedIds,
+        relatedItems,
         origin: readJson.origin ?? null,
         sections: (readJson.sections ?? []).map((s) => ({
           anchor: String(s.anchor ?? ""),
@@ -42495,6 +44427,9 @@ ${readRes.stdout}`.includes("no-drift")) {
       const jobKey = makeJobKey(input.rootPath, target.effectiveLanguage);
       const job = jobManager.getJob(jobKey);
       let latestRunLogs = [];
+      let latestRunId;
+      let latestRunEvents;
+      let latestRunTotalEvents;
       let progress = null;
       let catalogOrder;
       const settings = await readCurrentSettings(settingsHandle);
@@ -42572,17 +44507,130 @@ ${readRes.stdout}`.includes("no-drift")) {
         }
       }
       if (input.includeRunLogs && hasRwiki) {
-        const res = await execRwiki(
+        const requestedRunId = (input.logRunId ?? "").trim();
+        const safeRunId = requestedRunId === "latest" || /^[A-Za-z0-9._-]+$/.test(requestedRunId) ? requestedRunId : "latest";
+        const secrets = settings.apiKey.trim() ? [settings.apiKey.trim()] : [];
+        const redact = (value) => secrets.length > 0 ? redactSecrets(value, secrets) : value;
+        const toInt = (v) => {
+          const n = Number(v);
+          return Number.isFinite(n) ? Math.round(n) : 0;
+        };
+        const toNumOrNull = (v) => {
+          if (v === null || v === void 0) return null;
+          const n = Number(v);
+          return Number.isFinite(n) ? n : null;
+        };
+        const jsonRes = await execRwiki(
           bin.path,
-          ["-C", target.effectiveRoot, "logs", "--run", "latest", "--limit", "50"],
+          [
+            "-C",
+            target.effectiveRoot,
+            "logs",
+            "--run",
+            safeRunId,
+            "--limit",
+            "400",
+            "--json"
+          ],
           { timeoutMs: 6e3, allowNonZero: true }
         );
-        if (res.exitCode === 0 && res.stdout.trim()) {
-          const secrets = settings.apiKey.trim() ? [settings.apiKey.trim()] : [];
-          latestRunLogs = res.stdout.trim().split(/\r?\n/).slice(-50).map((line) => secrets.length > 0 ? redactSecrets(line, secrets) : line);
+        const parsed = jsonRes.exitCode === 0 && jsonRes.stdout.trim() ? parseJsonSafe(jsonRes.stdout) : null;
+        const hasStructuredPayload = parsed !== null && typeof parsed === "object" && (Array.isArray(parsed.events) || parsed.events === null || parsed.events === void 0 && Boolean(parsed.runId));
+        if (hasStructuredPayload) {
+          const rawEvents = Array.isArray(parsed.events) ? parsed.events : [];
+          const mapped = rawEvents.map((ev) => {
+            const rawUsage = ev.usage && typeof ev.usage === "object" ? ev.usage : null;
+            const rawCache = ev.cache && typeof ev.cache === "object" ? ev.cache : null;
+            const rawMeta = ev.meta && typeof ev.meta === "object" && !Array.isArray(ev.meta) ? ev.meta : void 0;
+            const meta3 = rawMeta ? Object.fromEntries(
+              Object.entries(rawMeta).map(([k, v]) => [
+                k,
+                typeof v === "string" ? redact(v) : v
+              ])
+            ) : void 0;
+            return {
+              sequence: toInt(ev.sequence),
+              timestamp: String(ev.timestamp ?? ""),
+              type: String(ev.type ?? ""),
+              runId: String(ev.run_id ?? ""),
+              taskId: redact(String(ev.task_id ?? "")),
+              workerId: String(ev.worker_id ?? ""),
+              sessionId: String(ev.session_id ?? ""),
+              requestId: String(ev.request_id ?? ""),
+              invocationId: String(ev.invocation_id ?? ""),
+              turnId: String(ev.turn_id ?? ""),
+              executor: String(ev.executor ?? ""),
+              requestedModel: String(ev.requested_model ?? ""),
+              observedModel: String(ev.observed_model ?? ""),
+              reasoningEffort: String(ev.reasoning_effort ?? ""),
+              status: String(ev.status ?? ""),
+              durationMs: toInt(ev.duration_ms),
+              errorCode: redact(String(ev.error_code ?? "")),
+              httpStatus: toInt(ev.http_status),
+              message: redact(String(ev.message ?? "")),
+              toolName: String(ev.tool_name ?? ""),
+              usage: rawUsage ? {
+                inputTokens: toInt(rawUsage.input_tokens),
+                cachedInputTokens: toInt(rawUsage.cached_input_tokens),
+                uncachedInputTokens: toInt(rawUsage.uncached_input_tokens),
+                cacheReadTokens: toInt(rawUsage.cache_read_tokens),
+                cacheWriteTokens: toInt(rawUsage.cache_write_tokens),
+                outputTokens: toInt(rawUsage.output_tokens),
+                reasoningTokens: toInt(rawUsage.reasoning_tokens),
+                totalTokens: toInt(rawUsage.total_tokens),
+                tokenMetering: String(rawUsage.token_metering ?? ""),
+                estimated: Boolean(rawUsage.estimated)
+              } : null,
+              cache: rawCache ? {
+                telemetry: String(rawCache.telemetry ?? ""),
+                coldStart: Boolean(rawCache.cold_start),
+                hitRate: toNumOrNull(rawCache.hit_rate),
+                cacheRead: toInt(rawCache.cache_read),
+                cacheWrite: toInt(rawCache.cache_write),
+                uncached: toInt(rawCache.uncached),
+                anomaly: Boolean(rawCache.anomaly)
+              } : null,
+              ...meta3 ? { meta: meta3 } : {}
+            };
+          });
+          latestRunId = String(parsed.runId ?? "").trim() || void 0;
+          latestRunEvents = mapped;
+          latestRunTotalEvents = typeof parsed.diagnostics?.valid_lines === "number" && Number.isFinite(parsed.diagnostics.valid_lines) ? Math.round(parsed.diagnostics.valid_lines) : mapped.length;
+        } else {
+          const res = await execRwiki(
+            bin.path,
+            [
+              "-C",
+              target.effectiveRoot,
+              "logs",
+              "--run",
+              safeRunId,
+              "--limit",
+              "100"
+            ],
+            { timeoutMs: 6e3, allowNonZero: true }
+          );
+          if (res.exitCode === 0 && res.stdout.trim()) {
+            latestRunLogs = res.stdout.trim().split(/\r?\n/).slice(-100).map((line) => redact(line));
+          }
         }
       }
-      return { job, progress, catalogOrder, latestRunLogs };
+      const queuedEntries = jobManager.getQueuedEntries(jobKey);
+      const lastCompletedAt = jobManager.getLastCompletedAt(jobKey);
+      const rawOffset = -(/* @__PURE__ */ new Date()).getTimezoneOffset();
+      const serverUtcOffsetMinutes = rawOffset === 0 ? 0 : rawOffset;
+      return {
+        job,
+        progress,
+        catalogOrder,
+        latestRunLogs,
+        ...latestRunId !== void 0 ? { latestRunId } : {},
+        ...latestRunEvents !== void 0 ? { latestRunEvents } : {},
+        ...latestRunTotalEvents !== void 0 ? { latestRunTotalEvents } : {},
+        serverUtcOffsetMinutes,
+        queuedEntries,
+        lastCompletedAt
+      };
     },
     async cancelJob(input) {
       const target = await resolveWikiTarget(input.rootPath, input.language);
@@ -42705,6 +44753,10 @@ ${readRes.stdout}`.includes("no-drift")) {
           };
         }
       }
+      if (input.enabled && settings.syncToRwikiConfig && settings.executorMode !== "rwiki-config") {
+        await syncSettingsToRwikiConfig(settings).catch(() => {
+        });
+      }
       const args = input.enabled ? ["-C", input.rootPath, "hooks", "install", "--mode", input.mode ?? "auto"] : ["-C", input.rootPath, "hooks", "uninstall"];
       let res = await execRwiki(bin.path, args, {
         timeoutMs: 1e4,
@@ -42737,6 +44789,12 @@ ${res.stdout}`.includes("default executor")) {
     },
     async triggerHistory(input) {
       const settings = await readCurrentSettings(settingsHandle);
+      const secrets = settings.apiKey ? [settings.apiKey] : [];
+      const rawPushHistory = await getPushHistory(input.rootPath).catch(() => []);
+      const pushHistory = rawPushHistory.map((item) => ({
+        ...item,
+        message: redactSecrets(item.message, secrets)
+      }));
       const bin = await resolveRwikiBinary(settings.rwikiPath);
       if (!bin.available) {
         return {
@@ -42753,6 +44811,7 @@ ${res.stdout}`.includes("default executor")) {
           lastUpdateMark: null,
           events: [],
           autoHistory: [],
+          pushHistory,
           logTail: ""
         };
       }
@@ -42778,6 +44837,7 @@ ${res.stdout}`.includes("default executor")) {
           lastUpdateMark: null,
           events: [],
           autoHistory: [],
+          pushHistory,
           logTail: ""
         };
       }
@@ -42837,7 +44897,6 @@ ${res.stdout}`.includes("default executor")) {
           };
         })
       );
-      const secrets = settings.apiKey ? [settings.apiKey] : [];
       const logTail = redactSecrets(parsed.logTail ?? "", secrets);
       return {
         ok: true,
@@ -42858,6 +44917,7 @@ ${res.stdout}`.includes("default executor")) {
         } : null,
         events,
         autoHistory,
+        pushHistory,
         logTail
       };
     },
@@ -42871,6 +44931,10 @@ ${res.stdout}`.includes("default executor")) {
           alreadyRunning: false,
           message: `\u672A\u68C0\u6D4B\u5230 rwiki CLI (${bin.path})`
         };
+      }
+      if (settings.syncToRwikiConfig && settings.executorMode !== "rwiki-config") {
+        await syncSettingsToRwikiConfig(settings).catch(() => {
+        });
       }
       const args = ["-C", input.rootPath, "--json", "hooks", "trigger"];
       let res = await execRwiki(bin.path, args, {
@@ -42951,17 +45015,11 @@ ${res.stdout}`.includes("default executor")) {
           error: null
         };
       } catch (err) {
-        const agyFallback = await listAntigravityAccounts().catch(() => ({
-          installed: false,
-          defaultAccountId: "default",
-          resolvedDefaultAccountId: "default",
-          accounts: []
-        }));
         return {
           providers: [],
-          agyAccountsInstalled: agyFallback.installed,
-          agyDefaultAccountId: agyFallback.resolvedDefaultAccountId,
-          agyAccounts: agyFallback.accounts,
+          agyAccountsInstalled: false,
+          agyDefaultAccountId: "default",
+          agyAccounts: [],
           error: err instanceof Error ? err.message : String(err)
         };
       }
@@ -43101,7 +45159,7 @@ ${res.stdout}`.includes("default executor")) {
       return installGithubWikiSyncWorkflow(input.rootPath, input.branches);
     },
     async githubSyncPush(input) {
-      return pushGithubWikiNow(input.rootPath);
+      return pushGithubWikiNow(input.rootPath, { trigger: "manual" });
     },
     async githubSyncAutoPush(input) {
       const prev = await getGithubWikiSyncRecord(input.rootPath);
@@ -43118,7 +45176,8 @@ ${res.stdout}`.includes("default executor")) {
     },
     async githubPagesPublish(input) {
       return publishGithubPagesNow(input.rootPath, {
-        branch: input.branch
+        branch: input.branch,
+        trigger: "manual"
       });
     },
     async githubPagesAutoPublish(input) {
@@ -43144,6 +45203,114 @@ ${res.stdout}`.includes("default executor")) {
         target.effectiveLanguage || currentSettings.defaultLanguage || "zh-CN",
         currentSettings
       );
+    },
+    async gitSyncStatus(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      return getGitSyncStatus(input.rootPath, {
+        checkRemote: input.checkRemote,
+        rwikiPath: currentSettings.rwikiPath
+      });
+    },
+    async gitSyncConfigGet(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      return getGitSyncConfig(input.rootPath, {
+        rwikiPath: currentSettings.rwikiPath
+      });
+    },
+    async gitSyncConfigSave(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      if (input.applyHooks !== false && currentSettings.syncToRwikiConfig && currentSettings.executorMode !== "rwiki-config") {
+        await syncSettingsToRwikiConfig(currentSettings).catch(() => {
+        });
+      }
+      return saveGitSyncConfig(input.rootPath, input.config, {
+        applyHooks: input.applyHooks,
+        rwikiPath: currentSettings.rwikiPath
+      });
+    },
+    async gitSyncTest(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      return testGitSyncConnection(input.rootPath, {
+        mode: input.mode,
+        targetType: input.targetType,
+        remote: input.remote,
+        remoteUrl: input.remoteUrl,
+        branch: input.branch,
+        rwikiPath: currentSettings.rwikiPath
+      });
+    },
+    async gitSyncPull(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      return runGitSyncPull(input.rootPath, {
+        force: input.force,
+        dryRun: input.dryRun,
+        rwikiPath: currentSettings.rwikiPath
+      });
+    },
+    async gitSyncPush(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      return runGitSyncPush(input.rootPath, {
+        dryRun: input.dryRun,
+        message: input.message,
+        rwikiPath: currentSettings.rwikiPath,
+        trigger: "manual"
+      });
+    },
+    async gitSyncRun(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      if (!input.dryRun && currentSettings.syncToRwikiConfig && currentSettings.executorMode !== "rwiki-config") {
+        await syncSettingsToRwikiConfig(currentSettings).catch(() => {
+        });
+      }
+      return runGitSyncOrchestrate(input.rootPath, {
+        dryRun: input.dryRun,
+        rwikiPath: currentSettings.rwikiPath,
+        trigger: "manual"
+      });
+    },
+    async gitSyncHistory(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      return getGitSyncHistory(input.rootPath, {
+        limit: input.limit,
+        rwikiPath: currentSettings.rwikiPath
+      });
+    },
+    async gitSyncMigrateCheck(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      return checkGitSyncMigration(input.rootPath, input.targetMode, {
+        rwikiPath: currentSettings.rwikiPath
+      });
+    },
+    async gitSyncPreview(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      if (input.action === "generate" && currentSettings.syncToRwikiConfig && currentSettings.executorMode !== "rwiki-config") {
+        await syncSettingsToRwikiConfig(currentSettings).catch(() => {
+        });
+      }
+      return runGitSyncPreview(input.rootPath, input.action, {
+        rwikiPath: currentSettings.rwikiPath
+      });
+    },
+    async gitMergeStatus(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      return getGitMergeStatus(input.rootPath, {
+        rwikiPath: currentSettings.rwikiPath
+      });
+    },
+    async gitMergeSetup(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      return setupGitMergeDriver(input.rootPath, {
+        uninstall: input.uninstall,
+        rwikiPath: currentSettings.rwikiPath
+      });
+    },
+    async gitMergeResolve(input) {
+      const currentSettings = await readCurrentSettings(settingsHandle);
+      return resolveGitMergeConflicts(input.rootPath, {
+        applyPath: input.applyPath,
+        content: input.content,
+        rwikiPath: currentSettings.rwikiPath
+      });
     }
   };
 }
@@ -43161,6 +45328,18 @@ var wikiPlanCountsSchema = external_exports.object({
   missing: external_exports.number().int(),
   stale: external_exports.number().int(),
   drifted: external_exports.number().int()
+});
+var wikiCatalogDriftModuleSchema = external_exports.object({
+  id: external_exports.string(),
+  dir: external_exports.string(),
+  files: external_exports.number().int()
+});
+var wikiCatalogDriftSchema = external_exports.object({
+  uncoveredModules: external_exports.array(wikiCatalogDriftModuleSchema),
+  obsoleteNodes: external_exports.array(external_exports.string()),
+  uncoveredFiles: external_exports.number().int(),
+  totalCodeFiles: external_exports.number().int(),
+  uncoveredPercent: external_exports.number().int()
 });
 var projectWikiSummarySchema = external_exports.object({
   rootPath: external_exports.string(),
@@ -43194,7 +45373,8 @@ var wikiCatalogEntrySchema = external_exports.object({
   title: external_exports.string(),
   summary: external_exports.string().optional(),
   basis: external_exports.string().optional(),
-  freshness: external_exports.string().optional()
+  freshness: external_exports.string().optional(),
+  preview: external_exports.boolean().optional()
 });
 var wikiCatalogGroupSchema = external_exports.object({
   kind: external_exports.string(),
@@ -43229,6 +45409,8 @@ var wikiOverviewRpc = defineRpc({
     initialized: external_exports.boolean(),
     counts: wikiCountsSchema,
     plan: wikiPlanCountsSchema.nullable(),
+    hasProgressiveCatalog: external_exports.boolean().optional(),
+    catalogDrift: wikiCatalogDriftSchema.nullable().optional(),
     intro: external_exports.array(wikiCatalogEntrySchema),
     catalog: external_exports.array(wikiCatalogGroupSchema),
     runs: external_exports.array(wikiRunSummarySchema),
@@ -43257,6 +45439,12 @@ var wikiSourceCitationSchema = external_exports.object({
   lines: external_exports.string().optional(),
   current: external_exports.string().optional()
 });
+var wikiRelatedEntrySchema = external_exports.object({
+  id: external_exports.string(),
+  status: external_exports.enum(["existing", "planned", "covered", "unavailable"]),
+  targetEntryId: external_exports.string().optional(),
+  targetTitle: external_exports.string().optional()
+});
 var wikiReadRpc = defineRpc({
   name: "repowiki.read",
   input: external_exports.object({
@@ -43274,6 +45462,7 @@ var wikiReadRpc = defineRpc({
     managed: external_exports.boolean(),
     tags: external_exports.array(external_exports.string()),
     related: external_exports.array(external_exports.string()),
+    relatedItems: external_exports.array(wikiRelatedEntrySchema).optional(),
     origin: external_exports.object({
       by: external_exports.string().optional(),
       commit: external_exports.string().optional(),
@@ -43331,12 +45520,18 @@ var wikiJobSnapshotSchema = external_exports.object({
   jobId: external_exports.string(),
   rootPath: external_exports.string(),
   action: wikiActionSchema,
+  only: external_exports.string().optional(),
   status: external_exports.enum(["idle", "running", "succeeded", "failed", "cancelled"]),
   startedAt: external_exports.string(),
   finishedAt: external_exports.string().nullable(),
   exitCode: external_exports.number().int().nullable(),
   summary: external_exports.string(),
-  outputTail: external_exports.string()
+  outputTail: external_exports.string(),
+  queued: external_exports.boolean().optional(),
+  alreadyQueued: external_exports.boolean().optional(),
+  alreadyRunning: external_exports.boolean().optional(),
+  queuePosition: external_exports.number().int().optional(),
+  queuedEntries: external_exports.array(external_exports.string()).optional()
 });
 var wikiRunActionRpc = defineRpc({
   name: "repowiki.run-action",
@@ -43349,6 +45544,7 @@ var wikiRunActionRpc = defineRpc({
     dryRun: external_exports.boolean().optional(),
     only: external_exports.string().optional(),
     replanCatalog: external_exports.boolean().optional(),
+    evolveCatalog: external_exports.boolean().optional(),
     autoGenerate: external_exports.boolean().optional(),
     customPrompt: external_exports.string().max(16384).optional()
   }),
@@ -43401,18 +45597,71 @@ var wikiProgressSnapshotSchema = external_exports.object({
   stopped: external_exports.string().default(""),
   tasks: external_exports.array(wikiProgressTaskSchema)
 });
+var wikiRunEventUsageSchema = external_exports.object({
+  inputTokens: external_exports.number().int().default(0),
+  cachedInputTokens: external_exports.number().int().default(0),
+  uncachedInputTokens: external_exports.number().int().default(0),
+  cacheReadTokens: external_exports.number().int().default(0),
+  cacheWriteTokens: external_exports.number().int().default(0),
+  outputTokens: external_exports.number().int().default(0),
+  reasoningTokens: external_exports.number().int().default(0),
+  totalTokens: external_exports.number().int().default(0),
+  tokenMetering: external_exports.string().default(""),
+  estimated: external_exports.boolean().default(false)
+});
+var wikiRunEventCacheSchema = external_exports.object({
+  telemetry: external_exports.string().default(""),
+  coldStart: external_exports.boolean().default(false),
+  hitRate: external_exports.number().nullable().default(null),
+  cacheRead: external_exports.number().int().default(0),
+  cacheWrite: external_exports.number().int().default(0),
+  uncached: external_exports.number().int().default(0),
+  anomaly: external_exports.boolean().default(false)
+});
+var wikiRunLogEventSchema = external_exports.object({
+  sequence: external_exports.number().int(),
+  timestamp: external_exports.string(),
+  type: external_exports.string(),
+  runId: external_exports.string().default(""),
+  taskId: external_exports.string().default(""),
+  workerId: external_exports.string().default(""),
+  sessionId: external_exports.string().default(""),
+  requestId: external_exports.string().default(""),
+  invocationId: external_exports.string().default(""),
+  turnId: external_exports.string().default(""),
+  executor: external_exports.string().default(""),
+  requestedModel: external_exports.string().default(""),
+  observedModel: external_exports.string().default(""),
+  reasoningEffort: external_exports.string().default(""),
+  status: external_exports.string().default(""),
+  durationMs: external_exports.number().int().default(0),
+  errorCode: external_exports.string().default(""),
+  httpStatus: external_exports.number().int().default(0),
+  message: external_exports.string().default(""),
+  toolName: external_exports.string().default(""),
+  usage: wikiRunEventUsageSchema.nullable().default(null),
+  cache: wikiRunEventCacheSchema.nullable().default(null),
+  meta: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+});
 var wikiJobStatusRpc = defineRpc({
   name: "repowiki.job-status",
   input: external_exports.object({
     rootPath: external_exports.string(),
     language: external_exports.string().optional(),
-    includeRunLogs: external_exports.boolean().optional()
+    includeRunLogs: external_exports.boolean().optional(),
+    logRunId: external_exports.string().optional()
   }),
   output: external_exports.object({
     job: wikiJobSnapshotSchema.nullable(),
     progress: wikiProgressSnapshotSchema.nullable(),
     catalogOrder: external_exports.record(external_exports.string(), external_exports.number().int()).optional(),
-    latestRunLogs: external_exports.array(external_exports.string())
+    latestRunLogs: external_exports.array(external_exports.string()),
+    latestRunId: external_exports.string().optional(),
+    latestRunEvents: external_exports.array(wikiRunLogEventSchema).optional(),
+    latestRunTotalEvents: external_exports.number().int().optional(),
+    serverUtcOffsetMinutes: external_exports.number().int().optional(),
+    queuedEntries: external_exports.array(external_exports.string()).optional(),
+    lastCompletedAt: external_exports.string().nullable().optional()
   })
 });
 var wikiCancelJobRpc = defineRpc({
@@ -43807,6 +46056,32 @@ var wikiAutoRunRecordSchema = external_exports.object({
   model: external_exports.string().optional(),
   failedTasks: external_exports.array(external_exports.string()).default([])
 });
+var wikiPushTargetSchema = external_exports.enum([
+  "github-pages",
+  "github-wiki",
+  "git-sync"
+]);
+var wikiPushTriggerSchema = external_exports.enum([
+  "manual",
+  "auto-job",
+  "auto-hook",
+  "auto-sync"
+]);
+var wikiPushHistoryRecordSchema = external_exports.object({
+  id: external_exports.string(),
+  time: external_exports.string(),
+  target: wikiPushTargetSchema,
+  trigger: wikiPushTriggerSchema,
+  ok: external_exports.boolean(),
+  changed: external_exports.boolean().nullable().default(null),
+  pages: external_exports.number().int().nullable().default(null),
+  branch: external_exports.string().nullable().default(null),
+  commit: external_exports.string().nullable().default(null),
+  url: external_exports.string().nullable().default(null),
+  runId: external_exports.string().nullable().default(null),
+  durationMs: external_exports.number().int().nullable().default(null),
+  message: external_exports.string()
+});
 var wikiTriggerHistoryRpc = defineRpc({
   name: "repowiki.trigger-history",
   input: external_exports.object({
@@ -43831,6 +46106,7 @@ var wikiTriggerHistoryRpc = defineRpc({
     }).nullable(),
     events: external_exports.array(wikiHookEventSchema),
     autoHistory: external_exports.array(wikiAutoRunRecordSchema),
+    pushHistory: external_exports.array(wikiPushHistoryRecordSchema).default([]),
     logTail: external_exports.string()
   })
 });
@@ -44184,6 +46460,287 @@ var wikiStatsRpc = defineRpc({
     recentRuns: external_exports.array(wikiStatsRunRowSchema)
   })
 });
+var gitSyncModeSchema = external_exports.enum(["local", "in-repo", "git-branch"]);
+var gitSyncTargetTypeSchema = external_exports.enum([
+  "same-repo-branch",
+  "external-repo"
+]);
+var gitSyncRoleSchema = external_exports.enum(["reader", "maintainer", "publisher"]);
+var gitSyncEffectiveConfigSchema = external_exports.object({
+  mode: gitSyncModeSchema,
+  targetType: gitSyncTargetTypeSchema,
+  remote: external_exports.string(),
+  remoteUrl: external_exports.string(),
+  branch: external_exports.string(),
+  sourceBranch: external_exports.string(),
+  hookBranches: external_exports.array(external_exports.string()),
+  role: gitSyncRoleSchema,
+  autoPull: external_exports.boolean(),
+  autoUpdate: external_exports.boolean(),
+  autoEvolve: external_exports.boolean(),
+  autoPush: external_exports.boolean(),
+  autoCheckRemote: external_exports.boolean(),
+  autoCommitInRepo: external_exports.boolean(),
+  excludeLocally: external_exports.boolean()
+});
+var gitSyncStatusReportSchema = external_exports.object({
+  wikiStorage: external_exports.string(),
+  wikiRemote: external_exports.string().default(""),
+  wikiBranch: external_exports.string().default(""),
+  remoteHost: external_exports.string().default(""),
+  sourceBranch: external_exports.string().default(""),
+  sourceCommit: external_exports.string().default(""),
+  currentBranch: external_exports.string().default(""),
+  currentCommit: external_exports.string().default(""),
+  onSourceBranch: external_exports.boolean().default(true),
+  role: external_exports.string().default("maintainer"),
+  status: external_exports.string().default("synced"),
+  pages: external_exports.number().int().default(0),
+  behindCommits: external_exports.number().int().default(0),
+  divergedCommits: external_exports.number().int().default(0),
+  affectedPages: external_exports.number().int().default(0),
+  affectedEntries: external_exports.array(external_exports.string()).default([]),
+  newModules: external_exports.number().int().default(0),
+  changedFiles: external_exports.array(external_exports.string()).default([]),
+  forceRegenerate: external_exports.array(external_exports.string()).default([]),
+  previewEntries: external_exports.array(external_exports.string()).default([]),
+  localModified: external_exports.boolean().default(false),
+  remoteUpdateAvailable: external_exports.boolean().default(false),
+  mergeInProgress: external_exports.boolean().default(false),
+  conflictedFiles: external_exports.array(external_exports.string()).default([]),
+  updating: external_exports.boolean().default(false),
+  remoteCommit: external_exports.string().default(""),
+  manifestGeneratedAt: external_exports.string().default(""),
+  catalogVersion: external_exports.number().int().default(0)
+});
+var gitMergeStatusSchema = external_exports.object({
+  currentBranch: external_exports.string().default(""),
+  mergeDriverInstalled: external_exports.boolean().default(false),
+  gitattributesConfigured: external_exports.boolean().default(false),
+  mergeInProgress: external_exports.boolean().default(false),
+  conflictedManaged: external_exports.array(external_exports.string()).default([]),
+  conflictedUnmanaged: external_exports.array(external_exports.string()).default([]),
+  conflictedMetadata: external_exports.array(external_exports.string()).default([]),
+  forceRegenerate: external_exports.array(external_exports.string()).default([])
+});
+var gitManualConflictSchema = external_exports.object({
+  path: external_exports.string(),
+  entryId: external_exports.string().default(""),
+  title: external_exports.string().default(""),
+  base: external_exports.string().default(""),
+  ours: external_exports.string().default(""),
+  theirs: external_exports.string().default(""),
+  current: external_exports.string().default("")
+});
+var gitSyncHistoryCommitSchema = external_exports.object({
+  sha: external_exports.string(),
+  shortSha: external_exports.string(),
+  date: external_exports.string(),
+  author: external_exports.string(),
+  message: external_exports.string()
+});
+var gitSyncMigrationCheckSchema = external_exports.object({
+  currentMode: external_exports.string(),
+  targetMode: external_exports.string(),
+  trackedWikiFiles: external_exports.array(external_exports.string()).default([]),
+  dirtyWikiFiles: external_exports.array(external_exports.string()).default([]),
+  suggestedCommands: external_exports.array(external_exports.string()).default([]),
+  warnings: external_exports.array(external_exports.string()).default([]),
+  safe: external_exports.boolean()
+});
+var wikiGitSyncStatusRpc = defineRpc({
+  name: "repowiki.git-sync-status",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    checkRemote: external_exports.boolean().optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    report: gitSyncStatusReportSchema.nullable(),
+    error: external_exports.string().nullable()
+  })
+});
+var wikiGitSyncConfigGetRpc = defineRpc({
+  name: "repowiki.git-sync-config-get",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1)
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    config: gitSyncEffectiveConfigSchema.nullable(),
+    remotes: external_exports.array(external_exports.string()).default([]),
+    remoteHost: external_exports.string().default(""),
+    repoLabel: external_exports.string().default(""),
+    currentBranch: external_exports.string().default(""),
+    mergeStatus: gitMergeStatusSchema.nullable(),
+    error: external_exports.string().nullable()
+  })
+});
+var wikiGitSyncConfigSaveRpc = defineRpc({
+  name: "repowiki.git-sync-config-save",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    config: gitSyncEffectiveConfigSchema,
+    applyHooks: external_exports.boolean().optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    config: gitSyncEffectiveConfigSchema.nullable(),
+    hookWarning: external_exports.string().default(""),
+    error: external_exports.string().nullable()
+  })
+});
+var wikiGitSyncTestRpc = defineRpc({
+  name: "repowiki.git-sync-test",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    mode: gitSyncModeSchema.optional(),
+    targetType: gitSyncTargetTypeSchema.optional(),
+    remote: external_exports.string().optional(),
+    remoteUrl: external_exports.string().optional(),
+    branch: external_exports.string().optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    remoteUrl: external_exports.string().default(""),
+    branch: external_exports.string().default(""),
+    branchExists: external_exports.boolean().default(false),
+    message: external_exports.string()
+  })
+});
+var wikiGitSyncPullRpc = defineRpc({
+  name: "repowiki.git-sync-pull",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    force: external_exports.boolean().optional(),
+    dryRun: external_exports.boolean().optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    mode: external_exports.string().default(""),
+    remoteCommit: external_exports.string().default(""),
+    updatedFiles: external_exports.array(external_exports.string()).default([]),
+    removedFiles: external_exports.array(external_exports.string()).default([]),
+    conflicts: external_exports.array(external_exports.string()).default([]),
+    preservedLocal: external_exports.array(external_exports.string()).default([]),
+    message: external_exports.string()
+  })
+});
+var wikiGitSyncPushRpc = defineRpc({
+  name: "repowiki.git-sync-push",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    dryRun: external_exports.boolean().optional(),
+    message: external_exports.string().optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    mode: external_exports.string().default(""),
+    commit: external_exports.string().default(""),
+    branch: external_exports.string().default(""),
+    filesPushed: external_exports.number().int().default(0),
+    preservedRemote: external_exports.array(external_exports.string()).default([]),
+    conflicts: external_exports.array(external_exports.string()).default([]),
+    message: external_exports.string()
+  })
+});
+var wikiGitSyncRunRpc = defineRpc({
+  name: "repowiki.git-sync-run",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    dryRun: external_exports.boolean().optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    mode: external_exports.string().default(""),
+    role: external_exports.string().default(""),
+    message: external_exports.string()
+  })
+});
+var wikiGitSyncHistoryRpc = defineRpc({
+  name: "repowiki.git-sync-history",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    limit: external_exports.number().int().min(1).max(100).optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    mode: external_exports.string().default(""),
+    branch: external_exports.string().default(""),
+    commits: external_exports.array(gitSyncHistoryCommitSchema).default([]),
+    error: external_exports.string().nullable()
+  })
+});
+var wikiGitSyncMigrateCheckRpc = defineRpc({
+  name: "repowiki.git-sync-migrate-check",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    targetMode: gitSyncModeSchema
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    check: gitSyncMigrationCheckSchema.nullable(),
+    error: external_exports.string().nullable()
+  })
+});
+var wikiGitSyncPreviewRpc = defineRpc({
+  name: "repowiki.git-sync-preview",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    action: external_exports.enum(["status", "generate", "clean"])
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    branch: external_exports.string().default(""),
+    sourceBranch: external_exports.string().default(""),
+    divergedCommits: external_exports.number().int().default(0),
+    affectedEntries: external_exports.array(external_exports.string()).default([]),
+    changedFiles: external_exports.array(external_exports.string()).default([]),
+    previewEntries: external_exports.array(external_exports.string()).default([]),
+    published: external_exports.number().int().default(0),
+    message: external_exports.string()
+  })
+});
+var wikiGitMergeStatusRpc = defineRpc({
+  name: "repowiki.git-merge-status",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1)
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    status: gitMergeStatusSchema.nullable(),
+    error: external_exports.string().nullable()
+  })
+});
+var wikiGitMergeSetupRpc = defineRpc({
+  name: "repowiki.git-merge-setup",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    uninstall: external_exports.boolean().optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    status: gitMergeStatusSchema.nullable(),
+    message: external_exports.string()
+  })
+});
+var wikiGitMergeResolveRpc = defineRpc({
+  name: "repowiki.git-merge-resolve",
+  input: external_exports.object({
+    rootPath: external_exports.string().min(1),
+    applyPath: external_exports.string().optional(),
+    content: external_exports.string().optional()
+  }),
+  output: external_exports.object({
+    ok: external_exports.boolean(),
+    resolved: external_exports.array(external_exports.string()).default([]),
+    forceRegenerate: external_exports.array(external_exports.string()).default([]),
+    manualRequired: external_exports.array(gitManualConflictSchema).default([]),
+    needsUpdate: external_exports.boolean().default(false),
+    applied: external_exports.string().optional(),
+    message: external_exports.string()
+  })
+});
 
 // src/daemon/rpc-dispatcher.ts
 var RpcNotFoundError = class extends Error {
@@ -44241,7 +46798,20 @@ function createRpcDispatcher(handlers) {
     { def: wikiGithubPagesPublishRpc, handler: handlers.githubPagesPublish },
     { def: wikiGithubPagesAutoPublishRpc, handler: handlers.githubPagesAutoPublish },
     { def: wikiGithubPagesInstallWorkflowRpc, handler: handlers.githubPagesInstallWorkflow },
-    { def: wikiStatsRpc, handler: handlers.stats }
+    { def: wikiStatsRpc, handler: handlers.stats },
+    { def: wikiGitSyncStatusRpc, handler: handlers.gitSyncStatus },
+    { def: wikiGitSyncConfigGetRpc, handler: handlers.gitSyncConfigGet },
+    { def: wikiGitSyncConfigSaveRpc, handler: handlers.gitSyncConfigSave },
+    { def: wikiGitSyncTestRpc, handler: handlers.gitSyncTest },
+    { def: wikiGitSyncPullRpc, handler: handlers.gitSyncPull },
+    { def: wikiGitSyncPushRpc, handler: handlers.gitSyncPush },
+    { def: wikiGitSyncRunRpc, handler: handlers.gitSyncRun },
+    { def: wikiGitSyncHistoryRpc, handler: handlers.gitSyncHistory },
+    { def: wikiGitSyncMigrateCheckRpc, handler: handlers.gitSyncMigrateCheck },
+    { def: wikiGitSyncPreviewRpc, handler: handlers.gitSyncPreview },
+    { def: wikiGitMergeStatusRpc, handler: handlers.gitMergeStatus },
+    { def: wikiGitMergeSetupRpc, handler: handlers.gitMergeSetup },
+    { def: wikiGitMergeResolveRpc, handler: handlers.gitMergeResolve }
   ];
   const byName = new Map(
     entries.map((entry) => [entry.def.name, entry])
@@ -45061,7 +47631,7 @@ async function main() {
   const configDir = getConfigDir();
   const settingsStore = new LocalSettingsStore(path18.join(configDir, "settings.json"));
   const jobs = new WikiJobManager();
-  attachPostJobAutoPublishHooks(jobs);
+  attachPostJobAutoPublishHooks(jobs, settingsStore);
   const autoSyncWatcher = new HookAutoSyncWatcher();
   autoSyncWatcher.start();
   const handlers = createHandlers(settingsStore, jobs, { autoSyncWatcher });
@@ -45080,7 +47650,7 @@ async function main() {
     const server = new McpServer({
       name: "repowiki",
       title: "RepoWiki",
-      version: "0.3.3",
+      version: "0.4.0",
       icons
     });
     registerRepoWikiServer({

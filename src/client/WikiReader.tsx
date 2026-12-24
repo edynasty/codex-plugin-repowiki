@@ -281,6 +281,8 @@ export function WikiReader({
   orderedEntries,
   existingEntryIds,
   isJobRunning = false,
+  activeEntryId = null,
+  queuedEntries,
   compact,
   theme,
   onSelectEntry,
@@ -290,6 +292,8 @@ export function WikiReader({
   orderedEntries: readonly WikiCatalogEntry[];
   existingEntryIds?: ReadonlySet<string>;
   isJobRunning?: boolean;
+  activeEntryId?: string | null;
+  queuedEntries?: readonly string[];
   compact: boolean;
   theme: PluginTheme;
   onSelectEntry(entryId: string): void;
@@ -297,6 +301,15 @@ export function WikiReader({
 }) {
   const { locale, tr } = useUiLocale();
   const toast = useToast();
+  const queuePositionMap = useMemo(() => {
+    const map = new Map<string, number>();
+    if (queuedEntries) {
+      queuedEntries.forEach((id, idx) => {
+        if (!map.has(id)) map.set(id, idx + 1);
+      });
+    }
+    return map;
+  }, [queuedEntries]);
   const scrollRef = useRef<NativeScrollView>(null);
   const bodyTopOffset = useRef(0);
   const headingOffsets = useRef<Record<string, number>>({});
@@ -515,42 +528,70 @@ export function WikiReader({
 
         {/* Right: Regenerate + Copy + [Preview | Source] Segmented Toggle + Right Outline Toggle */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          {onGenerateSingleEntry && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={tr(`重新生成 ${doc.title}`, `Regenerate ${doc.title}`)}
-              disabled={isJobRunning}
-              onPress={() => onGenerateSingleEntry(doc.id)}
-              style={{
-                height: 28,
-                paddingHorizontal: 8,
-                borderRadius: 6,
-                borderWidth: 1,
-                borderColor: theme.colors.border,
-                backgroundColor: theme.colors.surface1,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 4,
-                opacity: isJobRunning ? 0.5 : 1,
-              }}
-            >
-              <Icon
-                name="RotateCcw"
-                size={12}
-                color={theme.colors.foregroundMuted}
-              />
-              {!compact && (
-                <Text
-                  style={{
-                    fontSize: 11,
-                    color: theme.colors.foregroundMuted,
-                  }}
-                >
-                  {tr("重新生成", "Regenerate")}
-                </Text>
-              )}
-            </Pressable>
-          )}
+          {onGenerateSingleEntry && (() => {
+            const isDocGenerating = activeEntryId === doc.id;
+            const docQueuePos = queuePositionMap.get(doc.id);
+            const isDocQueued = docQueuePos !== undefined;
+            const regenDisabled = isDocGenerating || isDocQueued;
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={tr(`重新生成 ${doc.title}`, `Regenerate ${doc.title}`)}
+                disabled={regenDisabled}
+                onPress={() => onGenerateSingleEntry(doc.id)}
+                style={{
+                  height: 28,
+                  paddingHorizontal: 8,
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor:
+                    isDocGenerating || isDocQueued
+                      ? theme.colors.accent
+                      : theme.colors.border,
+                  backgroundColor: theme.colors.surface1,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 4,
+                  opacity: regenDisabled ? 0.65 : 1,
+                }}
+              >
+                <Icon
+                  name={
+                    isDocGenerating
+                      ? "Loader"
+                      : isDocQueued
+                        ? "Clock"
+                        : "RotateCcw"
+                  }
+                  size={12}
+                  color={
+                    isDocGenerating || isDocQueued
+                      ? theme.colors.accent
+                      : theme.colors.foregroundMuted
+                  }
+                />
+                {!compact && (
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      color:
+                        isDocGenerating || isDocQueued
+                          ? theme.colors.accent
+                          : theme.colors.foregroundMuted,
+                    }}
+                  >
+                    {isDocGenerating
+                      ? tr("生成中...", "Generating...")
+                      : isDocQueued
+                        ? tr(`排队中 #${docQueuePos}`, `Queued #${docQueuePos}`)
+                        : isJobRunning
+                          ? tr("加入队列重生成", "Queue regenerate")
+                          : tr("重新生成", "Regenerate")}
+                  </Text>
+                )}
+              </Pressable>
+            );
+          })()}
 
           <Pressable
             accessibilityRole="button"
@@ -741,25 +782,247 @@ export function WikiReader({
               </Text>
             ) : null}
 
-            {doc.related.length > 0 && (
-              <View
-                style={{
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  gap: 6,
-                  paddingTop: 4,
-                }}
-              >
-                {doc.related.map((relId) => {
-                  const exists =
-                    !existingEntryIds || existingEntryIds.has(relId);
-                  if (exists) {
+            {(() => {
+              const relatedList =
+                doc.relatedItems && doc.relatedItems.length > 0
+                  ? doc.relatedItems
+                  : doc.related.map((id) => ({
+                      id,
+                      status: (!existingEntryIds || existingEntryIds.has(id)
+                        ? "existing"
+                        : "planned") as
+                        | "existing"
+                        | "planned"
+                        | "covered"
+                        | "unavailable",
+                      targetEntryId: undefined,
+                      targetTitle: undefined,
+                    }));
+              if (relatedList.length === 0) return null;
+              const directRelatedIds = new Set<string>();
+              for (const item of relatedList) {
+                if (
+                  item.status === "existing" ||
+                  !existingEntryIds ||
+                  existingEntryIds.has(item.id)
+                ) {
+                  directRelatedIds.add(item.id);
+                }
+              }
+              const seenCoveredTargets = new Set<string>();
+              const visibleRelated = relatedList.filter((item) => {
+                if (item.status === "covered" && item.targetEntryId) {
+                  const targetId = item.targetEntryId;
+                  if (
+                    targetId === doc.id ||
+                    directRelatedIds.has(targetId) ||
+                    seenCoveredTargets.has(targetId)
+                  ) {
+                    return false;
+                  }
+                  seenCoveredTargets.add(targetId);
+                }
+                return true;
+              });
+              if (visibleRelated.length === 0) return null;
+              return (
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    gap: 6,
+                    paddingTop: 4,
+                  }}
+                >
+                  {visibleRelated.map((item) => {
+                    const relId = item.id;
+                    const existsDirectly =
+                      item.status === "existing" ||
+                      !existingEntryIds ||
+                      existingEntryIds.has(relId);
+                    if (existsDirectly) {
+                      return (
+                        <Pressable
+                          key={relId}
+                          accessibilityRole="button"
+                          accessibilityLabel={tr(
+                            `打开相关条目 ${relId}`,
+                            `Open related entry ${relId}`,
+                          )}
+                          onPress={() => onSelectEntry(relId)}
+                          style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: 4,
+                            paddingHorizontal: 8,
+                            paddingVertical: 3,
+                            borderRadius: 6,
+                            borderWidth: 1,
+                            borderColor: theme.colors.border,
+                            backgroundColor: theme.colors.surface1,
+                          }}
+                        >
+                          <Icon
+                            name="ArrowUpRight"
+                            size={11}
+                            color={theme.colors.accent}
+                          />
+                          <Text
+                            style={{
+                              fontSize: 11.5,
+                              color: theme.colors.accent,
+                            }}
+                          >
+                            {relId}
+                          </Text>
+                        </Pressable>
+                      );
+                    }
+                    if (item.status === "covered" && item.targetEntryId) {
+                      const targetId = item.targetEntryId;
+                      const targetLabel = item.targetTitle || targetId;
+                      return (
+                        <Pressable
+                          key={relId}
+                          accessibilityRole="button"
+                          accessibilityLabel={tr(
+                            `打开涵盖 ${relId} 的章节：${targetLabel}`,
+                            `Open chapter covering ${relId}: ${targetLabel}`,
+                          )}
+                          onPress={() => {
+                            onSelectEntry(targetId);
+                            toast.show(
+                              tr(
+                                `「${relId}」已由章节「${targetLabel}」涵盖`,
+                                `"${relId}" is covered by "${targetLabel}"`,
+                              ),
+                              { variant: "info" },
+                            );
+                          }}
+                          style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: 4,
+                            paddingHorizontal: 8,
+                            paddingVertical: 3,
+                            borderRadius: 6,
+                            borderWidth: 1,
+                            borderColor: theme.colors.border,
+                            backgroundColor: theme.colors.surface1,
+                          }}
+                        >
+                          <Icon
+                            name="ArrowUpRight"
+                            size={11}
+                            color={theme.colors.accent}
+                          />
+                          <Text
+                            style={{
+                              fontSize: 11.5,
+                              color: theme.colors.accent,
+                            }}
+                          >
+                            {targetLabel}
+                          </Text>
+                        </Pressable>
+                      );
+                    }
+                    if (item.status === "unavailable") {
+                      return (
+                        <Pressable
+                          key={relId}
+                          accessibilityRole="button"
+                          accessibilityLabel={tr(
+                            `相关条目 ${relId} 为旧版残留引用，不在当前目录结构中`,
+                            `Related entry ${relId} is a legacy reference not in current catalog`,
+                          )}
+                          onPress={() => {
+                            toast.show(
+                              tr(
+                                `「${relId}」为旧版文档残留的关联引用，未纳入当前目录结构；点击右上角「重新生成」可刷新本页关联链接`,
+                                `"${relId}" is a legacy reference not in the current catalog; click "Regenerate" to refresh this page's links`,
+                              ),
+                              { variant: "info" },
+                            );
+                          }}
+                          style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: 4,
+                            paddingHorizontal: 8,
+                            paddingVertical: 3,
+                            borderRadius: 6,
+                            borderWidth: 1,
+                            borderStyle: "dashed",
+                            borderColor: theme.colors.border,
+                            backgroundColor: theme.colors.surface0,
+                            opacity: 0.6,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 11.5,
+                              color: theme.colors.foregroundMuted,
+                            }}
+                          >
+                            {relId}
+                          </Text>
+                        </Pressable>
+                      );
+                    }
+                    const isRelGenerating = activeEntryId === relId;
+                    const relQueuePos = queuePositionMap.get(relId);
+                    const isRelQueued = relQueuePos !== undefined;
                     return (
                       <Pressable
                         key={relId}
                         accessibilityRole="button"
-                        accessibilityLabel={tr(`打开相关条目 ${relId}`, `Open related entry ${relId}`)}
-                        onPress={() => onSelectEntry(relId)}
+                        accessibilityLabel={
+                          isRelGenerating
+                            ? tr(`条目 ${relId} 正在生成`, `Entry ${relId} is generating`)
+                            : isRelQueued
+                              ? tr(
+                                  `条目 ${relId} 排队中第 ${relQueuePos} 位`,
+                                  `Entry ${relId} queued at position ${relQueuePos}`,
+                                )
+                              : tr(
+                                  `生成缺失条目 ${relId}`,
+                                  `Generate missing entry ${relId}`,
+                                )
+                        }
+                        onPress={() => {
+                          if (isRelGenerating) {
+                            toast.show(
+                              tr(
+                                `「${relId}」正在生成中`,
+                                `"${relId}" is currently generating`,
+                              ),
+                              { variant: "info" },
+                            );
+                            return;
+                          }
+                          if (isRelQueued) {
+                            toast.show(
+                              tr(
+                                `「${relId}」已在生成队列中（第 ${relQueuePos} 位）`,
+                                `"${relId}" is already queued (#${relQueuePos})`,
+                              ),
+                              { variant: "info" },
+                            );
+                            return;
+                          }
+                          if (onGenerateSingleEntry) {
+                            onGenerateSingleEntry(relId);
+                          } else {
+                            toast.show(
+                              tr(
+                                `「${relId}」尚未生成`,
+                                `"${relId}" is not generated yet`,
+                              ),
+                              { variant: "info" },
+                            );
+                          }
+                        }}
                         style={{
                           flexDirection: "row",
                           alignItems: "center",
@@ -768,83 +1031,58 @@ export function WikiReader({
                           paddingVertical: 3,
                           borderRadius: 6,
                           borderWidth: 1,
-                          borderColor: theme.colors.border,
-                          backgroundColor: theme.colors.surface1,
+                          borderStyle:
+                            isRelGenerating || isRelQueued ? "solid" : "dashed",
+                          borderColor:
+                            isRelGenerating || isRelQueued
+                              ? theme.colors.accent
+                              : theme.colors.border,
+                          backgroundColor:
+                            isRelGenerating || isRelQueued
+                              ? theme.colors.surface1
+                              : theme.colors.surface0,
+                          opacity: isRelGenerating || isRelQueued ? 0.95 : 0.78,
                         }}
                       >
                         <Icon
-                          name="ArrowUpRight"
+                          name={
+                            isRelGenerating
+                              ? "Loader"
+                              : isRelQueued
+                                ? "Clock"
+                                : "Sparkles"
+                          }
                           size={11}
-                          color={theme.colors.accent}
+                          color={
+                            isRelGenerating || isRelQueued
+                              ? theme.colors.accent
+                              : theme.colors.foregroundMuted
+                          }
                         />
                         <Text
                           style={{
                             fontSize: 11.5,
-                            color: theme.colors.accent,
+                            color:
+                              isRelGenerating || isRelQueued
+                                ? theme.colors.accent
+                                : theme.colors.foregroundMuted,
                           }}
                         >
-                          {relId}
+                          {isRelGenerating
+                            ? tr(`${relId}（生成中...）`, `${relId} (generating...)`)
+                            : isRelQueued
+                              ? tr(
+                                  `${relId}（排队中 #${relQueuePos}）`,
+                                  `${relId} (queued #${relQueuePos})`,
+                                )
+                              : tr(`${relId}（待生成）`, `${relId} (pending)`)}
                         </Text>
                       </Pressable>
                     );
-                  }
-                  return (
-                    <Pressable
-                      key={relId}
-                      accessibilityRole="button"
-                      accessibilityLabel={tr(`生成缺失条目 ${relId}`, `Generate missing entry ${relId}`)}
-                      onPress={() => {
-                        if (isJobRunning) {
-                          toast.show(
-                            tr(
-                              `「${relId}」尚未生成，请等待当前任务完成`,
-                              `"${relId}" is not generated yet; wait for the current run to finish`,
-                            ),
-                            { variant: "info" },
-                          );
-                          return;
-                        }
-                        if (onGenerateSingleEntry) {
-                          onGenerateSingleEntry(relId);
-                        } else {
-                          toast.show(
-                            tr(`「${relId}」尚未生成`, `"${relId}" is not generated yet`),
-                            { variant: "info" },
-                          );
-                        }
-                      }}
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 4,
-                        paddingHorizontal: 8,
-                        paddingVertical: 3,
-                        borderRadius: 6,
-                        borderWidth: 1,
-                        borderStyle: "dashed",
-                        borderColor: theme.colors.border,
-                        backgroundColor: theme.colors.surface0,
-                        opacity: 0.78,
-                      }}
-                    >
-                      <Icon
-                        name="Sparkles"
-                        size={11}
-                        color={theme.colors.foregroundMuted}
-                      />
-                      <Text
-                        style={{
-                          fontSize: 11.5,
-                          color: theme.colors.foregroundMuted,
-                        }}
-                      >
-                        {tr(`${relId}（待生成）`, `${relId} (pending)`)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
+                  })}
+                </View>
+              );
+            })()}
           </View>
 
           {/* Collapsible L4 Source Citations Drawer (click any item to copy path:lines) */}

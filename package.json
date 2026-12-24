@@ -1,6 +1,6 @@
 {
   "name": "codex-plugin-repowiki",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "type": "module",
   "description": "Native RepoWiki plugin for Codex Desktop (@openai/mcp-extensions sidebar app, thread panel, composer @mentions & local MCP server) plus standalone browser & CDP modes.",
   "license": "MIT",

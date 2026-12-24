@@ -407,7 +407,7 @@ async function runDaemonProcess(opts: {
   const { webDistDir, shadowBundlePath } = getDistPaths();
   const settingsStore = new LocalSettingsStore(path.join(configDir, "settings.json"));
   const jobs = new WikiJobManager();
-  attachPostJobAutoPublishHooks(jobs);
+  attachPostJobAutoPublishHooks(jobs, settingsStore);
   const autoSyncWatcher = new HookAutoSyncWatcher();
   autoSyncWatcher.start();
   const handlers = createHandlers(settingsStore, jobs, { autoSyncWatcher });

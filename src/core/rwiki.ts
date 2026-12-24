@@ -13,7 +13,7 @@ import {
   repowikiSettingsSchema,
   type RepoWikiSettingsValues,
 } from "../shared/settings";
-import type { WikiAction, WikiJobSnapshot } from "../shared/rpc";
+import type { WikiAction, WikiJobSnapshot, WikiRelatedEntry } from "../shared/rpc";
 import { resolveAntigravityAccountEnv } from "./agy-accounts";
 
 export interface ResolvedBinary {
@@ -28,6 +28,37 @@ export interface ActiveJobRecord {
   redactions: string[];
   effectiveRoot?: string;
   language?: string;
+  only?: string;
+}
+
+export interface StartActionInput {
+  rootPath: string;
+  effectiveRoot?: string;
+  jobKey?: string;
+  action: WikiAction;
+  language?: string;
+  privateMode?: boolean;
+  createMissing?: boolean;
+  dryRun?: boolean;
+  only?: string;
+  replanCatalog?: boolean;
+  evolveCatalog?: boolean;
+  autoGenerate?: boolean;
+  customPrompt?: string;
+}
+
+interface QueuedActionItem {
+  settings: RepoWikiSettingsValues;
+  input: StartActionInput;
+  only: string;
+}
+
+export interface WikiJobManagerOptions {
+  executeAction?: (ctx: {
+    settings: RepoWikiSettingsValues;
+    input: StartActionInput;
+    onComplete: (finalSnapshot: WikiJobSnapshot) => void;
+  }) => Promise<{ snapshot: WikiJobSnapshot; child: ChildProcess | null }>;
 }
 
 const MAX_OUTPUT_CHARS = 24_000;
@@ -474,6 +505,17 @@ export async function getRwikiConfigPath(binPath: string): Promise<string> {
   return stdout.trim();
 }
 
+const PASEO_MANAGED_CONFIG_HEADER = "# Managed by Paseo RepoWiki plugin";
+
+export function isPaseoManagedRwikiConfig(content: string | null): boolean {
+  if (content === null) return true;
+  const trimmed = content.trimStart();
+  return (
+    trimmed.startsWith("# Managed by codex-plugin-repowiki") ||
+    trimmed.startsWith(PASEO_MANAGED_CONFIG_HEADER)
+  );
+}
+
 let configSyncChain: Promise<unknown> = Promise.resolve();
 
 export function syncSettingsToRwikiConfig(
@@ -487,6 +529,49 @@ export function syncSettingsToRwikiConfig(
   return next;
 }
 
+/**
+ * Safely reconciles `~/.config/rwiki/config.yaml` on plugin startup when the file
+ * is missing or already managed by Paseo RepoWiki plugin (never silently overwrites
+ * a user-authored custom `config.yaml`).
+ */
+export async function syncManagedRwikiConfigIfNeeded(
+  settings: RepoWikiSettingsValues,
+): Promise<{ ok: boolean; synced: boolean; configPath: string; message: string }> {
+  if (!settings.syncToRwikiConfig || settings.executorMode === "rwiki-config") {
+    return { ok: true, synced: false, configPath: "", message: "sync skipped" };
+  }
+  const bin = await resolveRwikiBinary(settings.rwikiPath);
+  if (!bin.available) {
+    return { ok: false, synced: false, configPath: "", message: "rwiki not found" };
+  }
+  const configPath = await getRwikiConfigPath(bin.path);
+  if (!configPath) {
+    return { ok: false, synced: false, configPath: "", message: "no config path" };
+  }
+  let existing: string | null = null;
+  try {
+    const st = await fs.lstat(configPath);
+    if (st.isSymbolicLink() || !st.isFile()) {
+      return { ok: true, synced: false, configPath, message: "non-regular file skipped" };
+    }
+    existing = await fs.readFile(configPath, "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
+      return { ok: false, synced: false, configPath, message: "cannot read config" };
+    }
+  }
+  if (!isPaseoManagedRwikiConfig(existing)) {
+    return {
+      ok: true,
+      synced: false,
+      configPath,
+      message: "preserving user-authored rwiki config.yaml",
+    };
+  }
+  const res = await syncSettingsToRwikiConfig(settings);
+  return { ...res, synced: res.ok };
+}
+
 async function syncSettingsToRwikiConfigInternal(
   settings: RepoWikiSettingsValues,
   configPathOverride?: string,
@@ -497,7 +582,7 @@ async function syncSettingsToRwikiConfigInternal(
     return {
       ok: true,
       configPath,
-      message: "Using existing rwiki config.yaml (sync skipped).",
+      message: "Using existing rwiki config.yaml without overriding it.",
     };
   }
 
@@ -624,12 +709,20 @@ async function syncSettingsToRwikiConfigInternal(
 
 export class WikiJobManager {
   private readonly jobs = new Map<string, ActiveJobRecord>();
+  private readonly queues = new Map<string, QueuedActionItem[]>();
+  private readonly lastCompletedAt = new Map<string, string>();
+  private readonly drainingKeys = new Set<string>();
+  private readonly customExecutor?: WikiJobManagerOptions["executeAction"];
   private onJobSucceeded?: (info: {
     rootPath: string;
     effectiveRoot: string;
     action: WikiAction;
     language: string;
   }) => void | Promise<void>;
+
+  constructor(options?: WikiJobManagerOptions) {
+    this.customExecutor = options?.executeAction;
+  }
 
   setOnJobSucceeded(
     cb: (info: {
@@ -643,7 +736,10 @@ export class WikiJobManager {
   }
 
   getJob(rootPath: string): WikiJobSnapshot | null {
-    return this.jobs.get(rootPath)?.snapshot ?? null;
+    const snap = this.jobs.get(rootPath)?.snapshot ?? null;
+    if (!snap) return null;
+    const queuedEntries = this.getQueuedEntries(rootPath);
+    return queuedEntries.length > 0 ? { ...snap, queuedEntries } : snap;
   }
 
   hasRunningJobs(): boolean {
@@ -651,6 +747,18 @@ export class WikiJobManager {
       if (rec.snapshot.status === "running") return true;
     }
     return false;
+  }
+
+  hasActiveJobs(): boolean {
+    return this.hasRunningJobs();
+  }
+
+  getQueuedEntries(jobKey: string): string[] {
+    return (this.queues.get(jobKey) ?? []).map((item) => item.only);
+  }
+
+  getLastCompletedAt(jobKey: string): string | null {
+    return this.lastCompletedAt.get(jobKey) ?? null;
   }
 
   getActiveJobsForRoot(rootPath: string): Array<{
@@ -679,9 +787,11 @@ export class WikiJobManager {
   }
 
   async cancelJob(rootPath: string): Promise<boolean> {
+    const hadQueued = (this.queues.get(rootPath)?.length ?? 0) > 0;
+    this.queues.delete(rootPath);
     const rec = this.jobs.get(rootPath);
-    if (!rec || rec.snapshot.status !== "running" || !rec.child) {
-      return false;
+    if (!rec || rec.snapshot.status !== "running") {
+      return hadQueued;
     }
     rec.snapshot = {
       ...rec.snapshot,
@@ -691,30 +801,26 @@ export class WikiJobManager {
     };
     const child = rec.child;
     rec.child = null;
-    try {
-      child.kill("SIGINT");
-      await new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, 1_200);
-        child.once("exit", () => {
-          clearTimeout(timer);
-          resolve();
+    if (child) {
+      try {
+        child.kill("SIGINT");
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 1_200);
+          child.once("exit", () => {
+            clearTimeout(timer);
+            resolve();
+          });
         });
-      });
-    } catch {
-      // fall through to terminateProcess
+      } catch {
+        // fall through to terminateProcess
+      }
+      await terminateProcess(child);
     }
-    await terminateProcess(child);
     return true;
   }
 
-  hasActiveJobs(): boolean {
-    for (const record of this.jobs.values()) {
-      if (record.snapshot.status === "running") return true;
-    }
-    return false;
-  }
-
   async shutdownAll(): Promise<void> {
+    this.queues.clear();
     const active = [...this.jobs.values()].filter(
       (r) => r.snapshot.status === "running" && r.child,
     );
@@ -728,56 +834,218 @@ export class WikiJobManager {
     );
   }
 
+  private async drainQueue(key: string): Promise<void> {
+    if (this.drainingKeys.has(key)) return;
+    this.drainingKeys.add(key);
+    try {
+      while (true) {
+        const current = this.jobs.get(key);
+        if (current && current.snapshot.status === "running") {
+          return;
+        }
+        const queue = this.queues.get(key);
+        if (!queue || queue.length === 0) {
+          this.queues.delete(key);
+          return;
+        }
+        const next = queue.shift()!;
+        if (queue.length === 0) {
+          this.queues.delete(key);
+        }
+        try {
+          const snap = await this.startAction(next.settings, next.input);
+          if (snap.status === "running") {
+            return;
+          }
+          this.lastCompletedAt.set(
+            key,
+            snap.finishedAt ?? new Date().toISOString(),
+          );
+        } catch (err) {
+          console.error(
+            `[codex-plugin-repowiki] queued action "${next.only}" failed: ${err instanceof Error ? err.message : String(err)}`,
+          );
+          this.lastCompletedAt.set(key, new Date().toISOString());
+        }
+      }
+    } finally {
+      this.drainingKeys.delete(key);
+    }
+  }
+
   async startAction(
     settings: RepoWikiSettingsValues,
-    input: {
-      rootPath: string;
-      effectiveRoot?: string;
-      jobKey?: string;
-      action: WikiAction;
-      language?: string;
-      privateMode?: boolean;
-      createMissing?: boolean;
-      dryRun?: boolean;
-      only?: string;
-      replanCatalog?: boolean;
-      autoGenerate?: boolean;
-      customPrompt?: string;
-    },
+    input: StartActionInput,
   ): Promise<WikiJobSnapshot> {
     const key = input.jobKey || input.rootPath;
     const workRoot = input.effectiveRoot || input.rootPath;
+    const trimmedOnly = input.only?.trim() || "";
     const existing = this.jobs.get(key);
     if (existing && existing.snapshot.status === "running") {
-      return existing.snapshot;
+      if (
+        trimmedOnly &&
+        !input.dryRun &&
+        (input.action === "generate" || input.action === "update")
+      ) {
+        if (existing.only === trimmedOnly) {
+          return {
+            ...existing.snapshot,
+            only: existing.only,
+            alreadyRunning: true,
+            queuedEntries: this.getQueuedEntries(key),
+          };
+        }
+        const queue = this.queues.get(key) ?? [];
+        const existingIdx = queue.findIndex((q) => q.only === trimmedOnly);
+        if (existingIdx >= 0) {
+          return {
+            ...existing.snapshot,
+            queued: true,
+            alreadyQueued: true,
+            queuePosition: existingIdx + 1,
+            queuedEntries: queue.map((q) => q.only),
+          };
+        }
+        queue.push({
+          settings,
+          input: { ...input, only: trimmedOnly },
+          only: trimmedOnly,
+        });
+        this.queues.set(key, queue);
+        return {
+          ...existing.snapshot,
+          queued: true,
+          alreadyQueued: false,
+          queuePosition: queue.length,
+          queuedEntries: queue.map((q) => q.only),
+        };
+      }
+      return {
+        ...existing.snapshot,
+        queuedEntries: this.getQueuedEntries(key),
+      };
+    }
+
+    // Synchronously reserve the running slot before any async preflight so rapid
+    // clicks enqueue cleanly instead of racing past the running check.
+    const startedAt = new Date().toISOString();
+    const jobId = `wiki-${input.action}-${Date.now()}`;
+    const record: ActiveJobRecord = {
+      snapshot: {
+        jobId,
+        rootPath: input.rootPath,
+        action: input.action,
+        only: trimmedOnly || undefined,
+        status: "running",
+        startedAt,
+        finishedAt: null,
+        exitCode: null,
+        summary: trimmedOnly
+          ? `Running rwiki ${input.action} (${trimmedOnly})...`
+          : `Running rwiki ${input.action}...`,
+        outputTail: "",
+      },
+      child: null,
+      redactions: [],
+      effectiveRoot: workRoot,
+      language: input.language || "",
+      only: trimmedOnly || undefined,
+    };
+    this.jobs.set(key, record);
+
+    const isCancelled = (): boolean => record.snapshot.status === "cancelled";
+
+    const failSync = (
+      exitCode: number,
+      summary: string,
+      outputTail: string,
+      idPrefix: string,
+    ): WikiJobSnapshot => {
+      const finishedAt = new Date().toISOString();
+      record.snapshot = {
+        ...record.snapshot,
+        jobId: `${idPrefix}-${Date.now()}`,
+        status: "failed",
+        finishedAt,
+        exitCode,
+        summary,
+        outputTail,
+      };
+      record.child = null;
+      this.lastCompletedAt.set(key, finishedAt);
+      if (!this.drainingKeys.has(key)) {
+        void this.drainQueue(key);
+      }
+      return record.snapshot;
+    };
+
+    if (this.customExecutor) {
+      const result = await this.customExecutor({
+        settings,
+        input: { ...input, only: trimmedOnly || undefined },
+        onComplete: (finalSnapshot) => {
+          record.child = null;
+          if (record.snapshot.status === "cancelled") {
+            return;
+          }
+          const finishedAt = finalSnapshot.finishedAt ?? new Date().toISOString();
+          record.snapshot = {
+            ...finalSnapshot,
+            only: finalSnapshot.only ?? (trimmedOnly || undefined),
+            finishedAt,
+          };
+          this.lastCompletedAt.set(key, finishedAt);
+          if (record.snapshot.status === "succeeded" && this.onJobSucceeded) {
+            void Promise.resolve(
+              this.onJobSucceeded({
+                rootPath: input.rootPath,
+                effectiveRoot: workRoot,
+                action: input.action,
+                language: input.language || "",
+              }),
+            ).catch(() => {});
+          }
+          void this.drainQueue(key);
+        },
+      });
+      if (isCancelled()) {
+        return record.snapshot;
+      }
+      record.snapshot = {
+        ...result.snapshot,
+        only: result.snapshot.only ?? (trimmedOnly || undefined),
+      };
+      record.child = result.child;
+      if (record.snapshot.status !== "running") {
+        this.lastCompletedAt.set(
+          key,
+          record.snapshot.finishedAt ?? new Date().toISOString(),
+        );
+        if (!this.drainingKeys.has(key)) {
+          void this.drainQueue(key);
+        }
+      }
+      return record.snapshot;
     }
 
     const bin = await resolveRwikiBinary(settings.rwikiPath);
+    if (isCancelled()) {
+      return record.snapshot;
+    }
     if (!bin.available) {
-      const failed: WikiJobSnapshot = {
-        jobId: `err-${Date.now()}`,
-        rootPath: input.rootPath,
-        action: input.action,
-        status: "failed",
-        startedAt: new Date().toISOString(),
-        finishedAt: new Date().toISOString(),
-        exitCode: 127,
-        summary: `rwiki binary not found (${bin.path})`,
-        outputTail:
-          "Install rwiki from verified GitHub Releases in RepoWiki Settings (or set the rwiki path manually).",
-      };
-      this.jobs.set(key, {
-        snapshot: failed,
-        child: null,
-        redactions: [],
-      });
-      return failed;
+      return failSync(
+        127,
+        `rwiki binary not found (${bin.path})`,
+        "Install rwiki from verified GitHub Releases in RepoWiki Settings (or set the rwiki path manually).",
+        "err",
+      );
     }
 
     // Build args & secret-safe env
     const args: string[] = ["-C", workRoot];
     const extraEnv: Record<string, string> = {};
     const redactions: string[] = [];
+    record.redactions = redactions;
     let tempPromptFile: string | null = null;
     const cleanupTempPrompt = () => {
       if (!tempPromptFile) return;
@@ -797,24 +1065,11 @@ export class WikiJobManager {
       // generate or update
       if (settings.syncToRwikiConfig && settings.executorMode !== "rwiki-config") {
         const synced = await syncSettingsToRwikiConfig(settings);
+        if (isCancelled()) {
+          return record.snapshot;
+        }
         if (!synced.ok) {
-          const failed: WikiJobSnapshot = {
-            jobId: `cfg-${Date.now()}`,
-            rootPath: input.rootPath,
-            action: input.action,
-            status: "failed",
-            startedAt: new Date().toISOString(),
-            finishedAt: new Date().toISOString(),
-            exitCode: 2,
-            summary: synced.message,
-            outputTail: synced.message,
-          };
-          this.jobs.set(key, {
-            snapshot: failed,
-            child: null,
-            redactions: [],
-          });
-          return failed;
+          return failSync(2, synced.message, synced.message, "cfg");
         }
       }
 
@@ -888,17 +1143,65 @@ export class WikiJobManager {
         }
       }
 
-      args.push(
-        input.action,
-        "--output",
-        "plain",
-        "--overview-first",
-        "--progressive-catalog",
-        "--catalog-depth",
-        "3",
-      );
+      let useProgressiveCatalog = true;
+      if (
+        trimmedOnly &&
+        !input.dryRun &&
+        (input.action === "generate" || input.action === "update")
+      ) {
+        const inspection = await inspectRwikiCatalogAndPlan(bin.path, workRoot, {
+          onlyId: trimmedOnly,
+        });
+        if (isCancelled()) {
+          return record.snapshot;
+        }
+        if (inspection.inspected) {
+          const hasProgressiveCatalog =
+            Boolean(inspection.catalogOrder) &&
+            Object.keys(inspection.catalogOrder!).length > 0;
+          const inCatalog = Boolean(
+            inspection.catalogOrder &&
+              Object.prototype.hasOwnProperty.call(
+                inspection.catalogOrder,
+                trimmedOnly,
+              ),
+          );
+          const existingEntries =
+            hasProgressiveCatalog && !inCatalog
+              ? await scanKnowledgeEntryMeta(workRoot)
+              : undefined;
+          if (isCancelled()) {
+            return record.snapshot;
+          }
+          const strategy = decideSingleEntryPlanStrategy({
+            onlyId: trimmedOnly,
+            action: input.action,
+            createMissing: Boolean(input.createMissing),
+            catalogOrder: inspection.catalogOrder,
+            planTasks: inspection.planTasks,
+            planModules: inspection.planModules,
+            existingEntries,
+            existsOnDisk: inspection.existsOnDisk,
+          });
+          if (strategy.mode === "progressive") {
+            useProgressiveCatalog = true;
+          } else if (strategy.mode === "baseline") {
+            useProgressiveCatalog = false;
+          } else {
+            return failSync(0, strategy.message, strategy.message, "noop");
+          }
+        }
+      }
+
+      args.push(input.action, "--output", "plain", "--overview-first");
+      if (useProgressiveCatalog) {
+        args.push("--progressive-catalog", "--catalog-depth", "3");
+      }
       if (input.replanCatalog) {
         args.push("--replan-catalog");
+      }
+      if (input.evolveCatalog) {
+        args.push("--evolve-catalog");
       }
       if (input.action === "update" && input.createMissing) {
         args.push("--create");
@@ -906,8 +1209,8 @@ export class WikiJobManager {
       if (input.dryRun) {
         args.push("--dry-run");
       }
-      if (input.only?.trim()) {
-        args.push("--only", input.only.trim());
+      if (trimmedOnly) {
+        args.push("--only", trimmedOnly);
       }
       if (settings.concurrency > 0) {
         args.push("--concurrency", String(settings.concurrency));
@@ -963,24 +1266,12 @@ export class WikiJobManager {
       ) {
         const agent = resolveEffectiveAgentProfile(settings);
         if (!agent) {
-          const failed: WikiJobSnapshot = {
-            jobId: `cfg-${Date.now()}`,
-            rootPath: input.rootPath,
-            action: input.action,
-            status: "failed",
-            startedAt: new Date().toISOString(),
-            finishedAt: new Date().toISOString(),
-            exitCode: 2,
-            summary: "无法解析当前 Codex / Agent 执行器配置",
-            outputTail:
-              "请在 Provider 设置中选择 codex / omp / antigravity / claude / opencode / cursor，或切换到 Direct API 模式。",
-          };
-          this.jobs.set(key, {
-            snapshot: failed,
-            child: null,
-            redactions: [],
-          });
-          return failed;
+          return failSync(
+            2,
+            "无法解析当前 Codex / Agent 执行器配置",
+            "请在 Provider 设置中选择 codex / omp / antigravity / claude / opencode / cursor，或切换到 Direct API 模式。",
+            "cfg",
+          );
         }
 
         let agyAccountEnv: Record<string, string> = {};
@@ -989,47 +1280,21 @@ export class WikiJobManager {
             agyAccountEnv = await resolveAntigravityAccountEnv(settings.agyAccount);
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
-            const failed: WikiJobSnapshot = {
-              jobId: `cfg-${Date.now()}`,
-              rootPath: input.rootPath,
-              action: input.action,
-              status: "failed",
-              startedAt: new Date().toISOString(),
-              finishedAt: new Date().toISOString(),
-              exitCode: 2,
-              summary: msg,
-              outputTail: msg,
-            };
-            this.jobs.set(key, {
-              snapshot: failed,
-              child: null,
-              redactions: [],
-            });
-            return failed;
+            return failSync(2, msg, msg, "cfg");
+          }
+          if (isCancelled()) {
+            return record.snapshot;
           }
         }
 
         if (settings.syncToRwikiConfig) {
           if (agent.preset === "agy") {
             const syncRes = await syncSettingsToRwikiConfig(settings);
+            if (isCancelled()) {
+              return record.snapshot;
+            }
             if (!syncRes.ok) {
-              const failed: WikiJobSnapshot = {
-                jobId: `cfg-${Date.now()}`,
-                rootPath: input.rootPath,
-                action: input.action,
-                status: "failed",
-                startedAt: new Date().toISOString(),
-                finishedAt: new Date().toISOString(),
-                exitCode: 2,
-                summary: syncRes.message,
-                outputTail: syncRes.message,
-              };
-              this.jobs.set(key, {
-                snapshot: failed,
-                child: null,
-                redactions: [],
-              });
-              return failed;
+              return failSync(2, syncRes.message, syncRes.message, "cfg");
             }
           }
           args.push("--executor", profileName);
@@ -1060,25 +1325,10 @@ export class WikiJobManager {
       }
     }
 
-    const jobId = `wiki-${input.action}-${Date.now()}`;
-    const record: ActiveJobRecord = {
-      snapshot: {
-        jobId,
-        rootPath: input.rootPath,
-        action: input.action,
-        status: "running",
-        startedAt: new Date().toISOString(),
-        finishedAt: null,
-        exitCode: null,
-        summary: `Running rwiki ${input.action}...`,
-        outputTail: "",
-      },
-      child: null,
-      redactions,
-      effectiveRoot: workRoot,
-      language: input.language || "",
-    };
-    this.jobs.set(key, record);
+    if (isCancelled()) {
+      cleanupTempPrompt();
+      return record.snapshot;
+    }
 
     const child = (() => {
       try {
@@ -1089,6 +1339,8 @@ export class WikiJobManager {
         });
       } catch (err) {
         cleanupTempPrompt();
+        const msg = err instanceof Error ? err.message : String(err);
+        failSync(1, msg, msg, "err");
         throw err;
       }
     })();
@@ -1113,16 +1365,22 @@ export class WikiJobManager {
       cleanupTempPrompt();
       const safeMsg = redactSecrets(err.message, record.redactions);
       appendOutput(`\n[process error] ${safeMsg}\n`);
-      if (record.snapshot.status === "running") {
+      const wasRunning = record.snapshot.status === "running";
+      if (wasRunning) {
+        const finishedAt = new Date().toISOString();
         record.snapshot = {
           ...record.snapshot,
           status: "failed",
-          finishedAt: new Date().toISOString(),
+          finishedAt,
           exitCode: 1,
           summary: safeMsg,
         };
+        this.lastCompletedAt.set(key, finishedAt);
       }
       record.child = null;
+      if (wasRunning) {
+        void this.drainQueue(key);
+      }
     });
 
     child.on("close", (code) => {
@@ -1132,16 +1390,25 @@ export class WikiJobManager {
         return;
       }
       const exitCode = code ?? 1;
-      const ok = exitCode === 0;
+      const onlyTarget = trimmedOnly;
+      const isSingleEntryNoop =
+        exitCode === 0 &&
+        Boolean(onlyTarget) &&
+        isRwikiNoopOutput(record.snapshot.outputTail);
+      const ok = exitCode === 0 && !isSingleEntryNoop;
+      const finishedAt = new Date().toISOString();
       record.snapshot = {
         ...record.snapshot,
         status: ok ? "succeeded" : "failed",
-        finishedAt: new Date().toISOString(),
+        finishedAt,
         exitCode,
-        summary: ok
-          ? `rwiki ${input.action} completed`
-          : summarizeRwikiFailure(record.snapshot.outputTail, input.action, exitCode),
+        summary: isSingleEntryNoop
+          ? `条目「${onlyTarget}」未匹配到待执行任务（可能已被其他章节覆盖或已是最新）`
+          : ok
+            ? `rwiki ${input.action} completed`
+            : summarizeRwikiFailure(record.snapshot.outputTail, input.action, exitCode),
       };
+      this.lastCompletedAt.set(key, finishedAt);
       if (ok && this.onJobSucceeded) {
         void Promise.resolve(
           this.onJobSucceeded({
@@ -1156,6 +1423,7 @@ export class WikiJobManager {
           );
         });
       }
+      void this.drainQueue(key);
     });
 
     // For fast commands (init, verify), await completion up to 15s for instant UI feedback.
@@ -1244,6 +1512,579 @@ function summarizeRwikiFailure(
   return last || `rwiki ${action} failed (exit ${exitCode})`;
 }
 
+export interface PlanTaskBrief {
+  id: string;
+  action: string;
+}
+
+export interface PlanModuleBrief {
+  id: string;
+  dir: string;
+  scope?: string[];
+}
+
+export interface EntryFrontmatterMeta {
+  id: string;
+  kind: string;
+  title: string;
+  scope: string[];
+}
+
+export type SingleEntryPlanStrategy =
+  | { mode: "progressive" }
+  | { mode: "baseline" }
+  | {
+      mode: "unplanned";
+      reason: "already_covered" | "already_fresh" | "not_in_plan";
+      message: string;
+    };
+
+export function isRwikiNoopOutput(outputTail: string): boolean {
+  return /nothing to do:/i.test(outputTail);
+}
+
+export function decideSingleEntryPlanStrategy(input: {
+  onlyId: string;
+  action: "generate" | "update";
+  createMissing?: boolean;
+  catalogOrder: Record<string, number> | null;
+  planTasks: PlanTaskBrief[];
+  planModules: PlanModuleBrief[];
+  existingEntries?: EntryFrontmatterMeta[];
+  existsOnDisk: boolean;
+}): SingleEntryPlanStrategy {
+  const {
+    onlyId,
+    action,
+    createMissing,
+    catalogOrder,
+    planTasks,
+    planModules,
+    existingEntries,
+    existsOnDisk,
+  } = input;
+  const hasProgressiveCatalog =
+    Boolean(catalogOrder) && Object.keys(catalogOrder!).length > 0;
+  if (
+    catalogOrder &&
+    Object.prototype.hasOwnProperty.call(catalogOrder, onlyId)
+  ) {
+    return { mode: "progressive" };
+  }
+
+  // In a progressive-catalog project, never downgrade to raw baseline
+  // `modules/*` generation: if an existing semantic chapter already covers this
+  // module's directory, block duplicate generation; if genuinely uncovered,
+  // keep progressive mode so rwiki mounts it semantically into catalog.json.
+  if (hasProgressiveCatalog && existingEntries && existingEntries.length > 0) {
+    const cover = findCoveringEntryForId(
+      onlyId,
+      "",
+      existingEntries,
+      planModules,
+    );
+    if (cover) {
+      return {
+        mode: "unplanned",
+        reason: "already_covered",
+        message: `条目「${onlyId}」已由现有章节「${cover.title || cover.id}」覆盖，无需重复生成`,
+      };
+    }
+  }
+
+  const matchingTask = planTasks.find((t) => {
+    if (t.id !== onlyId) return false;
+    if (action === "generate") return true;
+    if (t.action === "refresh" || t.action === "extend") return true;
+    return Boolean(createMissing && t.action === "create");
+  });
+  if (matchingTask) {
+    if (hasProgressiveCatalog && onlyId.startsWith("modules/")) {
+      return { mode: "progressive" };
+    }
+    return { mode: "baseline" };
+  }
+
+  if (existsOnDisk) {
+    return {
+      mode: "unplanned",
+      reason: "already_fresh",
+      message: `条目「${onlyId}」当前已是最新且不在渐进目录计划中，无需重新生成`,
+    };
+  }
+
+  const isKnownModule = planModules.some((m) => m.id === onlyId);
+  if (isKnownModule) {
+    return {
+      mode: "unplanned",
+      reason: "already_covered",
+      message: `条目「${onlyId}」对应的源码目录已被现有章节覆盖，无需重复生成`,
+    };
+  }
+
+  return {
+    mode: "unplanned",
+    reason: "not_in_plan",
+    message: `条目「${onlyId}」不在当前生成计划中，无法单独生成`,
+  };
+}
+
+function unquoteYamlScalar(raw: string): string {
+  const s = raw.trim();
+  if (s.length >= 2) {
+    if (s.startsWith('"') && s.endsWith('"')) {
+      try {
+        return JSON.parse(s) as string;
+      } catch {
+        return s.slice(1, -1);
+      }
+    }
+    if (s.startsWith("'") && s.endsWith("'")) {
+      return s.slice(1, -1).replace(/''/g, "'");
+    }
+  }
+  return s;
+}
+
+export function parseEntryFrontmatterMeta(
+  markdown: string,
+): EntryFrontmatterMeta | null {
+  const normalized = markdown.replace(/\r\n/g, "\n");
+  if (!normalized.startsWith("---\n")) return null;
+  const endIdx = normalized.indexOf("\n---", 4);
+  let fm: string;
+  if (endIdx >= 0) {
+    fm = normalized.slice(4, endIdx);
+  } else {
+    // Large entries often have >4KB of `sources:` after `scope:`; allow
+    // parsing the prefix up to the last complete line before truncation.
+    const lastNl = normalized.lastIndexOf("\n");
+    fm = lastNl > 4 ? normalized.slice(4, lastNl) : normalized.slice(4);
+  }
+  const lines = fm.split("\n");
+
+  let id = "";
+  let kind = "";
+  let title = "";
+  const scope: string[] = [];
+  let inScopeList = false;
+
+  for (const line of lines) {
+    if (inScopeList) {
+      const itemMatch = line.match(/^\s+-\s+(.+)$/);
+      if (itemMatch) {
+        const val = unquoteYamlScalar(itemMatch[1]!);
+        if (val) scope.push(val);
+        continue;
+      }
+      if (/^\s*$/.test(line)) continue;
+      inScopeList = false;
+    }
+
+    const kv = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+    if (!kv) continue;
+    const [, key, rawVal] = kv;
+    const val = (rawVal ?? "").trim();
+    if (key === "id") {
+      id = unquoteYamlScalar(val);
+    } else if (key === "kind") {
+      kind = unquoteYamlScalar(val);
+    } else if (key === "title") {
+      title = unquoteYamlScalar(val);
+    } else if (key === "scope") {
+      if (!val) {
+        inScopeList = true;
+      } else if (val.startsWith("[") && val.endsWith("]")) {
+        const inner = val.slice(1, -1).trim();
+        if (inner) {
+          for (const part of inner.split(",")) {
+            const item = unquoteYamlScalar(part);
+            if (item) scope.push(item);
+          }
+        }
+      } else {
+        const single = unquoteYamlScalar(val);
+        if (single) scope.push(single);
+      }
+    }
+  }
+
+  if (!id) return null;
+  return { id, kind: kind || "entry", title: title || id, scope };
+}
+
+function normalizeScopeDir(raw: string): string {
+  let s = raw.trim().replace(/\\/g, "/");
+  s = s.replace(/^\/+/, "");
+  s = s.replace(/\/?\*\*\/?$/, "");
+  s = s.replace(/\/\*$/, "");
+  s = s.replace(/\/+$/, "");
+  return s;
+}
+
+function scoreEntryCoveringDir(
+  entry: EntryFrontmatterMeta,
+  targetDir: string,
+): number {
+  const normDir = normalizeScopeDir(targetDir);
+  if (!normDir) return 0;
+  let best = 0;
+  for (const rawScope of entry.scope) {
+    const normScope = normalizeScopeDir(rawScope);
+    if (!normScope) continue;
+    if (normScope === normDir) {
+      best = Math.max(best, 100);
+    } else if (normDir.startsWith(`${normScope}/`)) {
+      best = Math.max(best, 70);
+    } else if (normScope.startsWith(`${normDir}/`)) {
+      best = Math.max(best, 50);
+    } else if (!normDir.includes("/") && normScope.endsWith(`/${normDir}`)) {
+      best = Math.max(best, 30);
+    }
+  }
+  if (best === 0) return 0;
+  if (entry.kind === "module") best += 10;
+  const depth = entry.id.split("/").length - 1;
+  best += Math.max(0, 6 - depth * 2);
+  return best;
+}
+
+function findCoveringEntryForId(
+  relId: string,
+  currentEntryId: string,
+  existingEntries: EntryFrontmatterMeta[],
+  planModules: PlanModuleBrief[],
+): EntryFrontmatterMeta | null {
+  const mod = planModules.find((m) => m.id === relId);
+  const candidateDir =
+    mod?.dir || (relId.startsWith("modules/") ? relId.slice("modules/".length) : "");
+  if (!candidateDir) return null;
+
+  const isEligibleCover = (e: EntryFrontmatterMeta) =>
+    e.id !== "overview" &&
+    e.id !== "architecture" &&
+    e.kind !== "overview" &&
+    e.scope.length > 0;
+
+  const pickBest = (
+    candidates: EntryFrontmatterMeta[],
+  ): EntryFrontmatterMeta | null => {
+    let bestEntry: EntryFrontmatterMeta | null = null;
+    let bestScore = 0;
+    for (const candidate of candidates) {
+      const score = scoreEntryCoveringDir(candidate, candidateDir);
+      if (
+        score > bestScore ||
+        (score > 0 &&
+          score === bestScore &&
+          bestEntry &&
+          candidate.id < bestEntry.id)
+      ) {
+        bestScore = score;
+        bestEntry = candidate;
+      }
+    }
+    return bestEntry;
+  };
+
+  const bestOther = pickBest(
+    existingEntries.filter(
+      (e) => e.id !== currentEntryId && isEligibleCover(e),
+    ),
+  );
+  if (bestOther) return bestOther;
+
+  if (currentEntryId) {
+    const selfCandidate = existingEntries.find(
+      (e) => e.id === currentEntryId && isEligibleCover(e),
+    );
+    if (
+      selfCandidate &&
+      scoreEntryCoveringDir(selfCandidate, candidateDir) > 0
+    ) {
+      return selfCandidate;
+    }
+  }
+  return null;
+}
+
+export function resolveRelatedEntries(input: {
+  currentEntryId: string;
+  relatedIds: string[];
+  existingEntries: EntryFrontmatterMeta[];
+  catalogOrder: Record<string, number> | null;
+  planTasks: PlanTaskBrief[];
+  planModules: PlanModuleBrief[];
+}): WikiRelatedEntry[] {
+  const {
+    currentEntryId,
+    relatedIds,
+    existingEntries,
+    catalogOrder,
+    planTasks,
+    planModules,
+  } = input;
+
+  const existingById = new Map<string, EntryFrontmatterMeta>();
+  for (const e of existingEntries) {
+    existingById.set(e.id, e);
+  }
+  const createTaskIds = new Set<string>(
+    planTasks.filter((t) => t.action === "create").map((t) => t.id),
+  );
+  const hasProgressiveCatalog =
+    Boolean(catalogOrder) && Object.keys(catalogOrder!).length > 0;
+
+  return relatedIds.map((relId): WikiRelatedEntry => {
+    if (existingById.has(relId)) {
+      return { id: relId, status: "existing" };
+    }
+    if (
+      catalogOrder &&
+      Object.prototype.hasOwnProperty.call(catalogOrder, relId)
+    ) {
+      return { id: relId, status: "planned" };
+    }
+
+    // In progressive-catalog projects, prefer jumping to an existing semantic
+    // chapter that already covers the directory before offering generation.
+    if (hasProgressiveCatalog) {
+      const coveredBy = findCoveringEntryForId(
+        relId,
+        currentEntryId,
+        existingEntries,
+        planModules,
+      );
+      if (coveredBy) {
+        return {
+          id: relId,
+          status: "covered",
+          targetEntryId: coveredBy.id,
+          targetTitle: coveredBy.title || coveredBy.id,
+        };
+      }
+    }
+
+    if (createTaskIds.has(relId)) {
+      return { id: relId, status: "planned" };
+    }
+
+    const coveredBy = findCoveringEntryForId(
+      relId,
+      currentEntryId,
+      existingEntries,
+      planModules,
+    );
+    if (coveredBy) {
+      return {
+        id: relId,
+        status: "covered",
+        targetEntryId: coveredBy.id,
+        targetTitle: coveredBy.title || coveredBy.id,
+      };
+    }
+
+    return { id: relId, status: "unavailable" };
+  });
+}
+
+function isSafeEntryIdPath(entryId: string): boolean {
+  const trimmed = entryId.trim();
+  if (
+    !trimmed ||
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("-") ||
+    trimmed.includes("\\") ||
+    trimmed.includes("\0")
+  ) {
+    return false;
+  }
+  return trimmed
+    .split("/")
+    .every((seg) => Boolean(seg) && seg !== "." && seg !== "..");
+}
+
+export async function entryExistsOnDisk(
+  workRoot: string,
+  entryId: string,
+): Promise<boolean> {
+  if (!isSafeEntryIdPath(entryId)) return false;
+  const fullPath = path.join(
+    workRoot,
+    ".rwiki",
+    "knowledge",
+    ...entryId.split("/"),
+  ) + ".md";
+  try {
+    const st = await fs.lstat(fullPath);
+    return !st.isSymbolicLink() && st.isFile();
+  } catch {
+    return false;
+  }
+}
+
+export async function scanKnowledgeEntryMeta(
+  workRoot: string,
+): Promise<EntryFrontmatterMeta[]> {
+  const knowledgeDir = path.join(workRoot, ".rwiki", "knowledge");
+  try {
+    const st = await fs.lstat(knowledgeDir);
+    if (st.isSymbolicLink() || !st.isDirectory()) return [];
+  } catch {
+    return [];
+  }
+
+  const out: EntryFrontmatterMeta[] = [];
+  const MAX_ENTRIES = 300;
+  const MAX_DEPTH = 4;
+
+  const walk = async (dir: string, relPrefix: string, depth: number) => {
+    if (depth > MAX_DEPTH || out.length >= MAX_ENTRIES) return;
+    let dirents;
+    try {
+      dirents = await fs.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const d of dirents) {
+      if (out.length >= MAX_ENTRIES) return;
+      if (d.isSymbolicLink()) continue;
+      const full = path.join(dir, d.name);
+      if (d.isDirectory()) {
+        const nextPrefix = relPrefix ? `${relPrefix}/${d.name}` : d.name;
+        await walk(full, nextPrefix, depth + 1);
+      } else if (d.isFile() && d.name.endsWith(".md")) {
+        try {
+          const fh = await fs.open(full, "r");
+          try {
+            const buf = Buffer.alloc(16384);
+            const { bytesRead } = await fh.read(buf, 0, buf.length, 0);
+            const head = buf.toString("utf8", 0, bytesRead);
+            const meta = parseEntryFrontmatterMeta(head);
+            if (meta) {
+              out.push(meta);
+            } else {
+              const stem = d.name.slice(0, -3);
+              const fallbackId = relPrefix ? `${relPrefix}/${stem}` : stem;
+              out.push({ id: fallbackId, kind: "entry", title: fallbackId, scope: [] });
+            }
+          } finally {
+            await fh.close();
+          }
+        } catch {
+          // ignore unreadable entry files
+        }
+      }
+    }
+  };
+
+  await walk(knowledgeDir, "", 0);
+  return out;
+}
+
+export async function inspectRwikiCatalogAndPlan(
+  binPath: string,
+  workRoot: string,
+  options?: { onlyId?: string },
+): Promise<{
+  inspected: boolean;
+  catalogOrder: Record<string, number> | null;
+  planTasks: PlanTaskBrief[];
+  planModules: PlanModuleBrief[];
+  existsOnDisk: boolean;
+}> {
+  let catalogOrder: Record<string, number> | null = null;
+  let progressParsed = false;
+
+  try {
+    const progRes = await execRwiki(
+      binPath,
+      ["-C", workRoot, "--json", "progress"],
+      { timeoutMs: 4_000, allowNonZero: true },
+    );
+    if (progRes.exitCode === 0 && progRes.stdout.trim()) {
+      const parsed = parseJsonSafe<{
+        catalog_order?: Record<string, number>;
+      }>(progRes.stdout);
+      if (parsed) {
+        progressParsed = true;
+        if (parsed.catalog_order && typeof parsed.catalog_order === "object") {
+          const cleaned: Record<string, number> = {};
+          for (const [k, v] of Object.entries(parsed.catalog_order)) {
+            const n = Number(v);
+            if (k && Number.isFinite(n) && n > 0) {
+              cleaned[k] = Math.trunc(n);
+            }
+          }
+          if (Object.keys(cleaned).length > 0) {
+            catalogOrder = cleaned;
+          }
+        }
+      }
+    }
+  } catch {
+    // fall through
+  }
+
+  // Fast path: when checking a single --only ID that is already in catalog_order,
+  // skip invoking `rwiki plan` entirely.
+  if (
+    options?.onlyId &&
+    catalogOrder &&
+    Object.prototype.hasOwnProperty.call(catalogOrder, options.onlyId)
+  ) {
+    return {
+      inspected: true,
+      catalogOrder,
+      planTasks: [],
+      planModules: [],
+      existsOnDisk: false,
+    };
+  }
+
+  let planTasks: PlanTaskBrief[] = [];
+  let planModules: PlanModuleBrief[] = [];
+  let planParsed = false;
+
+  const [planRes, existsOnDisk] = await Promise.all([
+    execRwiki(binPath, ["-C", workRoot, "--json", "plan"], {
+      timeoutMs: 6_000,
+      allowNonZero: true,
+    }).catch(() => null),
+    options?.onlyId
+      ? entryExistsOnDisk(workRoot, options.onlyId)
+      : Promise.resolve(false),
+  ]);
+
+  if (planRes && planRes.exitCode === 0 && planRes.stdout.trim()) {
+    const parsed = parseJsonSafe<{
+      tasks?: Array<{ id?: string; action?: string }>;
+      modules?: Array<{ id?: string; dir?: string; scope?: string[] }>;
+    }>(planRes.stdout);
+    if (parsed) {
+      planParsed = true;
+      planTasks = (parsed.tasks ?? [])
+        .filter((t) => Boolean(t.id))
+        .map((t) => ({ id: String(t.id), action: String(t.action ?? "") }));
+      planModules = (parsed.modules ?? [])
+        .filter((m) => Boolean(m.id))
+        .map((m) => ({
+          id: String(m.id),
+          dir: String(m.dir ?? ""),
+          scope: m.scope,
+        }));
+    }
+  }
+
+  return {
+    inspected: progressParsed || planParsed,
+    catalogOrder,
+    planTasks,
+    planModules,
+    existsOnDisk,
+  };
+}
+
 function getReleaseTargetSuffix(): { suffix: string; isZip: boolean } | null {
   const osMap: Record<string, string> = {
     darwin: "darwin",
@@ -1303,7 +2144,7 @@ async function fetchWithTimeout(
   }
 }
 
-const FALLBACK_RWIKI_RELEASE_TAG = "v0.3.1";
+const FALLBACK_RWIKI_RELEASE_TAG = "v0.4.0";
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
 
 export function parseChecksumForAsset(
@@ -1545,6 +2386,41 @@ async function installViaGo(): Promise<{
     rwikiVersion: bin.version,
     message: `已通过 go install 安装 ${bin.version} 至 ${bin.path}`,
   };
+}
+
+export interface HooksLastAutoInput {
+  summary?: {
+    lastAuto?: { ok?: boolean; time?: string };
+    lastUpdate?: { time?: string };
+  };
+  pendingEvents?: number;
+}
+
+/**
+ * Determine whether the last auto-update should still be reported as failing.
+ * If a later full coverage update/generate (lastUpdate.time >= lastAuto.time)
+ * succeeded with zero pending events, the earlier auto-update failure is
+ * already resolved and should no longer keep the failure badge lit.
+ */
+export function resolveEffectiveLastAutoOk(
+  hooksJson: HooksLastAutoInput | null | undefined,
+): boolean | null {
+  const rawOk = hooksJson?.summary?.lastAuto?.ok;
+  if (typeof rawOk !== "boolean") return null;
+  if (rawOk) return true;
+  const pending =
+    typeof hooksJson?.pendingEvents === "number" ? hooksJson.pendingEvents : 0;
+  if (pending > 0) return false;
+  const autoMs = Date.parse(hooksJson?.summary?.lastAuto?.time ?? "");
+  const updateMs = Date.parse(hooksJson?.summary?.lastUpdate?.time ?? "");
+  if (
+    Number.isFinite(autoMs) &&
+    Number.isFinite(updateMs) &&
+    updateMs >= autoMs
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export async function installRwikiBinary(

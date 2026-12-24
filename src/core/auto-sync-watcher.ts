@@ -2,6 +2,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { publishGithubPagesNow } from "./github-pages-sync";
 import { pushGithubWikiNow } from "./github-wiki-sync";
+import { runGitSyncOrchestrate, runGitSyncPull } from "./git-sync";
 import { resolveRwikiStateDir } from "./stats";
 import {
   isWorkspaceIgnored,
@@ -13,6 +14,7 @@ import {
 const MAX_AUTO_JSON_BYTES = 64 * 1024;
 const DEFAULT_POLL_INTERVAL_MS = 5_000;
 const DEFAULT_INITIAL_DELAY_MS = 1_500;
+const DEFAULT_GENERIC_GIT_SYNC_INTERVAL_MS = 60_000;
 
 interface ParsedAutoResult {
   runId: string;
@@ -22,10 +24,21 @@ interface ParsedAutoResult {
 }
 
 export interface HookAutoSyncWatcherOptions {
-  pushWiki?: (rootPath: string) => Promise<{ ok: boolean; message: string }>;
-  publishPages?: (rootPath: string) => Promise<{ ok: boolean; message: string }>;
+  pushWiki?: (
+    rootPath: string,
+    meta?: { runId?: string },
+  ) => Promise<{ ok: boolean; message: string }>;
+  publishPages?: (
+    rootPath: string,
+    meta?: { runId?: string },
+  ) => Promise<{ ok: boolean; message: string }>;
+  gitSyncPull?: (rootPath: string) => Promise<{ ok: boolean; message: string }>;
+  gitSyncOrchestrate?: (
+    rootPath: string,
+  ) => Promise<{ ok: boolean; message: string }>;
   pollIntervalMs?: number;
   initialDelayMs?: number;
+  genericGitSyncIntervalMs?: number;
 }
 
 async function readAutoResult(rootPath: string): Promise<ParsedAutoResult | null> {
@@ -110,12 +123,21 @@ async function isExistingDir(dirPath: string): Promise<boolean> {
 export class HookAutoSyncWatcher {
   private readonly pushWiki: (
     rootPath: string,
+    meta?: { runId?: string },
   ) => Promise<{ ok: boolean; message: string }>;
   private readonly publishPages: (
+    rootPath: string,
+    meta?: { runId?: string },
+  ) => Promise<{ ok: boolean; message: string }>;
+  private readonly gitSyncPull: (
+    rootPath: string,
+  ) => Promise<{ ok: boolean; message: string }>;
+  private readonly gitSyncOrchestrate: (
     rootPath: string,
   ) => Promise<{ ok: boolean; message: string }>;
   private readonly pollIntervalMs: number;
   private readonly initialDelayMs: number;
+  private readonly genericGitSyncIntervalMs: number;
 
   private initialTimer: ReturnType<typeof setTimeout> | null = null;
   private intervalTimer: ReturnType<typeof setInterval> | null = null;
@@ -123,13 +145,33 @@ export class HookAutoSyncWatcher {
   private stopped = false;
   private readonly inFlight = new Set<string>();
   private readonly activeTasks = new Set<Promise<void>>();
+  private readonly lastGenericSyncAt = new Map<string, number>();
 
   constructor(options?: HookAutoSyncWatcherOptions) {
-    this.pushWiki = options?.pushWiki ?? ((rootPath) => pushGithubWikiNow(rootPath));
+    this.pushWiki =
+      options?.pushWiki ??
+      ((rootPath, meta) =>
+        pushGithubWikiNow(rootPath, {
+          trigger: "auto-hook",
+          runId: meta?.runId ?? null,
+        }));
     this.publishPages =
-      options?.publishPages ?? ((rootPath) => publishGithubPagesNow(rootPath));
+      options?.publishPages ??
+      ((rootPath, meta) =>
+        publishGithubPagesNow(rootPath, {
+          trigger: "auto-hook",
+          runId: meta?.runId ?? null,
+        }));
+    this.gitSyncPull =
+      options?.gitSyncPull ?? ((rootPath) => runGitSyncPull(rootPath));
+    this.gitSyncOrchestrate =
+      options?.gitSyncOrchestrate ??
+      ((rootPath) =>
+        runGitSyncOrchestrate(rootPath, { trigger: "auto-sync" }));
     this.pollIntervalMs = options?.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
     this.initialDelayMs = options?.initialDelayMs ?? DEFAULT_INITIAL_DELAY_MS;
+    this.genericGitSyncIntervalMs =
+      options?.genericGitSyncIntervalMs ?? DEFAULT_GENERIC_GIT_SYNC_INTERVAL_MS;
   }
 
   start(): void {
@@ -232,6 +274,31 @@ export class HookAutoSyncWatcher {
           }
         }
       }
+      const now = Date.now();
+      for (const [rootPath, gRec] of Object.entries(reg.gitSyncRoots ?? {})) {
+        if (this.stopped) break;
+        if (gRec.mode === "local") continue;
+        const shouldCheckRemote =
+          gRec.role === "publisher" && gRec.autoCheckRemote;
+        const shouldAutoPull =
+          !shouldCheckRemote && gRec.autoPull && gRec.mode === "git-branch";
+        if (!shouldCheckRemote && !shouldAutoPull) continue;
+        if (await isWorkspaceIgnored(rootPath)) continue;
+        if (!(await isExistingDir(rootPath))) continue;
+
+        const lastAt = this.lastGenericSyncAt.get(rootPath) ?? 0;
+        if (now - lastAt < this.genericGitSyncIntervalMs) continue;
+
+        const key = `${rootPath}::git-sync`;
+        if (this.inFlight.has(key)) continue;
+        this.lastGenericSyncAt.set(rootPath, now);
+        const task = this.runGenericGitSync(
+          key,
+          rootPath,
+          shouldCheckRemote ? "orchestrate" : "pull",
+        );
+        triggered.push(task);
+      }
       if (triggered.length > 0) {
         await Promise.allSettled(triggered);
       }
@@ -254,7 +321,7 @@ export class HookAutoSyncWatcher {
     const p = (async () => {
       try {
         if (target === "wiki") {
-          const res = await this.pushWiki(rootPath);
+          const res = await this.pushWiki(rootPath, { runId });
           if (!res.ok) {
             console.error(
               `[codex-plugin-repowiki] GitHub Wiki hook auto-push failed (${rootPath}, run=${runId}): ${res.message}`,
@@ -262,7 +329,7 @@ export class HookAutoSyncWatcher {
           }
           await markGithubWikiAutoPushRun(rootPath, runId);
         } else {
-          const res = await this.publishPages(rootPath);
+          const res = await this.publishPages(rootPath, { runId });
           if (!res.ok) {
             console.error(
               `[codex-plugin-repowiki] GitHub Pages hook auto-publish failed (${rootPath}, run=${runId}): ${res.message}`,
@@ -279,6 +346,42 @@ export class HookAutoSyncWatcher {
         } else {
           await markGithubPagesAutoPublishRun(rootPath, runId).catch(() => {});
         }
+      } finally {
+        this.inFlight.delete(key);
+      }
+    })();
+    this.activeTasks.add(p);
+    void p.finally(() => this.activeTasks.delete(p));
+    return p;
+  }
+
+  private runGenericGitSync(
+    key: string,
+    rootPath: string,
+    kind: "orchestrate" | "pull",
+  ): Promise<void> {
+    this.inFlight.add(key);
+    const p = (async () => {
+      try {
+        if (kind === "orchestrate") {
+          const res = await this.gitSyncOrchestrate(rootPath);
+          if (!res.ok) {
+            console.error(
+              `[codex-plugin-repowiki] generic Git auto-check sync failed (${rootPath}): ${res.message}`,
+            );
+          }
+        } else {
+          const res = await this.gitSyncPull(rootPath);
+          if (!res.ok) {
+            console.error(
+              `[codex-plugin-repowiki] generic Git auto-pull failed (${rootPath}): ${res.message}`,
+            );
+          }
+        }
+      } catch (err) {
+        console.error(
+          `[codex-plugin-repowiki] generic Git background sync (${kind}) error (${rootPath}): ${err instanceof Error ? err.message : String(err)}`,
+        );
       } finally {
         this.inFlight.delete(key);
       }

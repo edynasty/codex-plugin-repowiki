@@ -45,7 +45,7 @@ async function main() {
   const configDir = getConfigDir();
   const settingsStore = new LocalSettingsStore(path.join(configDir, "settings.json"));
   const jobs = new WikiJobManager();
-  attachPostJobAutoPublishHooks(jobs);
+  attachPostJobAutoPublishHooks(jobs, settingsStore);
   const autoSyncWatcher = new HookAutoSyncWatcher();
   autoSyncWatcher.start();
   const handlers = createHandlers(settingsStore, jobs, { autoSyncWatcher });
@@ -68,7 +68,7 @@ async function main() {
     const server = new McpServer({
       name: "repowiki",
       title: "RepoWiki",
-      version: "0.3.3",
+      version: "0.4.0",
       icons,
     });
 

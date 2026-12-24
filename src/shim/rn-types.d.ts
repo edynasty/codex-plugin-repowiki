@@ -128,6 +128,7 @@ declare module "react-native" {
   }
   export class ScrollView extends React.Component<ScrollViewProps> {
     scrollTo(options: { x?: number; y?: number; animated?: boolean }): void;
+    scrollToEnd(options?: { animated?: boolean }): void;
   }
 
   export interface TextInputProps extends ViewProps {

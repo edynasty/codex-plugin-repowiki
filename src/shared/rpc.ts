@@ -18,6 +18,22 @@ export const wikiPlanCountsSchema = z.object({
   drifted: z.number().int(),
 });
 
+export const wikiCatalogDriftModuleSchema = z.object({
+  id: z.string(),
+  dir: z.string(),
+  files: z.number().int(),
+});
+
+export const wikiCatalogDriftSchema = z.object({
+  uncoveredModules: z.array(wikiCatalogDriftModuleSchema),
+  obsoleteNodes: z.array(z.string()),
+  uncoveredFiles: z.number().int(),
+  totalCodeFiles: z.number().int(),
+  uncoveredPercent: z.number().int(),
+});
+
+export type WikiCatalogDrift = z.infer<typeof wikiCatalogDriftSchema>;
+
 export const projectWikiSummarySchema = z.object({
   rootPath: z.string(),
   exists: z.boolean(),
@@ -55,6 +71,7 @@ export const wikiCatalogEntrySchema = z.object({
   summary: z.string().optional(),
   basis: z.string().optional(),
   freshness: z.string().optional(),
+  preview: z.boolean().optional(),
 });
 
 export type WikiCatalogEntry = z.infer<typeof wikiCatalogEntrySchema>;
@@ -94,6 +111,8 @@ export const wikiOverviewRpc = defineRpc({
     initialized: z.boolean(),
     counts: wikiCountsSchema,
     plan: wikiPlanCountsSchema.nullable(),
+    hasProgressiveCatalog: z.boolean().optional(),
+    catalogDrift: wikiCatalogDriftSchema.nullable().optional(),
     intro: z.array(wikiCatalogEntrySchema),
     catalog: z.array(wikiCatalogGroupSchema),
     runs: z.array(wikiRunSummarySchema),
@@ -125,6 +144,15 @@ export const wikiSourceCitationSchema = z.object({
   current: z.string().optional(),
 });
 
+export const wikiRelatedEntrySchema = z.object({
+  id: z.string(),
+  status: z.enum(["existing", "planned", "covered", "unavailable"]),
+  targetEntryId: z.string().optional(),
+  targetTitle: z.string().optional(),
+});
+
+export type WikiRelatedEntry = z.infer<typeof wikiRelatedEntrySchema>;
+
 export const wikiReadRpc = defineRpc({
   name: "repowiki.read",
   input: z.object({
@@ -142,6 +170,7 @@ export const wikiReadRpc = defineRpc({
     managed: z.boolean(),
     tags: z.array(z.string()),
     related: z.array(z.string()),
+    relatedItems: z.array(wikiRelatedEntrySchema).optional(),
     origin: z
       .object({
         by: z.string().optional(),
@@ -207,12 +236,18 @@ export const wikiJobSnapshotSchema = z.object({
   jobId: z.string(),
   rootPath: z.string(),
   action: wikiActionSchema,
+  only: z.string().optional(),
   status: z.enum(["idle", "running", "succeeded", "failed", "cancelled"]),
   startedAt: z.string(),
   finishedAt: z.string().nullable(),
   exitCode: z.number().int().nullable(),
   summary: z.string(),
   outputTail: z.string(),
+  queued: z.boolean().optional(),
+  alreadyQueued: z.boolean().optional(),
+  alreadyRunning: z.boolean().optional(),
+  queuePosition: z.number().int().optional(),
+  queuedEntries: z.array(z.string()).optional(),
 });
 
 export type WikiJobSnapshot = z.infer<typeof wikiJobSnapshotSchema>;
@@ -228,6 +263,7 @@ export const wikiRunActionRpc = defineRpc({
     dryRun: z.boolean().optional(),
     only: z.string().optional(),
     replanCatalog: z.boolean().optional(),
+    evolveCatalog: z.boolean().optional(),
     autoGenerate: z.boolean().optional(),
     customPrompt: z.string().max(16_384).optional(),
   }),
@@ -307,18 +343,76 @@ export const wikiProgressSnapshotSchema = z.object({
 
 export type WikiProgressSnapshot = z.infer<typeof wikiProgressSnapshotSchema>;
 
+export const wikiRunEventUsageSchema = z.object({
+  inputTokens: z.number().int().default(0),
+  cachedInputTokens: z.number().int().default(0),
+  uncachedInputTokens: z.number().int().default(0),
+  cacheReadTokens: z.number().int().default(0),
+  cacheWriteTokens: z.number().int().default(0),
+  outputTokens: z.number().int().default(0),
+  reasoningTokens: z.number().int().default(0),
+  totalTokens: z.number().int().default(0),
+  tokenMetering: z.string().default(""),
+  estimated: z.boolean().default(false),
+});
+
+export const wikiRunEventCacheSchema = z.object({
+  telemetry: z.string().default(""),
+  coldStart: z.boolean().default(false),
+  hitRate: z.number().nullable().default(null),
+  cacheRead: z.number().int().default(0),
+  cacheWrite: z.number().int().default(0),
+  uncached: z.number().int().default(0),
+  anomaly: z.boolean().default(false),
+});
+
+export const wikiRunLogEventSchema = z.object({
+  sequence: z.number().int(),
+  timestamp: z.string(),
+  type: z.string(),
+  runId: z.string().default(""),
+  taskId: z.string().default(""),
+  workerId: z.string().default(""),
+  sessionId: z.string().default(""),
+  requestId: z.string().default(""),
+  invocationId: z.string().default(""),
+  turnId: z.string().default(""),
+  executor: z.string().default(""),
+  requestedModel: z.string().default(""),
+  observedModel: z.string().default(""),
+  reasoningEffort: z.string().default(""),
+  status: z.string().default(""),
+  durationMs: z.number().int().default(0),
+  errorCode: z.string().default(""),
+  httpStatus: z.number().int().default(0),
+  message: z.string().default(""),
+  toolName: z.string().default(""),
+  usage: wikiRunEventUsageSchema.nullable().default(null),
+  cache: wikiRunEventCacheSchema.nullable().default(null),
+  meta: z.record(z.string(), z.unknown()).optional(),
+});
+
+export type WikiRunLogEvent = z.infer<typeof wikiRunLogEventSchema>;
+
 export const wikiJobStatusRpc = defineRpc({
   name: "repowiki.job-status",
   input: z.object({
     rootPath: z.string(),
     language: z.string().optional(),
     includeRunLogs: z.boolean().optional(),
+    logRunId: z.string().optional(),
   }),
   output: z.object({
     job: wikiJobSnapshotSchema.nullable(),
     progress: wikiProgressSnapshotSchema.nullable(),
     catalogOrder: z.record(z.string(), z.number().int()).optional(),
     latestRunLogs: z.array(z.string()),
+    latestRunId: z.string().optional(),
+    latestRunEvents: z.array(wikiRunLogEventSchema).optional(),
+    latestRunTotalEvents: z.number().int().optional(),
+    serverUtcOffsetMinutes: z.number().int().optional(),
+    queuedEntries: z.array(z.string()).optional(),
+    lastCompletedAt: z.string().nullable().optional(),
   }),
 });
 
@@ -772,6 +866,39 @@ export const wikiAutoRunRecordSchema = z.object({
 
 export type WikiAutoRunRecord = z.infer<typeof wikiAutoRunRecordSchema>;
 
+export const wikiPushTargetSchema = z.enum([
+  "github-pages",
+  "github-wiki",
+  "git-sync",
+]);
+export type WikiPushTarget = z.infer<typeof wikiPushTargetSchema>;
+
+export const wikiPushTriggerSchema = z.enum([
+  "manual",
+  "auto-job",
+  "auto-hook",
+  "auto-sync",
+]);
+export type WikiPushTrigger = z.infer<typeof wikiPushTriggerSchema>;
+
+export const wikiPushHistoryRecordSchema = z.object({
+  id: z.string(),
+  time: z.string(),
+  target: wikiPushTargetSchema,
+  trigger: wikiPushTriggerSchema,
+  ok: z.boolean(),
+  changed: z.boolean().nullable().default(null),
+  pages: z.number().int().nullable().default(null),
+  branch: z.string().nullable().default(null),
+  commit: z.string().nullable().default(null),
+  url: z.string().nullable().default(null),
+  runId: z.string().nullable().default(null),
+  durationMs: z.number().int().nullable().default(null),
+  message: z.string(),
+});
+
+export type WikiPushHistoryRecord = z.infer<typeof wikiPushHistoryRecordSchema>;
+
 export const wikiTriggerHistoryRpc = defineRpc({
   name: "repowiki.trigger-history",
   input: z.object({
@@ -798,6 +925,7 @@ export const wikiTriggerHistoryRpc = defineRpc({
       .nullable(),
     events: z.array(wikiHookEventSchema),
     autoHistory: z.array(wikiAutoRunRecordSchema),
+    pushHistory: z.array(wikiPushHistoryRecordSchema).default([]),
     logTail: z.string(),
   }),
 });
@@ -1181,3 +1309,325 @@ export const wikiStatsRpc = defineRpc({
 });
 
 export type WikiStatsOutput = z.infer<typeof wikiStatsRpc.output>;
+
+// ─── Generic Git Wiki Sync, Branch Hooks, Conflict Resolution & Preview ───
+
+export const gitSyncModeSchema = z.enum(["local", "in-repo", "git-branch"]);
+export type GitSyncMode = z.infer<typeof gitSyncModeSchema>;
+
+export const gitSyncTargetTypeSchema = z.enum([
+  "same-repo-branch",
+  "external-repo",
+]);
+export type GitSyncTargetType = z.infer<typeof gitSyncTargetTypeSchema>;
+
+export const gitSyncRoleSchema = z.enum(["reader", "maintainer", "publisher"]);
+export type GitSyncRole = z.infer<typeof gitSyncRoleSchema>;
+
+export const gitSyncEffectiveConfigSchema = z.object({
+  mode: gitSyncModeSchema,
+  targetType: gitSyncTargetTypeSchema,
+  remote: z.string(),
+  remoteUrl: z.string(),
+  branch: z.string(),
+  sourceBranch: z.string(),
+  hookBranches: z.array(z.string()),
+  role: gitSyncRoleSchema,
+  autoPull: z.boolean(),
+  autoUpdate: z.boolean(),
+  autoEvolve: z.boolean(),
+  autoPush: z.boolean(),
+  autoCheckRemote: z.boolean(),
+  autoCommitInRepo: z.boolean(),
+  excludeLocally: z.boolean(),
+});
+
+export type GitSyncEffectiveConfig = z.infer<
+  typeof gitSyncEffectiveConfigSchema
+>;
+
+export const gitSyncStatusReportSchema = z.object({
+  wikiStorage: z.string(),
+  wikiRemote: z.string().default(""),
+  wikiBranch: z.string().default(""),
+  remoteHost: z.string().default(""),
+  sourceBranch: z.string().default(""),
+  sourceCommit: z.string().default(""),
+  currentBranch: z.string().default(""),
+  currentCommit: z.string().default(""),
+  onSourceBranch: z.boolean().default(true),
+  role: z.string().default("maintainer"),
+  status: z.string().default("synced"),
+  pages: z.number().int().default(0),
+  behindCommits: z.number().int().default(0),
+  divergedCommits: z.number().int().default(0),
+  affectedPages: z.number().int().default(0),
+  affectedEntries: z.array(z.string()).default([]),
+  newModules: z.number().int().default(0),
+  changedFiles: z.array(z.string()).default([]),
+  forceRegenerate: z.array(z.string()).default([]),
+  previewEntries: z.array(z.string()).default([]),
+  localModified: z.boolean().default(false),
+  remoteUpdateAvailable: z.boolean().default(false),
+  mergeInProgress: z.boolean().default(false),
+  conflictedFiles: z.array(z.string()).default([]),
+  updating: z.boolean().default(false),
+  remoteCommit: z.string().default(""),
+  manifestGeneratedAt: z.string().default(""),
+  catalogVersion: z.number().int().default(0),
+});
+
+export type GitSyncStatusReport = z.infer<typeof gitSyncStatusReportSchema>;
+
+export const gitMergeStatusSchema = z.object({
+  currentBranch: z.string().default(""),
+  mergeDriverInstalled: z.boolean().default(false),
+  gitattributesConfigured: z.boolean().default(false),
+  mergeInProgress: z.boolean().default(false),
+  conflictedManaged: z.array(z.string()).default([]),
+  conflictedUnmanaged: z.array(z.string()).default([]),
+  conflictedMetadata: z.array(z.string()).default([]),
+  forceRegenerate: z.array(z.string()).default([]),
+});
+
+export type GitMergeStatus = z.infer<typeof gitMergeStatusSchema>;
+
+export const gitManualConflictSchema = z.object({
+  path: z.string(),
+  entryId: z.string().default(""),
+  title: z.string().default(""),
+  base: z.string().default(""),
+  ours: z.string().default(""),
+  theirs: z.string().default(""),
+  current: z.string().default(""),
+});
+
+export type GitManualConflict = z.infer<typeof gitManualConflictSchema>;
+
+export const gitSyncHistoryCommitSchema = z.object({
+  sha: z.string(),
+  shortSha: z.string(),
+  date: z.string(),
+  author: z.string(),
+  message: z.string(),
+});
+
+export type GitSyncHistoryCommit = z.infer<typeof gitSyncHistoryCommitSchema>;
+
+export const gitSyncMigrationCheckSchema = z.object({
+  currentMode: z.string(),
+  targetMode: z.string(),
+  trackedWikiFiles: z.array(z.string()).default([]),
+  dirtyWikiFiles: z.array(z.string()).default([]),
+  suggestedCommands: z.array(z.string()).default([]),
+  warnings: z.array(z.string()).default([]),
+  safe: z.boolean(),
+});
+
+export type GitSyncMigrationCheck = z.infer<typeof gitSyncMigrationCheckSchema>;
+
+export const wikiGitSyncStatusRpc = defineRpc({
+  name: "repowiki.git-sync-status",
+  input: z.object({
+    rootPath: z.string().min(1),
+    checkRemote: z.boolean().optional(),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    report: gitSyncStatusReportSchema.nullable(),
+    error: z.string().nullable(),
+  }),
+});
+
+export const wikiGitSyncConfigGetRpc = defineRpc({
+  name: "repowiki.git-sync-config-get",
+  input: z.object({
+    rootPath: z.string().min(1),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    config: gitSyncEffectiveConfigSchema.nullable(),
+    remotes: z.array(z.string()).default([]),
+    remoteHost: z.string().default(""),
+    repoLabel: z.string().default(""),
+    currentBranch: z.string().default(""),
+    mergeStatus: gitMergeStatusSchema.nullable(),
+    error: z.string().nullable(),
+  }),
+});
+
+export const wikiGitSyncConfigSaveRpc = defineRpc({
+  name: "repowiki.git-sync-config-save",
+  input: z.object({
+    rootPath: z.string().min(1),
+    config: gitSyncEffectiveConfigSchema,
+    applyHooks: z.boolean().optional(),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    config: gitSyncEffectiveConfigSchema.nullable(),
+    hookWarning: z.string().default(""),
+    error: z.string().nullable(),
+  }),
+});
+
+export const wikiGitSyncTestRpc = defineRpc({
+  name: "repowiki.git-sync-test",
+  input: z.object({
+    rootPath: z.string().min(1),
+    mode: gitSyncModeSchema.optional(),
+    targetType: gitSyncTargetTypeSchema.optional(),
+    remote: z.string().optional(),
+    remoteUrl: z.string().optional(),
+    branch: z.string().optional(),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    remoteUrl: z.string().default(""),
+    branch: z.string().default(""),
+    branchExists: z.boolean().default(false),
+    message: z.string(),
+  }),
+});
+
+export const wikiGitSyncPullRpc = defineRpc({
+  name: "repowiki.git-sync-pull",
+  input: z.object({
+    rootPath: z.string().min(1),
+    force: z.boolean().optional(),
+    dryRun: z.boolean().optional(),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    mode: z.string().default(""),
+    remoteCommit: z.string().default(""),
+    updatedFiles: z.array(z.string()).default([]),
+    removedFiles: z.array(z.string()).default([]),
+    conflicts: z.array(z.string()).default([]),
+    preservedLocal: z.array(z.string()).default([]),
+    message: z.string(),
+  }),
+});
+
+export const wikiGitSyncPushRpc = defineRpc({
+  name: "repowiki.git-sync-push",
+  input: z.object({
+    rootPath: z.string().min(1),
+    dryRun: z.boolean().optional(),
+    message: z.string().optional(),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    mode: z.string().default(""),
+    commit: z.string().default(""),
+    branch: z.string().default(""),
+    filesPushed: z.number().int().default(0),
+    preservedRemote: z.array(z.string()).default([]),
+    conflicts: z.array(z.string()).default([]),
+    message: z.string(),
+  }),
+});
+
+export const wikiGitSyncRunRpc = defineRpc({
+  name: "repowiki.git-sync-run",
+  input: z.object({
+    rootPath: z.string().min(1),
+    dryRun: z.boolean().optional(),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    mode: z.string().default(""),
+    role: z.string().default(""),
+    message: z.string(),
+  }),
+});
+
+export const wikiGitSyncHistoryRpc = defineRpc({
+  name: "repowiki.git-sync-history",
+  input: z.object({
+    rootPath: z.string().min(1),
+    limit: z.number().int().min(1).max(100).optional(),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    mode: z.string().default(""),
+    branch: z.string().default(""),
+    commits: z.array(gitSyncHistoryCommitSchema).default([]),
+    error: z.string().nullable(),
+  }),
+});
+
+export const wikiGitSyncMigrateCheckRpc = defineRpc({
+  name: "repowiki.git-sync-migrate-check",
+  input: z.object({
+    rootPath: z.string().min(1),
+    targetMode: gitSyncModeSchema,
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    check: gitSyncMigrationCheckSchema.nullable(),
+    error: z.string().nullable(),
+  }),
+});
+
+export const wikiGitSyncPreviewRpc = defineRpc({
+  name: "repowiki.git-sync-preview",
+  input: z.object({
+    rootPath: z.string().min(1),
+    action: z.enum(["status", "generate", "clean"]),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    branch: z.string().default(""),
+    sourceBranch: z.string().default(""),
+    divergedCommits: z.number().int().default(0),
+    affectedEntries: z.array(z.string()).default([]),
+    changedFiles: z.array(z.string()).default([]),
+    previewEntries: z.array(z.string()).default([]),
+    published: z.number().int().default(0),
+    message: z.string(),
+  }),
+});
+
+export const wikiGitMergeStatusRpc = defineRpc({
+  name: "repowiki.git-merge-status",
+  input: z.object({
+    rootPath: z.string().min(1),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    status: gitMergeStatusSchema.nullable(),
+    error: z.string().nullable(),
+  }),
+});
+
+export const wikiGitMergeSetupRpc = defineRpc({
+  name: "repowiki.git-merge-setup",
+  input: z.object({
+    rootPath: z.string().min(1),
+    uninstall: z.boolean().optional(),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    status: gitMergeStatusSchema.nullable(),
+    message: z.string(),
+  }),
+});
+
+export const wikiGitMergeResolveRpc = defineRpc({
+  name: "repowiki.git-merge-resolve",
+  input: z.object({
+    rootPath: z.string().min(1),
+    applyPath: z.string().optional(),
+    content: z.string().optional(),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    resolved: z.array(z.string()).default([]),
+    forceRegenerate: z.array(z.string()).default([]),
+    manualRequired: z.array(gitManualConflictSchema).default([]),
+    needsUpdate: z.boolean().default(false),
+    applied: z.string().optional(),
+    message: z.string(),
+  }),
+});

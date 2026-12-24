@@ -27,14 +27,14 @@ import { getDefaultGenerationPrompt } from "../../src/shared/rpc";
 import { repowikiSettingsSchema } from "../../src/shared/settings";
 
 describe("v0.3.1 feature parity & security hardening", () => {
-  it("registers all 40 RPCs including assistant, stats, triggers, ignore, and GitHub publish", async () => {
+  it("registers all 53 RPCs including assistant, stats, triggers, ignore, GitHub publish, and generic Git sync", async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "codex-rwiki-v031-disp-"));
     const store = new LocalSettingsStore(path.join(dir, "settings.json"));
     const jobs = new WikiJobManager();
     const dispatcher = createRpcDispatcher(createHandlers(store, jobs));
     const names = new Set(dispatcher.names());
 
-    expect(names.size).toBe(40);
+    expect(names.size).toBe(53);
     for (const expected of [
       "repowiki.ignored-workspaces-set",
       "repowiki.trigger-history",
