@@ -35466,7 +35466,7 @@ async function fetchWithTimeout(url2, headers, timeoutMs) {
     clearTimeout(timer);
   }
 }
-var FALLBACK_RWIKI_RELEASE_TAG = "v0.4.0";
+var FALLBACK_RWIKI_RELEASE_TAG = "v0.4.1";
 var SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
 function parseChecksumForAsset(checksumText, assetName) {
   for (const rawLine of checksumText.split(/\r?\n/)) {
@@ -47661,7 +47661,7 @@ async function main() {
     const server = new McpServer({
       name: "repowiki",
       title: "RepoWiki",
-      version: "0.4.0",
+      version: "0.4.1",
       icons
     });
     registerRepoWikiServer({
