@@ -38825,13 +38825,24 @@ function normalizeEffectiveConfig(raw) {
 async function getGitSyncStatus(rootPath, options) {
   try {
     const bin = await resolveBin(options?.rwikiPath);
-    const args = ["-C", rootPath, "--json", "sync", "status"];
-    if (options?.checkRemote) args.push("--remote");
-    const res = await execRwiki(bin, args, {
+    const baseArgs = ["-C", rootPath, "--json", "sync", "status"];
+    if (options?.checkRemote) baseArgs.push("--remote");
+    const fastArgs = [...baseArgs, "--fast"];
+    let res = await execRwiki(bin, fastArgs, {
       cwd: rootPath,
-      timeoutMs: options?.checkRemote ? 25e3 : 12e3,
+      timeoutMs: options?.checkRemote ? 35e3 : 25e3,
       allowNonZero: true
     });
+    if (res.exitCode !== 0 && /unknown flag.*--fast|flag provided but not defined: -+fast/i.test(
+      `${res.stderr}
+${res.stdout}`
+    )) {
+      res = await execRwiki(bin, baseArgs, {
+        cwd: rootPath,
+        timeoutMs: 45e3,
+        allowNonZero: true
+      });
+    }
     const parsed = parseJsonSafe(res.stdout);
     if (res.exitCode !== 0 || !parsed) {
       return {
