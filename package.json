@@ -41,6 +41,8 @@
     "assets/",
     "README.md",
     "README.zh-CN.md",
+    "PRIVACY.md",
+    "TERMS.md",
     "LICENSE"
   ],
   "scripts": {
@@ -50,6 +52,7 @@
     "build:web": "vite build --mode web",
     "build:shadow": "vite build --mode shadow",
     "build:plugin": "node scripts/build-plugin.mjs",
+    "package:codex": "npm run build:plugin && node scripts/package-submission.mjs",
     "build": "npm run build:node && npm run build:web && npm run build:shadow && npm run build:plugin && node -e \"const fs=require('node:fs'); fs.chmodSync('dist/cli.js', 0o755);\"",
     "prepare": "npm run build",
     "prepublishOnly": "npm run typecheck && npm test && npm run build"

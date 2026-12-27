@@ -36,9 +36,11 @@ It embeds the full [RepoWiki (`rwiki`)](https://github.com/edynasty/RepoWiki) kn
 Requires **Codex CLI** + **Codex Desktop `26.1204+`** and **Node.js >= 20**.
 
 ```bash
-codex plugin marketplace add edynasty/codex-plugin-repowiki
+codex plugin marketplace add edynasty/codex-plugin-repowiki --ref main --sparse plugin --sparse .agents
 codex plugin add repowiki@repowiki
 ```
+
+To build a validated `.zip` package ready for the OpenAI Codex Plugin Directory (`developers.openai.com/plugins`), run `npm run package:codex` — see [docs/CODEX_SUBMISSION.md](./docs/CODEX_SUBMISSION.md).
 
 Or via `npx` (runs the two commands above automatically):
 

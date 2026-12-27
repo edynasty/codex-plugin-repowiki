@@ -36,9 +36,11 @@
 要求 **Codex CLI** + **Codex Desktop `26.1204+`** 以及 **Node.js >= 20**。
 
 ```bash
-codex plugin marketplace add edynasty/codex-plugin-repowiki
+codex plugin marketplace add edynasty/codex-plugin-repowiki --ref main --sparse plugin --sparse .agents
 codex plugin add repowiki@repowiki
 ```
+
+如需打包上传至 OpenAI 官方插件目录（`developers.openai.com/plugins`），运行 `npm run package:codex` 生成并校验提交包，详见 [docs/CODEX_SUBMISSION.md](./docs/CODEX_SUBMISSION.md)。
 
 或使用 `npx` 一键执行上述两步安装：
 
