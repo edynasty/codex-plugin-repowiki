@@ -15,8 +15,11 @@
     "category": "Developer Tools",
     "capabilities": ["Interactive", "Read", "Write"],
     "composerIcon": "./assets/icon.svg",
+    "composerIconDark": "./assets/icon-dark.svg",
     "logo": "./assets/icon.svg",
     "logoDark": "./assets/icon-dark.svg",
+    "brandColor": "#059669",
+    "brandColorDark": "#34D399",
     "defaultPrompt": ["@RepoWiki open the repository knowledge base."],
     "websiteURL": "https://github.com/edynasty/codex-plugin-repowiki"
   }

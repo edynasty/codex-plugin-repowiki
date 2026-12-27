@@ -1,4 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M12 7v14" />
-  <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="rw-light-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#EFF3F8" />
+    </linearGradient>
+    <linearGradient id="rw-light-accent" x1="18" y1="22" x2="30" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#rw-light-bg)" stroke="#CBD5E1" stroke-width="2" />
+  <!-- Left page subtle emerald tint -->
+  <path d="M13 19.5C13 18.119 14.119 17 15.5 17H26C29.314 17 32 19.686 32 23V46.5C30.4 44.8 28.2 43.8 25.6 43.8H15.5C14.119 43.8 13 42.681 13 41.3V19.5Z" fill="#10B981" fill-opacity="0.12" />
+  <!-- Open codex outer frame -->
+  <path d="M32 23C32 19.686 29.314 17 26 17H15.5C14.119 17 13 18.119 13 19.5V41.3C13 42.681 14.119 43.8 15.5 43.8H25.6C28.2 43.8 30.4 44.8 32 46.5C33.6 44.8 35.8 43.8 38.4 43.8H48.5C49.881 43.8 51 42.681 51 41.3V19.5C51 18.119 49.881 17 48.5 17H38C34.686 17 32 19.686 32 23Z" stroke="#18181B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Center spine -->
+  <path d="M32 23V46.5" stroke="#18181B" stroke-width="2.8" stroke-linecap="round" />
+  <!-- Left page: repository git branch motif -->
+  <path d="M20.5 25.5V36.5" stroke="url(#rw-light-accent)" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M20.5 32.5C20.5 30 22.3 29.5 24.8 29.5H25.5" stroke="url(#rw-light-accent)" stroke-width="2.5" stroke-linecap="round" />
+  <circle cx="20.5" cy="24.5" r="2.35" fill="#059669" />
+  <circle cx="20.5" cy="37" r="2.35" fill="#059669" />
+  <circle cx="26.2" cy="29.5" r="2.35" fill="#10B981" />
+  <!-- Right page: structured knowledge lines -->
+  <path d="M37.5 25.5H45.5" stroke="#059669" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M37.5 31.5H45.5" stroke="#52525B" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M37.5 37H42.8" stroke="#52525B" stroke-width="2.4" stroke-linecap="round" />
 </svg>

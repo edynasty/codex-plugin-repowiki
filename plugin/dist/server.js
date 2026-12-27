@@ -33930,13 +33930,16 @@ async function resolveRwikiBinary(overridePath, options) {
         candidatePaths.push(path5.join(dir, binName));
       }
     }
-    candidatePaths.push(path5.join(home, "go", "bin", binName));
     if (isWindows()) {
       const localAppData = process.env.LOCALAPPDATA || path5.join(home, "AppData", "Local");
-      candidatePaths.push(path5.join(localAppData, "rwiki", binName));
+      candidatePaths.push(
+        path5.join(localAppData, "rwiki", binName),
+        path5.join(home, "go", "bin", binName)
+      );
     } else {
       candidatePaths.push(
         path5.join(home, ".local", "bin", binName),
+        path5.join(home, "go", "bin", binName),
         "/opt/homebrew/bin/rwiki",
         "/usr/local/bin/rwiki"
       );
@@ -35502,12 +35505,64 @@ function verifyArchiveSha256(archiveBuf, checksumText, assetName) {
   return { ok: true, sha256: actualHash };
 }
 var RELEASE_TAG_RE = /^v?[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/;
+var SEMVER_EXTRACT_RE = /\bv?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?\b/;
 function isValidReleaseTag(tag) {
   return RELEASE_TAG_RE.test(tag);
 }
-async function resolveLatestReleaseTag() {
+function parseRwikiSemver(raw) {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return null;
+  const match = trimmed.match(SEMVER_EXTRACT_RE);
+  if (!match) return null;
+  const major2 = Number.parseInt(match[1], 10);
+  const minor = Number.parseInt(match[2], 10);
+  const patch = Number.parseInt(match[3], 10);
+  if (!Number.isFinite(major2) || !Number.isFinite(minor) || !Number.isFinite(patch)) {
+    return null;
+  }
+  const prerelease = match[4] ? match[4].split(".").filter(Boolean) : [];
+  const normalized = `${major2}.${minor}.${patch}${prerelease.length > 0 ? `-${prerelease.join(".")}` : ""}`;
+  return { major: major2, minor, patch, prerelease, normalized };
+}
+function compareRwikiSemver(a, b) {
+  if (a.major !== b.major) return a.major < b.major ? -1 : 1;
+  if (a.minor !== b.minor) return a.minor < b.minor ? -1 : 1;
+  if (a.patch !== b.patch) return a.patch < b.patch ? -1 : 1;
+  if (a.prerelease.length === 0 && b.prerelease.length === 0) return 0;
+  if (a.prerelease.length === 0) return 1;
+  if (b.prerelease.length === 0) return -1;
+  const len = Math.max(a.prerelease.length, b.prerelease.length);
+  for (let i = 0; i < len; i++) {
+    const aId = a.prerelease[i];
+    const bId = b.prerelease[i];
+    if (aId === void 0) return -1;
+    if (bId === void 0) return 1;
+    if (aId === bId) continue;
+    const aNum = /^\d+$/.test(aId) ? Number.parseInt(aId, 10) : null;
+    const bNum = /^\d+$/.test(bId) ? Number.parseInt(bId, 10) : null;
+    if (aNum !== null && bNum !== null) {
+      return aNum < bNum ? -1 : 1;
+    }
+    if (aNum !== null) return -1;
+    if (bNum !== null) return 1;
+    return aId < bId ? -1 : 1;
+  }
+  return 0;
+}
+function isRwikiUpdateAvailable(installedVersion, latestTagOrVersion) {
+  const installed = parseRwikiSemver(installedVersion);
+  const latest = parseRwikiSemver(latestTagOrVersion);
+  if (!installed || !latest) return false;
+  return compareRwikiSemver(latest, installed) > 0;
+}
+var LATEST_RELEASE_CACHE_TTL_MS = 15 * 6e4;
+var latestReleaseCache = null;
+function invalidateLatestReleaseCache() {
+  latestReleaseCache = null;
+}
+async function resolveLatestReleaseTag(timeoutMs = 15e3) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15e3);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const resp = await fetch(
       "https://github.com/edynasty/RepoWiki/releases/latest",
@@ -35523,17 +35578,85 @@ async function resolveLatestReleaseTag() {
     if (match?.[1]) {
       const decoded = decodeURIComponent(match[1]);
       if (isValidReleaseTag(decoded)) {
-        return decoded;
+        return { tag: decoded, fromFallback: false };
       }
     }
-    return FALLBACK_RWIKI_RELEASE_TAG;
+    return { tag: FALLBACK_RWIKI_RELEASE_TAG, fromFallback: true };
   } catch {
-    return FALLBACK_RWIKI_RELEASE_TAG;
+    return { tag: FALLBACK_RWIKI_RELEASE_TAG, fromFallback: true };
   } finally {
     clearTimeout(timer);
   }
 }
-async function installFromGithubRelease() {
+async function checkLatestRwikiRelease(options) {
+  if (!options?.force && latestReleaseCache && latestReleaseCache.expiresAt > Date.now()) {
+    return latestReleaseCache.value;
+  }
+  const { tag, fromFallback } = await resolveLatestReleaseTag(options?.timeoutMs ?? 5e3);
+  const parsed = parseRwikiSemver(tag);
+  const latestVersion = parsed ? parsed.normalized : tag.replace(/^v/, "");
+  const value = {
+    latestTag: tag,
+    latestVersion,
+    releaseUrl: `https://github.com/edynasty/RepoWiki/releases/tag/${encodeURIComponent(tag)}`,
+    checkedAt: Date.now(),
+    fromFallback
+  };
+  latestReleaseCache = {
+    value,
+    expiresAt: Date.now() + (fromFallback ? 6e4 : LATEST_RELEASE_CACHE_TTL_MS)
+  };
+  return value;
+}
+async function getRwikiStatus(options) {
+  const [bin, latest] = await Promise.all([
+    resolveRwikiBinary(options?.overridePath, {
+      bypassCache: Boolean(options?.bypassBinaryCache || options?.forceCheck)
+    }),
+    checkLatestRwikiRelease({ force: Boolean(options?.forceCheck) })
+  ]);
+  const updateAvailable = bin.available && isRwikiUpdateAvailable(bin.version, latest.latestTag);
+  return {
+    available: bin.available,
+    path: bin.path,
+    version: bin.version,
+    latestTag: latest.latestTag,
+    latestVersion: latest.latestVersion,
+    releaseUrl: latest.releaseUrl,
+    updateAvailable,
+    checkedAt: latest.checkedAt,
+    fromFallback: latest.fromFallback,
+    error: bin.available ? null : `rwiki binary not found (${bin.path})`
+  };
+}
+function isPathInsideDir(targetPath, parentDir) {
+  const rel = path5.relative(path5.resolve(parentDir), path5.resolve(targetPath));
+  return Boolean(rel) && !rel.startsWith("..") && !path5.isAbsolute(rel);
+}
+async function resolveReleaseInstallTarget(binName, currentBinPath) {
+  const defaultDir = getDefaultInstallDir();
+  const trimmed = (currentBinPath ?? "").trim();
+  if (trimmed && path5.basename(trimmed) === binName) {
+    try {
+      const home = os5.homedir();
+      const resolvedBin = path5.resolve(trimmed);
+      const binDir = path5.dirname(resolvedBin);
+      if (isPathInsideDir(resolvedBin, home)) {
+        const [binStat, dirStat] = await Promise.all([
+          fs5.lstat(resolvedBin),
+          fs5.lstat(binDir)
+        ]);
+        if (!binStat.isSymbolicLink() && binStat.isFile() && !dirStat.isSymbolicLink() && dirStat.isDirectory()) {
+          await fs5.access(binDir, fsConstants.W_OK);
+          return { installDir: binDir, finalPath: resolvedBin };
+        }
+      }
+    } catch {
+    }
+  }
+  return { installDir: defaultDir, finalPath: path5.join(defaultDir, binName) };
+}
+async function installFromGithubRelease(options) {
   const target = getReleaseTargetSuffix();
   if (!target) {
     return {
@@ -35543,7 +35666,7 @@ async function installFromGithubRelease() {
       message: `\u6682\u4E0D\u652F\u6301\u5F53\u524D\u5E73\u53F0\u9884\u7F16\u8BD1\u5305 (${process.platform}/${process.arch})`
     };
   }
-  const tag = await resolveLatestReleaseTag();
+  const { tag } = await resolveLatestReleaseTag();
   if (!isValidReleaseTag(tag)) {
     throw new Error(`\u65E0\u6548\u7684 Release \u6807\u7B7E: ${tag}`);
   }
@@ -35622,13 +35745,15 @@ async function installFromGithubRelease() {
     if (!relBin || relBin.startsWith("..") || path5.isAbsolute(relBin)) {
       throw new Error(`\u89E3\u538B\u51FA\u7684 ${binName} \u89E3\u6790\u5230\u89E3\u538B\u76EE\u5F55\u4E4B\u5916\uFF0C\u5DF2\u62D2\u7EDD\u5B89\u88C5`);
     }
-    const installDir = getDefaultInstallDir();
+    const { installDir, finalPath } = await resolveReleaseInstallTarget(
+      binName,
+      options?.currentBinPath
+    );
     await fs5.mkdir(installDir, { recursive: true });
     const installDirStat = await fs5.lstat(installDir);
     if (installDirStat.isSymbolicLink() || !installDirStat.isDirectory()) {
       throw new Error(`\u5B89\u88C5\u76EE\u5F55\u4E0D\u662F\u6709\u6548\u76EE\u5F55\u6216\u4E3A\u7B26\u53F7\u94FE\u63A5: ${installDir}`);
     }
-    const finalPath = path5.join(installDir, binName);
     const stagingPath = path5.join(installDir, `.${binName}.tmp-${process.pid}-${Date.now()}`);
     await fs5.copyFile(realExtractedBin, stagingPath);
     if (!isWindows()) {
@@ -35684,12 +35809,15 @@ function resolveEffectiveLastAutoOk(hooksJson) {
   }
   return false;
 }
-async function installRwikiBinary(method = "release") {
+async function installRwikiBinary(method = "release", options) {
   invalidateRwikiBinaryCache();
   if (method === "release") {
     try {
-      const res = await installFromGithubRelease();
+      const res = await installFromGithubRelease({
+        currentBinPath: options?.currentBinPath
+      });
       invalidateRwikiBinaryCache();
+      invalidateLatestReleaseCache();
       return { ...res, method: "github-release" };
     } catch (err) {
       return {
@@ -35704,6 +35832,7 @@ async function installRwikiBinary(method = "release") {
   try {
     const res = await installViaGo();
     invalidateRwikiBinaryCache();
+    invalidateLatestReleaseCache();
     return { ...res, method: "go-install" };
   } catch (err) {
     return {
@@ -44649,6 +44778,15 @@ ${readRes.stdout}`.includes("no-drift")) {
       const cancelled = await jobManager.cancelJob(jobKey);
       return { cancelled };
     },
+    async rwikiStatus(input) {
+      const settings = await readCurrentSettings(settingsHandle);
+      const overridePath = input.rwikiPathOverride ?? settings.rwikiPath;
+      return getRwikiStatus({
+        overridePath,
+        forceCheck: Boolean(input.forceCheck),
+        bypassBinaryCache: Boolean(input.forceCheck)
+      });
+    },
     async configInspect(input) {
       const settings = await readCurrentSettings(settingsHandle);
       const binOverride = input.rwikiPathOverride ?? settings.rwikiPath;
@@ -44657,12 +44795,23 @@ ${readRes.stdout}`.includes("no-drift")) {
       const envKeyPresent = Boolean(
         keyEnvName && env[keyEnvName] && env[keyEnvName].trim().length > 0
       );
-      const bin = await resolveRwikiBinary(binOverride);
+      const [bin, latest] = await Promise.all([
+        resolveRwikiBinary(binOverride, {
+          bypassCache: Boolean(input.forceCheck)
+        }),
+        checkLatestRwikiRelease({ force: Boolean(input.forceCheck) })
+      ]);
+      const updateAvailable = bin.available && isRwikiUpdateAvailable(bin.version, latest.latestTag);
       if (!bin.available) {
         return {
           rwikiAvailable: false,
           rwikiPath: bin.path,
           rwikiVersion: "",
+          rwikiLatestTag: latest.latestTag,
+          rwikiLatestVersion: latest.latestVersion,
+          rwikiReleaseUrl: latest.releaseUrl,
+          rwikiUpdateAvailable: false,
+          rwikiCheckFromFallback: latest.fromFallback,
           configPath: "",
           configExists: false,
           defaultExecutor: "",
@@ -44695,6 +44844,11 @@ ${readRes.stdout}`.includes("no-drift")) {
         rwikiAvailable: true,
         rwikiPath: bin.path,
         rwikiVersion: bin.version,
+        rwikiLatestTag: latest.latestTag,
+        rwikiLatestVersion: latest.latestVersion,
+        rwikiReleaseUrl: latest.releaseUrl,
+        rwikiUpdateAvailable: updateAvailable,
+        rwikiCheckFromFallback: latest.fromFallback,
         configPath: parsed?.path || configPath,
         configExists,
         defaultExecutor: parsed?.defaultExecutor || parsed?.executor || "",
@@ -44982,7 +45136,22 @@ ${res.stdout}`.includes("default executor")) {
       };
     },
     async installRwiki(input) {
-      return installRwikiBinary(input.method ?? "release");
+      const settings = await readCurrentSettings(settingsHandle);
+      const currentBin = await resolveRwikiBinary(settings.rwikiPath, {
+        bypassCache: true
+      });
+      const res = await installRwikiBinary(input.method ?? "release", {
+        currentBinPath: currentBin.available ? currentBin.path : void 0
+      });
+      if (res.ok && res.rwikiPath) {
+        const postBin = await resolveRwikiBinary(settings.rwikiPath, {
+          bypassCache: true
+        });
+        if ((!postBin.available || path15.resolve(postBin.path) !== path15.resolve(res.rwikiPath)) && typeof settingsHandle.update === "function") {
+          await settingsHandle.update({ rwikiPath: res.rwikiPath }).catch(() => void 0);
+        }
+      }
+      return res;
     },
     async codexProviders(_input) {
       try {
@@ -45694,12 +45863,18 @@ var wikiConfigInspectRpc = defineRpc({
   name: "repowiki.config-inspect",
   input: external_exports.object({
     rwikiPathOverride: external_exports.string().optional(),
-    apiKeyEnvOverride: external_exports.string().optional()
+    apiKeyEnvOverride: external_exports.string().optional(),
+    forceCheck: external_exports.boolean().optional()
   }),
   output: external_exports.object({
     rwikiAvailable: external_exports.boolean(),
     rwikiPath: external_exports.string(),
     rwikiVersion: external_exports.string(),
+    rwikiLatestTag: external_exports.string().optional(),
+    rwikiLatestVersion: external_exports.string().optional(),
+    rwikiReleaseUrl: external_exports.string().optional(),
+    rwikiUpdateAvailable: external_exports.boolean().optional(),
+    rwikiCheckFromFallback: external_exports.boolean().optional(),
     configPath: external_exports.string(),
     configExists: external_exports.boolean(),
     defaultExecutor: external_exports.string(),
@@ -45708,6 +45883,25 @@ var wikiConfigInspectRpc = defineRpc({
     envKeyName: external_exports.string(),
     envKeyPresentInDaemon: external_exports.boolean(),
     rawError: external_exports.string().nullable()
+  })
+});
+var wikiRwikiStatusRpc = defineRpc({
+  name: "repowiki.rwiki-status",
+  input: external_exports.object({
+    rwikiPathOverride: external_exports.string().optional(),
+    forceCheck: external_exports.boolean().optional()
+  }),
+  output: external_exports.object({
+    available: external_exports.boolean(),
+    path: external_exports.string(),
+    version: external_exports.string(),
+    latestTag: external_exports.string(),
+    latestVersion: external_exports.string(),
+    releaseUrl: external_exports.string(),
+    updateAvailable: external_exports.boolean(),
+    checkedAt: external_exports.number(),
+    fromFallback: external_exports.boolean(),
+    error: external_exports.string().nullable()
   })
 });
 var wikiConfigSyncRpc = defineRpc({
@@ -46779,6 +46973,7 @@ function createRpcDispatcher(handlers) {
     { def: wikiJobStatusRpc, handler: handlers.jobStatus },
     { def: wikiCancelJobRpc, handler: handlers.cancelJob },
     { def: wikiConfigInspectRpc, handler: handlers.configInspect },
+    { def: wikiRwikiStatusRpc, handler: handlers.rwikiStatus },
     { def: wikiConfigSyncRpc, handler: handlers.configSync },
     { def: wikiExportRpc, handler: handlers.exportWiki },
     { def: wikiHooksToggleRpc, handler: handlers.hooksToggle },
@@ -47201,6 +47396,7 @@ async function listMergedProjects(codexHome) {
 // src/mcp/register.ts
 var REPOWIKI_GLOBAL_UI_URI = "ui://repowiki/global-v1";
 var REPOWIKI_THREAD_UI_URI = "ui://repowiki/thread-v1";
+var REPOWIKI_SETTINGS_UI_URI = "ui://repowiki/settings-v1";
 function jsonToolResult(data) {
   return {
     content: [
@@ -47242,6 +47438,7 @@ function registerRepoWikiServer(opts) {
     dispatcher,
     html,
     icons,
+    toolIcons = icons,
     codexHome,
     title = "RepoWiki"
   } = opts;
@@ -47256,7 +47453,7 @@ function registerRepoWikiServer(opts) {
       title,
       description: "Open the RepoWiki knowledge base browser across your Codex projects.",
       inputSchema: external_exports.object({}),
-      icons,
+      icons: toolIcons,
       annotations: READONLY_ANNOTATIONS,
       _meta: uiMeta([{ type: "global" }], REPOWIKI_GLOBAL_UI_URI, true)
     },
@@ -47274,7 +47471,7 @@ function registerRepoWikiServer(opts) {
       title: `${title} Panel`,
       description: "Open RepoWiki in a side panel beside the current conversation.",
       inputSchema: external_exports.object({}),
-      icons,
+      icons: toolIcons,
       annotations: READONLY_ANNOTATIONS,
       _meta: uiMeta([{ type: "thread" }], REPOWIKI_THREAD_UI_URI, false)
     },
@@ -47284,6 +47481,51 @@ function registerRepoWikiServer(opts) {
         surface: "thread",
         projectCount: projects.length
       });
+    }
+  );
+  server.registerTool(
+    "repowiki.setup",
+    {
+      title: "rwiki CLI \u68C0\u6D4B / \u5B89\u88C5 / \u5347\u7EA7",
+      description: "Inspect installed rwiki CLI version, check GitHub Releases for updates, and install or upgrade rwiki.",
+      inputSchema: external_exports.object({}),
+      icons: toolIcons,
+      annotations: READONLY_ANNOTATIONS,
+      _meta: {
+        ui: { resourceUri: REPOWIKI_SETTINGS_UI_URI, visibility: ["app"] },
+        "openai/iconStyle": "monochrome"
+      }
+    },
+    async () => {
+      try {
+        const status = await dispatcher.dispatch("repowiki.rwiki-status", {
+          forceCheck: true
+        });
+        return jsonToolResult({ surface: "settings", rwiki: status });
+      } catch (err) {
+        return errorToolResult(err);
+      }
+    }
+  );
+  server.registerTool(
+    "repowiki.rwikiStatus",
+    {
+      title: "rwiki CLI Status",
+      description: "Check whether rwiki CLI is installed, report its version and path, and check GitHub Releases for available upgrades.",
+      inputSchema: external_exports.object({
+        forceCheck: external_exports.boolean().optional()
+      }),
+      annotations: READONLY_ANNOTATIONS
+    },
+    async ({ forceCheck }) => {
+      try {
+        const status = await dispatcher.dispatch("repowiki.rwiki-status", {
+          ...forceCheck ? { forceCheck: true } : {}
+        });
+        return jsonToolResult({ rwiki: status });
+      } catch (err) {
+        return errorToolResult(err);
+      }
     }
   );
   server.registerTool(
@@ -47447,7 +47689,7 @@ function registerRepoWikiServer(opts) {
         rwikiPath: {
           schema: external_exports.string(),
           title: "rwiki CLI Path",
-          description: "Leave blank to auto-detect rwiki from PATH or ~/go/bin."
+          description: "Leave blank to auto-detect rwiki from PATH, ~/.local/bin, or ~/go/bin."
         },
         concurrency: {
           schema: external_exports.number().int().min(1).max(16),
@@ -47463,9 +47705,21 @@ function registerRepoWikiServer(opts) {
       layout: [
         {
           kind: "group",
-          title: "Runtime",
+          title: "rwiki CLI",
           items: [
             { kind: "property", property: "rwikiPath" },
+            {
+              kind: "tool",
+              tool: "repowiki.setup",
+              title: "rwiki CLI Check / Install / Upgrade",
+              description: "Auto-detect installed rwiki CLI, check GitHub Releases for updates, and install or upgrade with SHA-256 verification."
+            }
+          ]
+        },
+        {
+          kind: "group",
+          title: "Runtime",
+          items: [
             { kind: "property", property: "concurrency" },
             { kind: "property", property: "agentCitationEnabled" }
           ]
@@ -47473,7 +47727,14 @@ function registerRepoWikiServer(opts) {
         {
           kind: "group",
           title: "Workspace",
-          items: [{ kind: "tool", tool: "repowiki.browse" }]
+          items: [
+            {
+              kind: "tool",
+              tool: "repowiki.browse",
+              title: "Open RepoWiki",
+              description: "Launch the RepoWiki knowledge base browser."
+            }
+          ]
         }
       ],
       read: async () => {
@@ -47573,17 +47834,20 @@ function registerRepoWikiServer(opts) {
   } catch {
   }
   const readUiResource = async (uri, surface) => {
-    const preferredDisplayMode = surface === "thread" ? "fullscreen" : "inline";
     const meta3 = {
-      preferredDisplayMode,
-      availableDisplayModes: [preferredDisplayMode]
+      preferredDisplayMode: "fullscreen",
+      availableDisplayModes: ["fullscreen", "inline"]
     };
+    const initialView = surface === "settings" ? "settings" : "wiki";
     return {
       contents: [
         {
           uri: uri.href,
           mimeType: "text/html;profile=mcp-app",
-          text: html.replace("<html", `<html data-surface="${surface}"`),
+          text: html.replace(
+            "<html",
+            `<html data-surface="${surface}" data-initial-view="${initialView}"`
+          ),
           _meta: {
             "openai/ui": meta3,
             ui: {
@@ -47600,7 +47864,8 @@ function registerRepoWikiServer(opts) {
   };
   for (const [surface, resourceUri] of [
     ["global", REPOWIKI_GLOBAL_UI_URI],
-    ["thread", REPOWIKI_THREAD_UI_URI]
+    ["thread", REPOWIKI_THREAD_UI_URI],
+    ["settings", REPOWIKI_SETTINGS_UI_URI]
   ]) {
     server.registerResource(
       `repowiki-${surface}`,
@@ -47612,13 +47877,15 @@ function registerRepoWikiServer(opts) {
 }
 
 // src/mcp/server.ts
-var FALLBACK_ICON_LIGHT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>';
-var FALLBACK_ICON_DARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#F3F4F6" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>';
-async function loadIcons() {
+var FALLBACK_ICON_LIGHT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><rect x="3" y="3" width="58" height="58" rx="15" fill="#F4F6F8" stroke="#E2E8F0" stroke-width="2"/><path d="M13 19.5C13 18.119 14.119 17 15.5 17H26C29.314 17 32 19.686 32 23V46.5C30.4 44.8 28.2 43.8 25.6 43.8H15.5C14.119 43.8 13 42.681 13 41.3V19.5Z" fill="#059669" fill-opacity="0.12"/><path d="M32 23C32 19.686 29.314 17 26 17H15.5C14.119 17 13 18.119 13 19.5V41.3C13 42.681 14.119 43.8 15.5 43.8H25.6C28.2 43.8 30.4 44.8 32 46.5C33.6 44.8 35.8 43.8 38.4 43.8H48.5C49.881 43.8 51 42.681 51 41.3V19.5C51 18.119 49.881 17 48.5 17H38C34.686 17 32 19.686 32 23Z" stroke="#18181B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 23V46.5" stroke="#18181B" stroke-width="2.8" stroke-linecap="round"/><path d="M20.5 25.5V36.5" stroke="#059669" stroke-width="2.5" stroke-linecap="round"/><path d="M20.5 32.5C20.5 30 22.3 29.5 24.8 29.5H25.5" stroke="#059669" stroke-width="2.5" stroke-linecap="round"/><circle cx="20.5" cy="24.5" r="2.3" fill="#059669"/><circle cx="20.5" cy="37" r="2.3" fill="#059669"/><circle cx="26.2" cy="29.5" r="2.3" fill="#059669"/><path d="M37.5 25.5H45.5" stroke="#059669" stroke-width="2.6" stroke-linecap="round"/><path d="M37.5 31.5H45.5" stroke="#52525B" stroke-width="2.4" stroke-linecap="round"/><path d="M37.5 37H42.8" stroke="#52525B" stroke-width="2.4" stroke-linecap="round"/></svg>';
+var FALLBACK_ICON_DARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><rect x="3" y="3" width="58" height="58" rx="15" fill="#20232A" stroke="#333842" stroke-width="2"/><path d="M13 19.5C13 18.119 14.119 17 15.5 17H26C29.314 17 32 19.686 32 23V46.5C30.4 44.8 28.2 43.8 25.6 43.8H15.5C14.119 43.8 13 42.681 13 41.3V19.5Z" fill="#34D399" fill-opacity="0.16"/><path d="M32 23C32 19.686 29.314 17 26 17H15.5C14.119 17 13 18.119 13 19.5V41.3C13 42.681 14.119 43.8 15.5 43.8H25.6C28.2 43.8 30.4 44.8 32 46.5C33.6 44.8 35.8 43.8 38.4 43.8H48.5C49.881 43.8 51 42.681 51 41.3V19.5C51 18.119 49.881 17 48.5 17H38C34.686 17 32 19.686 32 23Z" stroke="#F4F4F5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 23V46.5" stroke="#F4F4F5" stroke-width="2.8" stroke-linecap="round"/><path d="M20.5 25.5V36.5" stroke="#34D399" stroke-width="2.5" stroke-linecap="round"/><path d="M20.5 32.5C20.5 30 22.3 29.5 24.8 29.5H25.5" stroke="#34D399" stroke-width="2.5" stroke-linecap="round"/><circle cx="20.5" cy="24.5" r="2.3" fill="#34D399"/><circle cx="20.5" cy="37" r="2.3" fill="#34D399"/><circle cx="26.2" cy="29.5" r="2.3" fill="#34D399"/><path d="M37.5 25.5H45.5" stroke="#34D399" stroke-width="2.6" stroke-linecap="round"/><path d="M37.5 31.5H45.5" stroke="#A1A1AA" stroke-width="2.4" stroke-linecap="round"/><path d="M37.5 37H42.8" stroke="#A1A1AA" stroke-width="2.4" stroke-linecap="round"/></svg>';
+var FALLBACK_MONO_ICON_LIGHT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M12 6.8C12 5.25 10.75 4 9.2 4H3.5C2.95 4 2.5 4.45 2.5 5V17.4C2.5 17.95 2.95 18.4 3.5 18.4H9.1C10.35 18.4 11.4 18.95 12 19.9C12.6 18.95 13.65 18.4 14.9 18.4H20.5C21.05 18.4 21.5 17.95 21.5 17.4V5C21.5 4.45 21.05 4 20.5 4H14.8C13.25 4 12 5.25 12 6.8Z" stroke="#18181B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 6.8V19.9" stroke="#18181B" stroke-width="1.7" stroke-linecap="round"/><path d="M6.4 8.7V14.2" stroke="#18181B" stroke-width="1.5" stroke-linecap="round"/><path d="M6.4 12.1C6.4 10.95 7.2 10.6 8.6 10.6" stroke="#18181B" stroke-width="1.5" stroke-linecap="round"/><circle cx="6.4" cy="8.2" r="1.2" fill="#18181B"/><circle cx="6.4" cy="14.5" r="1.2" fill="#18181B"/><circle cx="8.9" cy="10.6" r="1.2" fill="#18181B"/><path d="M14.8 9.2H18.4" stroke="#18181B" stroke-width="1.6" stroke-linecap="round"/><path d="M14.8 12.5H18.4" stroke="#18181B" stroke-width="1.5" stroke-linecap="round"/><path d="M14.8 15.4H17.2" stroke="#18181B" stroke-width="1.5" stroke-linecap="round"/></svg>';
+var FALLBACK_MONO_ICON_DARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M12 6.8C12 5.25 10.75 4 9.2 4H3.5C2.95 4 2.5 4.45 2.5 5V17.4C2.5 17.95 2.95 18.4 3.5 18.4H9.1C10.35 18.4 11.4 18.95 12 19.9C12.6 18.95 13.65 18.4 14.9 18.4H20.5C21.05 18.4 21.5 17.95 21.5 17.4V5C21.5 4.45 21.05 4 20.5 4H14.8C13.25 4 12 5.25 12 6.8Z" stroke="#F4F4F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 6.8V19.9" stroke="#F4F4F5" stroke-width="1.7" stroke-linecap="round"/><path d="M6.4 8.7V14.2" stroke="#F4F4F5" stroke-width="1.5" stroke-linecap="round"/><path d="M6.4 12.1C6.4 10.95 7.2 10.6 8.6 10.6" stroke="#F4F4F5" stroke-width="1.5" stroke-linecap="round"/><circle cx="6.4" cy="8.2" r="1.2" fill="#F4F4F5"/><circle cx="6.4" cy="14.5" r="1.2" fill="#F4F4F5"/><circle cx="8.9" cy="10.6" r="1.2" fill="#F4F4F5"/><path d="M14.8 9.2H18.4" stroke="#F4F4F5" stroke-width="1.6" stroke-linecap="round"/><path d="M14.8 12.5H18.4" stroke="#F4F4F5" stroke-width="1.5" stroke-linecap="round"/><path d="M14.8 15.4H17.2" stroke="#F4F4F5" stroke-width="1.5" stroke-linecap="round"/></svg>';
+async function loadThemedIconPair(lightRel, darkRel, lightFallback, darkFallback) {
   return Promise.all(
     ["light", "dark"].map(async (theme) => {
-      const rel = theme === "dark" ? "../assets/icon-dark.svg" : "../assets/icon.svg";
-      const fallback = theme === "dark" ? FALLBACK_ICON_DARK : FALLBACK_ICON_LIGHT;
+      const rel = theme === "dark" ? darkRel : lightRel;
+      const fallback = theme === "dark" ? darkFallback : lightFallback;
       let svg = fallback;
       try {
         svg = await readFile17(new URL(rel, import.meta.url), "utf8");
@@ -47635,8 +47902,19 @@ async function loadIcons() {
   );
 }
 async function main() {
-  const [icons, html] = await Promise.all([
-    loadIcons(),
+  const [icons, toolIcons, html] = await Promise.all([
+    loadThemedIconPair(
+      "../assets/icon.svg",
+      "../assets/icon-dark.svg",
+      FALLBACK_ICON_LIGHT,
+      FALLBACK_ICON_DARK
+    ),
+    loadThemedIconPair(
+      "../assets/composer-icon.svg",
+      "../assets/composer-icon-dark.svg",
+      FALLBACK_MONO_ICON_LIGHT,
+      FALLBACK_MONO_ICON_DARK
+    ),
     readFile17(new URL("./app.html", import.meta.url), "utf8")
   ]);
   const configDir = getConfigDir();
@@ -47669,7 +47947,8 @@ async function main() {
       settingsStore,
       dispatcher,
       html,
-      icons
+      icons,
+      toolIcons
     });
     return server;
   });

@@ -17,6 +17,7 @@ import type { RepoWikiSettingsValues } from "../shared/settings";
 
 export const REPOWIKI_GLOBAL_UI_URI = "ui://repowiki/global-v1";
 export const REPOWIKI_THREAD_UI_URI = "ui://repowiki/thread-v1";
+export const REPOWIKI_SETTINGS_UI_URI = "ui://repowiki/settings-v1";
 
 export interface RegisterRepoWikiServerOptions {
   server: Pick<McpServer, "registerTool" | "registerResource" | "server">;
@@ -24,6 +25,7 @@ export interface RegisterRepoWikiServerOptions {
   dispatcher: RpcDispatcher;
   html: string;
   icons: Icon[];
+  toolIcons?: Icon[];
   codexHome?: string;
   title?: string;
 }
@@ -74,6 +76,7 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
     dispatcher,
     html,
     icons,
+    toolIcons = icons,
     codexHome,
     title = "RepoWiki",
   } = opts;
@@ -97,7 +100,7 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
       title,
       description: "Open the RepoWiki knowledge base browser across your Codex projects.",
       inputSchema: z.object({}),
-      icons,
+      icons: toolIcons,
       annotations: READONLY_ANNOTATIONS,
       _meta: uiMeta([{ type: "global" }], REPOWIKI_GLOBAL_UI_URI, true),
     },
@@ -117,7 +120,7 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
       title: `${title} Panel`,
       description: "Open RepoWiki in a side panel beside the current conversation.",
       inputSchema: z.object({}),
-      icons,
+      icons: toolIcons,
       annotations: READONLY_ANNOTATIONS,
       _meta: uiMeta([{ type: "thread" }], REPOWIKI_THREAD_UI_URI, false),
     },
@@ -127,6 +130,56 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
         surface: "thread",
         projectCount: projects.length,
       });
+    },
+  );
+
+  // 2b. rwiki CLI Setup / Upgrade Entrypoint (launched directly from Codex Plugin Settings)
+  server.registerTool(
+    "repowiki.setup",
+    {
+      title: "rwiki CLI 检测 / 安装 / 升级",
+      description:
+        "Inspect installed rwiki CLI version, check GitHub Releases for updates, and install or upgrade rwiki.",
+      inputSchema: z.object({}),
+      icons: toolIcons,
+      annotations: READONLY_ANNOTATIONS,
+      _meta: {
+        ui: { resourceUri: REPOWIKI_SETTINGS_UI_URI, visibility: ["app"] as const },
+        "openai/iconStyle": "monochrome",
+      },
+    },
+    async () => {
+      try {
+        const status = (await dispatcher.dispatch("repowiki.rwiki-status", {
+          forceCheck: true,
+        })) as Record<string, unknown>;
+        return jsonToolResult({ surface: "settings", rwiki: status });
+      } catch (err) {
+        return errorToolResult(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "repowiki.rwikiStatus",
+    {
+      title: "rwiki CLI Status",
+      description:
+        "Check whether rwiki CLI is installed, report its version and path, and check GitHub Releases for available upgrades.",
+      inputSchema: z.object({
+        forceCheck: z.boolean().optional(),
+      }),
+      annotations: READONLY_ANNOTATIONS,
+    },
+    async ({ forceCheck }) => {
+      try {
+        const status = (await dispatcher.dispatch("repowiki.rwiki-status", {
+          ...(forceCheck ? { forceCheck: true } : {}),
+        })) as Record<string, unknown>;
+        return jsonToolResult({ rwiki: status });
+      } catch (err) {
+        return errorToolResult(err);
+      }
     },
   );
 
@@ -304,7 +357,8 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
         rwikiPath: {
           schema: z.string(),
           title: "rwiki CLI Path",
-          description: "Leave blank to auto-detect rwiki from PATH or ~/go/bin.",
+          description:
+            "Leave blank to auto-detect rwiki from PATH, ~/.local/bin, or ~/go/bin.",
         },
         concurrency: {
           schema: z.number().int().min(1).max(16),
@@ -314,15 +368,29 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
         agentCitationEnabled: {
           schema: z.boolean(),
           title: "Manage ~/.codex/AGENTS.md citation block",
-          description: "Opt-in: inject RepoWiki lookup instructions into ~/.codex/AGENTS.md.",
+          description:
+            "Opt-in: inject RepoWiki lookup instructions into ~/.codex/AGENTS.md.",
         },
       },
       layout: [
         {
           kind: "group",
-          title: "Runtime",
+          title: "rwiki CLI",
           items: [
             { kind: "property", property: "rwikiPath" },
+            {
+              kind: "tool",
+              tool: "repowiki.setup",
+              title: "rwiki CLI Check / Install / Upgrade",
+              description:
+                "Auto-detect installed rwiki CLI, check GitHub Releases for updates, and install or upgrade with SHA-256 verification.",
+            },
+          ],
+        },
+        {
+          kind: "group",
+          title: "Runtime",
+          items: [
             { kind: "property", property: "concurrency" },
             { kind: "property", property: "agentCitationEnabled" },
           ],
@@ -330,7 +398,14 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
         {
           kind: "group",
           title: "Workspace",
-          items: [{ kind: "tool", tool: "repowiki.browse" }],
+          items: [
+            {
+              kind: "tool",
+              tool: "repowiki.browse",
+              title: "Open RepoWiki",
+              description: "Launch the RepoWiki knowledge base browser.",
+            },
+          ],
         },
       ],
       read: async () => {
@@ -463,18 +538,24 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
   }
 
   // 7. MCP App UI Resources (served inside Codex/ChatGPT sandboxed iframe)
-  const readUiResource = async (uri: URL, surface: "global" | "thread") => {
-    const preferredDisplayMode = surface === "thread" ? "fullscreen" : "inline";
+  const readUiResource = async (
+    uri: URL,
+    surface: "global" | "thread" | "settings",
+  ) => {
     const meta: OpenAIUiResourceMetadata = {
-      preferredDisplayMode,
-      availableDisplayModes: [preferredDisplayMode],
+      preferredDisplayMode: "fullscreen",
+      availableDisplayModes: ["fullscreen", "inline"],
     };
+    const initialView = surface === "settings" ? "settings" : "wiki";
     return {
       contents: [
         {
           uri: uri.href,
           mimeType: "text/html;profile=mcp-app",
-          text: html.replace("<html", `<html data-surface="${surface}"`),
+          text: html.replace(
+            "<html",
+            `<html data-surface="${surface}" data-initial-view="${initialView}"`,
+          ),
           _meta: {
             "openai/ui": meta,
             ui: {
@@ -493,6 +574,7 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
   for (const [surface, resourceUri] of [
     ["global", REPOWIKI_GLOBAL_UI_URI],
     ["thread", REPOWIKI_THREAD_UI_URI],
+    ["settings", REPOWIKI_SETTINGS_UI_URI],
   ] as const) {
     server.registerResource(
       `repowiki-${surface}`,

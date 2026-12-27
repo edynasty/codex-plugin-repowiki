@@ -1,9 +1,11 @@
+import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { spawn } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { parseCliArgs, resolveDefaultPluginSource } from "../../src/cli";
 import {
   REPOWIKI_GLOBAL_UI_URI,
+  REPOWIKI_SETTINGS_UI_URI,
   REPOWIKI_THREAD_UI_URI,
 } from "../../src/mcp/register";
 import { McpAppTransport, type McpAppInvoker } from "../../src/shim/transport";
@@ -238,11 +240,12 @@ describe("Bundled Native Codex Plugin MCP Server (stdio e2e)", () => {
       expect(toolsRes.error).toBeUndefined();
       const tools = (toolsRes.result?.tools ?? []) as Array<{
         name: string;
+        icons?: Array<{ src?: string; theme?: string; mimeType?: string }>;
         _meta?: Record<string, unknown>;
       }>;
       const byName = new Map(tools.map((t) => [t.name, t]));
 
-      // 1. Global sidebar + thread side-panel MCP Extensions entrypoints
+      // 1. Global sidebar + thread side-panel + rwiki setup MCP Extensions entrypoints
       const browse = byName.get("repowiki.browse");
       expect(browse).toBeDefined();
       expect((browse?._meta?.ui as { resourceUri?: string; visibility?: string[] })?.resourceUri).toBe(
@@ -251,6 +254,7 @@ describe("Bundled Native Codex Plugin MCP Server (stdio e2e)", () => {
       expect((browse?._meta?.["openai/ui"] as { entrypoints?: Array<{ type: string }> })?.entrypoints).toEqual([
         { type: "global" },
       ]);
+      expect(browse?.icons?.map((i) => i.theme)).toEqual(["light", "dark"]);
 
       const panel = byName.get("repowiki.panel");
       expect(panel).toBeDefined();
@@ -259,7 +263,13 @@ describe("Bundled Native Codex Plugin MCP Server (stdio e2e)", () => {
         { type: "thread" },
       ]);
 
-      // 2. App-only bridge tools & model-callable wiki tools
+      const setup = byName.get("repowiki.setup");
+      expect(setup).toBeDefined();
+      expect((setup?._meta?.ui as { resourceUri?: string; visibility?: string[] })?.resourceUri).toBe(
+        REPOWIKI_SETTINGS_UI_URI,
+      );
+
+      // 2. App-only bridge tools & model-callable wiki/rwiki tools
       for (const expectedTool of [
         "repowiki.rpc",
         "repowiki.getSettings",
@@ -268,11 +278,13 @@ describe("Bundled Native Codex Plugin MCP Server (stdio e2e)", () => {
         "repowiki.overview",
         "repowiki.search",
         "repowiki.read",
+        "repowiki.rwikiStatus",
+        "repowiki.setup",
       ]) {
         expect(byName.has(expectedTool)).toBe(true);
       }
 
-      // 3. UI resources return full self-contained MCP App HTML
+      // 3. UI resources return full self-contained MCP App HTML with fullscreen display mode
       const globalResource = await client.request("resources/read", {
         uri: REPOWIKI_GLOBAL_UI_URI,
       });
@@ -281,10 +293,17 @@ describe("Bundled Native Codex Plugin MCP Server (stdio e2e)", () => {
         uri: string;
         mimeType?: string;
         text?: string;
+        _meta?: Record<string, unknown>;
       }>;
       expect(globalContents[0]?.mimeType).toBe("text/html;profile=mcp-app");
       expect(globalContents[0]?.text).toContain('data-surface="global"');
+      expect(globalContents[0]?.text).toContain('data-initial-view="wiki"');
+      expect(globalContents[0]?.text).toContain('name="color-scheme"');
       expect(globalContents[0]?.text).toContain("<script>");
+      expect(globalContents[0]?._meta?.["openai/ui"]).toEqual({
+        preferredDisplayMode: "fullscreen",
+        availableDisplayModes: ["fullscreen", "inline"],
+      });
 
       const threadResource = await client.request("resources/read", {
         uri: REPOWIKI_THREAD_UI_URI,
@@ -292,8 +311,62 @@ describe("Bundled Native Codex Plugin MCP Server (stdio e2e)", () => {
       expect(threadResource.error).toBeUndefined();
       const threadContents = (threadResource.result?.contents ?? []) as Array<{
         text?: string;
+        _meta?: Record<string, unknown>;
       }>;
       expect(threadContents[0]?.text).toContain('data-surface="thread"');
+      expect(threadContents[0]?._meta?.["openai/ui"]).toEqual({
+        preferredDisplayMode: "fullscreen",
+        availableDisplayModes: ["fullscreen", "inline"],
+      });
+
+      const settingsResource = await client.request("resources/read", {
+        uri: REPOWIKI_SETTINGS_UI_URI,
+      });
+      expect(settingsResource.error).toBeUndefined();
+      const settingsContents = (settingsResource.result?.contents ?? []) as Array<{
+        text?: string;
+        _meta?: Record<string, unknown>;
+      }>;
+      expect(settingsContents[0]?.text).toContain('data-surface="settings"');
+      expect(settingsContents[0]?.text).toContain('data-initial-view="settings"');
+      expect(settingsContents[0]?._meta?.["openai/ui"]).toEqual({
+        preferredDisplayMode: "fullscreen",
+        availableDisplayModes: ["fullscreen", "inline"],
+      });
+
+      // 3b. Native Codex Plugin Settings schema includes rwiki CLI group & setup tool
+      const nativeSettingsRead = await client.request("tools/call", {
+        name: "settings.read",
+        arguments: {},
+      });
+      expect(nativeSettingsRead.error).toBeUndefined();
+      const nativeLayout = (
+        nativeSettingsRead.result?.structuredContent as {
+          layout?: Array<{ title?: string; items?: Array<{ kind?: string; tool?: string }> }>;
+        }
+      )?.layout;
+      expect(nativeLayout?.some((g) => g.title === "rwiki CLI")).toBe(true);
+      expect(
+        nativeLayout?.some((g) =>
+          g.items?.some((item) => item.kind === "tool" && item.tool === "repowiki.setup"),
+        ),
+      ).toBe(true);
+
+      // 3c. rwikiStatus tool executes cleanly over stdio
+      const rwikiStatusRes = await client.request("tools/call", {
+        name: "repowiki.rwikiStatus",
+        arguments: {},
+      });
+      expect(rwikiStatusRes.error).toBeUndefined();
+      expect((rwikiStatusRes.result?.isError as boolean | undefined) ?? false).toBe(false);
+      const rwikiStatusData = (
+        rwikiStatusRes.result?.structuredContent as {
+          rwiki?: { available?: boolean; latestTag?: string; updateAvailable?: boolean };
+        }
+      )?.rwiki;
+      expect(typeof rwikiStatusData?.available).toBe("boolean");
+      expect(typeof rwikiStatusData?.latestTag).toBe("string");
+      expect(typeof rwikiStatusData?.updateAvailable).toBe("boolean");
 
       // 4. Bridge tools execute cleanly over stdio
       const settingsRes = await client.request("tools/call", {
@@ -352,5 +425,44 @@ describe("Bundled Native Codex Plugin MCP Server (stdio e2e)", () => {
     }
 
     expect(client.stderr).not.toContain("fatal");
+  });
+
+  it("ships theme-adaptive plugin manifest icons for both light and dark Codex themes", async () => {
+    const pluginRoot = path.resolve(import.meta.dirname, "..", "..", "plugin");
+    const manifest = JSON.parse(
+      await fs.readFile(path.join(pluginRoot, ".codex-plugin", "plugin.json"), "utf8"),
+    ) as {
+      interface?: {
+        logo?: string;
+        logoDark?: string;
+        composerIcon?: string;
+        composerIconDark?: string;
+        brandColor?: string;
+        brandColorDark?: string;
+      };
+    };
+
+    expect(manifest.interface?.logo).toBe("./assets/icon.svg");
+    expect(manifest.interface?.logoDark).toBe("./assets/icon-dark.svg");
+    expect(manifest.interface?.composerIcon).toBe("./assets/icon.svg");
+    expect(manifest.interface?.composerIconDark).toBe("./assets/icon-dark.svg");
+    expect(manifest.interface?.brandColor).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    expect(manifest.interface?.brandColorDark).toMatch(/^#[0-9A-Fa-f]{6}$/);
+
+    const [lightLogo, darkLogo, lightComposer, darkComposer] = await Promise.all([
+      fs.readFile(path.join(pluginRoot, "assets", "icon.svg"), "utf8"),
+      fs.readFile(path.join(pluginRoot, "assets", "icon-dark.svg"), "utf8"),
+      fs.readFile(path.join(pluginRoot, "assets", "composer-icon.svg"), "utf8"),
+      fs.readFile(path.join(pluginRoot, "assets", "composer-icon-dark.svg"), "utf8"),
+    ]);
+
+    expect(lightLogo).toContain("#18181B");
+    expect(lightLogo).toContain("#059669");
+    expect(lightLogo).not.toContain("prefers-color-scheme");
+    expect(darkLogo).toContain("#F4F4F5");
+    expect(darkLogo).toContain("#34D399");
+    expect(lightComposer).toContain("#18181B");
+    expect(lightComposer).not.toContain("prefers-color-scheme");
+    expect(darkComposer).toContain("#F4F4F5");
   });
 });

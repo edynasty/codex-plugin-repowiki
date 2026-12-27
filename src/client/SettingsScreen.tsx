@@ -199,9 +199,15 @@ export function RepoWikiSettingsScreen({ theme }: PluginSurfaceProps) {
     }
   }, [settingsState, hydratedRevision]);
 
+  const [forceCheckSeq, setForceCheckSeq] = useState(0);
+
   const inspectQuery = useQuery({
-    queryKey: ["repowiki", "config", "inspect", draft.rwikiPath],
-    queryFn: () => inspectConfig({ rwikiPathOverride: draft.rwikiPath }),
+    queryKey: ["repowiki", "config", "inspect", draft.rwikiPath, forceCheckSeq],
+    queryFn: () =>
+      inspectConfig({
+        rwikiPathOverride: draft.rwikiPath,
+        forceCheck: forceCheckSeq > 0,
+      }),
     staleTime: 10_000,
   });
 
@@ -418,12 +424,26 @@ export function RepoWikiSettingsScreen({ theme }: PluginSurfaceProps) {
   }
 
   const envInfo = inspectQuery.data;
+  const latestTag = envInfo?.rwikiLatestTag || (envInfo?.rwikiLatestVersion ? `v${envInfo.rwikiLatestVersion}` : "");
+  const upgradeAvailable = Boolean(envInfo?.rwikiAvailable && envInfo?.rwikiUpdateAvailable && latestTag);
   const statusHint = envInfo
     ? envInfo.rwikiAvailable
-      ? t("settings.cliDetected", {
-          version: envInfo.rwikiVersion,
-          path: envInfo.rwikiPath,
-        })
+      ? upgradeAvailable
+        ? t("settings.cliUpgradeHint", {
+            version: envInfo.rwikiVersion,
+            path: envInfo.rwikiPath,
+            latest: latestTag,
+          })
+        : latestTag
+          ? t("settings.cliDetectedWithLatest", {
+              version: envInfo.rwikiVersion,
+              path: envInfo.rwikiPath,
+              latest: latestTag,
+            })
+          : t("settings.cliDetected", {
+              version: envInfo.rwikiVersion,
+              path: envInfo.rwikiPath,
+            })
       : t("settings.cliMissingHint", {
           reason: envInfo.rawError ?? t("settings.cliMissingDefaultReason"),
         })
@@ -447,14 +467,20 @@ export function RepoWikiSettingsScreen({ theme }: PluginSurfaceProps) {
               style={{
                 fontSize: 12,
                 fontWeight: "600",
-                color: envInfo?.rwikiAvailable
-                  ? theme.colors.statusSuccess
-                  : theme.colors.statusDanger,
+                color: !envInfo?.rwikiAvailable
+                  ? theme.colors.statusDanger
+                  : upgradeAvailable
+                    ? theme.colors.statusWarning
+                    : theme.colors.statusSuccess,
               }}
             >
-              {envInfo?.rwikiAvailable
-                ? envInfo.rwikiVersion
-                : t("settings.cliNotInstalled")}
+              {!envInfo?.rwikiAvailable
+                ? t("settings.cliNotInstalled")
+                : upgradeAvailable
+                  ? t("settings.cliUpgradeBadge", { latest: latestTag })
+                  : t("settings.cliUpToDateBadge", {
+                      version: envInfo.rwikiVersion,
+                    })}
             </Text>
           </SettingsRow>
 
@@ -462,7 +488,7 @@ export function RepoWikiSettingsScreen({ theme }: PluginSurfaceProps) {
             label={t("settings.rwikiPathLabel")}
             hint={t("settings.rwikiPathHint")}
             initialValue={draft.rwikiPath}
-            placeholder="/Users/you/go/bin/rwiki"
+            placeholder="/Users/you/.local/bin/rwiki"
             onChangeText={(text) => updateDraft("rwikiPath", text)}
           />
 
@@ -483,9 +509,11 @@ export function RepoWikiSettingsScreen({ theme }: PluginSurfaceProps) {
 
           <SettingsAction
             label={
-              envInfo?.rwikiAvailable
-                ? t("settings.installUpdateLabel")
-                : t("settings.installNewLabel")
+              upgradeAvailable
+                ? t("settings.installUpgradeLabel", { latest: latestTag })
+                : envInfo?.rwikiAvailable
+                  ? t("settings.installUpdateLabel")
+                  : t("settings.installNewLabel")
             }
             hint={
               envInfo?.rwikiAvailable
@@ -495,9 +523,11 @@ export function RepoWikiSettingsScreen({ theme }: PluginSurfaceProps) {
             actionLabel={
               installMutation.isPending
                 ? t("settings.installingAction")
-                : envInfo?.rwikiAvailable
-                  ? t("settings.installLatestAction")
-                  : t("settings.installOneClickAction")
+                : upgradeAvailable
+                  ? t("settings.installUpgradeAction", { latest: latestTag })
+                  : envInfo?.rwikiAvailable
+                    ? t("settings.installLatestAction")
+                    : t("settings.installOneClickAction")
             }
             disabled={installMutation.isPending}
             onPress={() => setReleaseConfirmOpen(true)}
@@ -524,7 +554,7 @@ export function RepoWikiSettingsScreen({ theme }: PluginSurfaceProps) {
                 : t("settings.recheckAction")
             }
             disabled={inspectQuery.isFetching}
-            onPress={() => void inspectQuery.refetch()}
+            onPress={() => setForceCheckSeq((n) => n + 1)}
           />
         </SettingsCard>
       </SettingsSection>
@@ -1058,6 +1088,9 @@ export function RepoWikiSettingsScreen({ theme }: PluginSurfaceProps) {
         theme={theme}
         pending={installMutation.isPending}
         isUpdate={Boolean(envInfo?.rwikiAvailable)}
+        currentVersion={envInfo?.rwikiVersion}
+        latestVersion={envInfo?.rwikiLatestTag || envInfo?.rwikiLatestVersion}
+        targetPath={envInfo?.rwikiAvailable ? envInfo.rwikiPath : undefined}
         onConfirm={() => installMutation.mutate("release")}
       />
     </View>

@@ -55,6 +55,7 @@ import type {
   wikiRegistryGetRpc,
   wikiRunActionRpc,
   WikiRunLogEvent,
+  wikiRwikiStatusRpc,
   wikiScanDirectoriesRpc,
   wikiSearchRpc,
   wikiStatsRpc,
@@ -110,12 +111,15 @@ import {
 } from "./lang-workspace";
 import {
   buildAugmentedEnv,
+  checkLatestRwikiRelease,
   entryExistsOnDisk,
   execRwiki,
   getDefaultSettings,
   getRwikiConfigPath,
+  getRwikiStatus,
   inspectRwikiCatalogAndPlan,
   installRwikiBinary,
+  isRwikiUpdateAvailable,
   parseJsonSafe,
   redactSecrets,
   resolveEffectiveLastAutoOk,
@@ -1602,6 +1606,18 @@ export function createHandlers(
       return { cancelled };
     },
 
+    async rwikiStatus(
+      input: RpcInput<typeof wikiRwikiStatusRpc>,
+    ): Promise<RpcOutput<typeof wikiRwikiStatusRpc>> {
+      const settings = await readCurrentSettings(settingsHandle);
+      const overridePath = input.rwikiPathOverride ?? settings.rwikiPath;
+      return getRwikiStatus({
+        overridePath,
+        forceCheck: Boolean(input.forceCheck),
+        bypassBinaryCache: Boolean(input.forceCheck),
+      });
+    },
+
     async configInspect(
       input: RpcInput<typeof wikiConfigInspectRpc>,
     ): Promise<RpcOutput<typeof wikiConfigInspectRpc>> {
@@ -1613,12 +1629,24 @@ export function createHandlers(
         keyEnvName && env[keyEnvName] && env[keyEnvName]!.trim().length > 0,
       );
 
-      const bin = await resolveRwikiBinary(binOverride);
+      const [bin, latest] = await Promise.all([
+        resolveRwikiBinary(binOverride, {
+          bypassCache: Boolean(input.forceCheck),
+        }),
+        checkLatestRwikiRelease({ force: Boolean(input.forceCheck) }),
+      ]);
+      const updateAvailable =
+        bin.available && isRwikiUpdateAvailable(bin.version, latest.latestTag);
       if (!bin.available) {
         return {
           rwikiAvailable: false,
           rwikiPath: bin.path,
           rwikiVersion: "",
+          rwikiLatestTag: latest.latestTag,
+          rwikiLatestVersion: latest.latestVersion,
+          rwikiReleaseUrl: latest.releaseUrl,
+          rwikiUpdateAvailable: false,
+          rwikiCheckFromFallback: latest.fromFallback,
           configPath: "",
           configExists: false,
           defaultExecutor: "",
@@ -1665,6 +1693,11 @@ export function createHandlers(
         rwikiAvailable: true,
         rwikiPath: bin.path,
         rwikiVersion: bin.version,
+        rwikiLatestTag: latest.latestTag,
+        rwikiLatestVersion: latest.latestVersion,
+        rwikiReleaseUrl: latest.releaseUrl,
+        rwikiUpdateAvailable: updateAvailable,
+        rwikiCheckFromFallback: latest.fromFallback,
         configPath: parsed?.path || configPath,
         configExists,
         defaultExecutor: parsed?.defaultExecutor || parsed?.executor || "",
@@ -2108,7 +2141,27 @@ export function createHandlers(
     async installRwiki(
       input: RpcInput<typeof wikiInstallRwikiRpc>,
     ): Promise<RpcOutput<typeof wikiInstallRwikiRpc>> {
-      return installRwikiBinary(input.method ?? "release");
+      const settings = await readCurrentSettings(settingsHandle);
+      const currentBin = await resolveRwikiBinary(settings.rwikiPath, {
+        bypassCache: true,
+      });
+      const res = await installRwikiBinary(input.method ?? "release", {
+        currentBinPath: currentBin.available ? currentBin.path : undefined,
+      });
+      if (res.ok && res.rwikiPath) {
+        // If another older rwiki precedes the newly installed binary on PATH (e.g. non-writable /usr/local/bin),
+        // pin settings.rwikiPath so the upgraded binary takes effect immediately.
+        const postBin = await resolveRwikiBinary(settings.rwikiPath, {
+          bypassCache: true,
+        });
+        if (
+          (!postBin.available || path.resolve(postBin.path) !== path.resolve(res.rwikiPath)) &&
+          typeof settingsHandle.update === "function"
+        ) {
+          await settingsHandle.update({ rwikiPath: res.rwikiPath }).catch(() => undefined);
+        }
+      }
+      return res;
     },
 
     async codexProviders(

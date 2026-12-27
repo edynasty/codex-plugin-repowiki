@@ -61,14 +61,38 @@ export function buildTheme(
   return {
     mode,
     colors: {
-      surface0: pick(["--codex-bg", "--bg-primary"], base.surface0),
-      surface1: pick(["--codex-surface1", "--surface-primary", "--bg-secondary"], base.surface1),
-      surface2: pick(["--codex-surface2", "--surface-secondary"], base.surface2),
-      border: pick(["--codex-border", "--border-light", "--border-medium"], base.border),
-      foreground: pick(["--codex-fg", "--text-primary"], base.foreground),
-      foregroundMuted: pick(["--codex-fg-muted", "--text-secondary"], base.foregroundMuted),
-      accent: pick(["--codex-accent", "--accent-primary"], base.accent),
-      accentForeground: pick(["--codex-accent-fg"], base.accentForeground),
+      surface0: pick(
+        ["--codex-bg", "--color-background-primary", "--bg-primary"],
+        base.surface0,
+      ),
+      surface1: pick(
+        ["--codex-surface1", "--color-background-secondary", "--surface-primary", "--bg-secondary"],
+        base.surface1,
+      ),
+      surface2: pick(
+        ["--codex-surface2", "--color-background-tertiary", "--surface-secondary"],
+        base.surface2,
+      ),
+      border: pick(
+        ["--codex-border", "--color-border-secondary", "--color-border-primary", "--border-light", "--border-medium"],
+        base.border,
+      ),
+      foreground: pick(
+        ["--codex-fg", "--color-text-primary", "--text-primary"],
+        base.foreground,
+      ),
+      foregroundMuted: pick(
+        ["--codex-fg-muted", "--color-text-secondary", "--text-secondary"],
+        base.foregroundMuted,
+      ),
+      accent: pick(
+        ["--codex-accent", "--color-text-info", "--accent-primary"],
+        base.accent,
+      ),
+      accentForeground: pick(
+        ["--codex-accent-fg", "--color-text-inverse"],
+        base.accentForeground,
+      ),
       statusSuccess: base.statusSuccess,
       statusWarning: base.statusWarning,
       statusDanger: base.statusDanger,

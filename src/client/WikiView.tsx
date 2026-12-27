@@ -85,6 +85,7 @@ export interface WikiViewProps {
   worktreePath?: string;
   worktreeLabel?: string;
   lockedProject?: boolean;
+  hideSettingsButton?: boolean;
   onOpenSettings(): void;
 }
 
@@ -165,6 +166,7 @@ export function WikiView({
   worktreePath,
   worktreeLabel,
   lockedProject,
+  hideSettingsButton = false,
   onOpenSettings,
 }: WikiViewProps) {
   const { locale, tr } = useUiLocale();
@@ -1691,6 +1693,7 @@ export function WikiView({
         theme={theme}
         compact={compact}
         hostId={hostId}
+        hideSettingsButton={hideSettingsButton}
         onSelectProject={(rootPath, projectName) => {
           setProjectRoot(rootPath);
           setSelectedRoot(rootPath);
