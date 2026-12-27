@@ -69,6 +69,24 @@ const READONLY_ANNOTATIONS = {
   openWorldHint: false,
 } as const;
 
+const READONLY_OPEN_WORLD_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  openWorldHint: true,
+} as const;
+
+const LOCAL_WRITE_ANNOTATIONS = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  openWorldHint: false,
+} as const;
+
+const RPC_BRIDGE_ANNOTATIONS = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  openWorldHint: true,
+} as const;
+
 export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): void {
   const {
     server,
@@ -137,12 +155,12 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
   server.registerTool(
     "repowiki.setup",
     {
-      title: "rwiki CLI 检测 / 安装 / 升级",
+      title: "rwiki CLI Check / Install / Upgrade",
       description:
         "Inspect installed rwiki CLI version, check GitHub Releases for updates, and install or upgrade rwiki.",
       inputSchema: z.object({}),
       icons: toolIcons,
-      annotations: READONLY_ANNOTATIONS,
+      annotations: READONLY_OPEN_WORLD_ANNOTATIONS,
       _meta: {
         ui: { resourceUri: REPOWIKI_SETTINGS_UI_URI, visibility: ["app"] as const },
         "openai/iconStyle": "monochrome",
@@ -169,7 +187,7 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
       inputSchema: z.object({
         forceCheck: z.boolean().optional(),
       }),
-      annotations: READONLY_ANNOTATIONS,
+      annotations: READONLY_OPEN_WORLD_ANNOTATIONS,
     },
     async ({ forceCheck }) => {
       try {
@@ -193,6 +211,7 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
         name: z.string().min(1),
         input: z.record(z.string(), z.unknown()).optional(),
       }),
+      annotations: RPC_BRIDGE_ANNOTATIONS,
       _meta: { ui: { visibility: ["app"] } },
     },
     async ({ name, input }) => {
@@ -232,6 +251,7 @@ export function registerRepoWikiServer(opts: RegisterRepoWikiServerOptions): voi
       inputSchema: z.object({
         patch: z.record(z.string(), z.unknown()),
       }),
+      annotations: LOCAL_WRITE_ANNOTATIONS,
       _meta: { ui: { visibility: ["app"] } },
     },
     async ({ patch }) => {

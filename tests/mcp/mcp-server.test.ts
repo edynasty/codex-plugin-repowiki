@@ -241,9 +241,21 @@ describe("Bundled Native Codex Plugin MCP Server (stdio e2e)", () => {
       const tools = (toolsRes.result?.tools ?? []) as Array<{
         name: string;
         icons?: Array<{ src?: string; theme?: string; mimeType?: string }>;
+        annotations?: {
+          readOnlyHint?: boolean;
+          destructiveHint?: boolean;
+          openWorldHint?: boolean;
+        };
         _meta?: Record<string, unknown>;
       }>;
       const byName = new Map(tools.map((t) => [t.name, t]));
+
+      // Every RepoWiki tool declares explicit boolean MCP review annotations
+      for (const tool of tools.filter((t) => t.name.startsWith("repowiki."))) {
+        expect(typeof tool.annotations?.readOnlyHint).toBe("boolean");
+        expect(typeof tool.annotations?.destructiveHint).toBe("boolean");
+        expect(typeof tool.annotations?.openWorldHint).toBe("boolean");
+      }
 
       // 1. Global sidebar + thread side-panel + rwiki setup MCP Extensions entrypoints
       const browse = byName.get("repowiki.browse");

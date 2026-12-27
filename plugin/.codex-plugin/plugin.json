@@ -25,7 +25,7 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "RepoWiki",
-    "shortDescription": "Repository knowledge base browser & generator",
+    "shortDescription": "Local codebase wiki browser",
     "longDescription": "Browse, search, verify, generate, and maintain bilingual RepoWiki (.rwiki) knowledge bases across all your local Codex repositories directly from the sidebar or alongside any conversation, with automatic rwiki CLI detection, SHA-256 verified upgrades, Wiki Assistant diffs, stats telemetry, and GitHub Pages / Git sync.",
     "developerName": "edynasty",
     "category": "Developer Tools",
@@ -37,14 +37,13 @@
     "brandColor": "#059669",
     "brandColorDark": "#34D399",
     "defaultPrompt": [
-      "@RepoWiki open the repository knowledge base.",
+      "Open the RepoWiki browser for this repository.",
       "Search RepoWiki for this repository's architecture overview and core modules.",
       "Check rwiki CLI status and inspect stale documentation entries in this repository."
     ],
     "websiteURL": "https://github.com/edynasty/codex-plugin-repowiki",
     "supportURL": "https://github.com/edynasty/codex-plugin-repowiki/issues",
     "privacyPolicyURL": "https://github.com/edynasty/codex-plugin-repowiki/blob/main/PRIVACY.md",
-    "termsOfServiceURL": "https://github.com/edynasty/codex-plugin-repowiki/blob/main/TERMS.md",
-    "screenshots": ["./assets/screenshot-wiki.png"]
+    "termsOfServiceURL": "https://github.com/edynasty/codex-plugin-repowiki/blob/main/TERMS.md"
   }
 }

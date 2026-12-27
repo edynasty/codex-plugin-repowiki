@@ -4,9 +4,45 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as zlib from "node:zlib";
 
+export const AGENT_PLUGINS_MANIFEST_SCHEMA =
+  "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+export const AGENT_PLUGINS_MCP_SCHEMA =
+  "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+
 const MAX_ASSET_BYTES = 5 * 1024 * 1024;
 const FORBIDDEN_ENTRY_RE =
-  /(^|\/)(\.env(\..+)?|\.DS_Store|auth\.json|node_modules|.*\.pem|.*\.key|.*\.p12)$/i;
+  /(^|\/)(\.env(\..+)?|\.DS_Store|auth\.json|\.app\.json|node_modules|.*\.pem|.*\.key|.*\.p12)$/i;
+
+// Excluded from canonical Agent Plugins 1.0 public submission ZIPs:
+// OpenAI's ingestion derives .codex-plugin/plugin.json and .mcp.json from root plugin.json + mcp.json,
+// and unreferenced preview screenshots must not be packaged.
+const SUBMISSION_EXCLUDED_REL_PATHS = new Set([
+  ".codex-plugin/plugin.json",
+  ".mcp.json",
+  ".app.json",
+  "assets/screenshot-wiki.png",
+]);
+
+const SUPPORTED_CATEGORIES = new Set([
+  "Business & Operations",
+  "Communication",
+  "Creativity",
+  "Data & Analytics",
+  "Developer Tools",
+  "Education & Research",
+  "Entertainment",
+  "Finance",
+  "Healthcare",
+  "Other",
+  "Productivity",
+  "Scientific Research",
+  "Security",
+  "Travel",
+]);
+
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+const PACKAGE_NAME_RE = /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;
+const MENTION_RE = /(?:^|\s)@[A-Za-z0-9_.-]+/;
 
 const CRC32_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -110,18 +146,80 @@ export function buildZipBuffer(entries) {
   return Buffer.concat([...localParts, centralDirBuf, eocd]);
 }
 
-function assertHttpsUrl(label, value, errors) {
+function assertHttpsUrl(label, value, errors, maxLen = 1024) {
   if (typeof value !== "string" || !value.trim()) {
     errors.push(`Missing required HTTPS URL: ${label}`);
     return;
+  }
+  if (value.length > maxLen) {
+    errors.push(`${label} exceeds ${maxLen} characters (${value.length})`);
   }
   try {
     const u = new URL(value);
     if (u.protocol !== "https:") {
       errors.push(`${label} must use https:// (got ${value})`);
     }
+    if (u.username || u.password) {
+      errors.push(`${label} must not contain embedded credentials`);
+    }
   } catch {
     errors.push(`${label} is not a valid URL: ${value}`);
+  }
+}
+
+function assertSingleLineLimit(label, value, maxLen, errors) {
+  if (typeof value !== "string" || !value.trim()) {
+    errors.push(`Missing required ${label}`);
+    return;
+  }
+  if (/[\r\n]/.test(value)) {
+    errors.push(`${label} must fit on a single line`);
+  }
+  if (value.length > maxLen) {
+    errors.push(`${label} must be at most ${maxLen} characters (got ${value.length})`);
+  }
+}
+
+async function validateSvgDimensions(absPath, ref, errors) {
+  const svg = await fs.readFile(absPath, "utf8");
+  const openTagMatch = svg.match(/<svg\b([^>]*)>/i);
+  if (!openTagMatch) {
+    errors.push(`SVG root element must be <svg>: ${ref}`);
+    return;
+  }
+  const attrs = openTagMatch[1];
+  const widthMatch = attrs.match(/\bwidth\s*=\s*"([^"]+)"/i);
+  const heightMatch = attrs.match(/\bheight\s*=\s*"([^"]+)"/i);
+  const viewBoxMatch = attrs.match(/\bviewBox\s*=\s*"([^"]+)"/i);
+
+  let width;
+  let height;
+  if (widthMatch && heightMatch) {
+    if (!/^\d+(?:\.\d+)?$/.test(widthMatch[1]) || !/^\d+(?:\.\d+)?$/.test(heightMatch[1])) {
+      errors.push(`SVG width/height must be numeric without units: ${ref}`);
+      return;
+    }
+    width = Number(widthMatch[1]);
+    height = Number(heightMatch[1]);
+  } else if (viewBoxMatch) {
+    const parts = viewBoxMatch[1].trim().split(/[\s,]+/).map(Number);
+    if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
+      errors.push(`SVG viewBox must contain 4 numeric values: ${ref}`);
+      return;
+    }
+    width = parts[2];
+    height = parts[3];
+  } else {
+    errors.push(`SVG must define numeric width/height or viewBox: ${ref}`);
+    return;
+  }
+
+  if (!(width > 0 && height > 0)) {
+    errors.push(`SVG dimensions must be positive: ${ref}`);
+  } else if (width !== height) {
+    errors.push(`SVG icon must be square (${width}x${height}): ${ref}`);
+  } else if (width < 48 || height < 48) {
+    errors.push(`SVG icon must be at least 48x48 (${width}x${height}): ${ref}`);
   }
 }
 
@@ -150,45 +248,97 @@ export async function validateSubmissionPlugin(pluginRoot, manifest) {
       errors.push(`Missing required manifest.${field}`);
     }
   }
+  if (typeof manifest?.name === "string" && (manifest.name.length > 64 || !PACKAGE_NAME_RE.test(manifest.name))) {
+    errors.push(`Invalid manifest.name: ${manifest.name}`);
+  }
   if (manifest?.requires_local_executor !== true) {
     errors.push("manifest.requires_local_executor must be true for Desktop-only local stdio MCP plugins");
   }
+  if (manifest?.apps !== undefined && manifest?.apps !== null) {
+    errors.push("Public submissions must not declare manifest.apps");
+  }
+  const openaiExt = manifest?.extensions?.["com.openai"];
+  if (openaiExt?.apps !== undefined && openaiExt?.apps !== null) {
+    errors.push("Public submissions must not declare extensions.com.openai.apps");
+  }
 
-  const ui = manifest?.interface ?? {};
-  for (const field of [
-    "displayName",
-    "shortDescription",
-    "longDescription",
-    "developerName",
-    "category",
-    "logo",
-    "logoDark",
-    "composerIcon",
-  ]) {
+  const ui = manifest?.interface ?? openaiExt?.interface ?? {};
+  assertSingleLineLimit("manifest.interface.displayName", ui.displayName, 30, errors);
+  assertSingleLineLimit("manifest.interface.shortDescription", ui.shortDescription, 30, errors);
+  assertSingleLineLimit("manifest.interface.developerName", ui.developerName, 80, errors);
+  if (typeof ui.longDescription !== "string" || !ui.longDescription.trim()) {
+    errors.push("Missing required manifest.interface.longDescription");
+  } else if (ui.longDescription.length > 4000) {
+    errors.push(`manifest.interface.longDescription must be at most 4000 characters (${ui.longDescription.length})`);
+  }
+
+  if (typeof ui.category !== "string" || !SUPPORTED_CATEGORIES.has(ui.category)) {
+    errors.push(`manifest.interface.category must be a supported OpenAI category (got ${String(ui.category)})`);
+  }
+
+  for (const field of ["logo", "logoDark", "composerIcon"]) {
     if (typeof ui[field] !== "string" || !ui[field].trim()) {
       errors.push(`Missing required manifest.interface.${field}`);
     }
   }
 
-  assertHttpsUrl("manifest.homepage", manifest?.homepage, errors);
-  assertHttpsUrl("manifest.interface.websiteURL", ui.websiteURL, errors);
-  assertHttpsUrl("manifest.interface.supportURL", ui.supportURL, errors);
-  assertHttpsUrl("manifest.interface.privacyPolicyURL", ui.privacyPolicyURL, errors);
-  assertHttpsUrl("manifest.interface.termsOfServiceURL", ui.termsOfServiceURL, errors);
-
-  if (!Array.isArray(ui.screenshots) || ui.screenshots.length === 0) {
-    errors.push("manifest.interface.screenshots must include at least one preview image");
+  // OpenAI Plugin Dashboard rejects `interface.screenshots` in plugin.json
+  if (Object.prototype.hasOwnProperty.call(ui, "screenshots")) {
+    errors.push("Remove `interface.screenshots` from the plugin manifest.");
   }
+
+  if (ui.brandColor !== undefined && !HEX_COLOR_RE.test(String(ui.brandColor))) {
+    errors.push(`manifest.interface.brandColor must be a 6-digit hex color (got ${String(ui.brandColor)})`);
+  }
+  if (ui.brandColorDark !== undefined && !HEX_COLOR_RE.test(String(ui.brandColorDark))) {
+    errors.push(`manifest.interface.brandColorDark must be a 6-digit hex color (got ${String(ui.brandColorDark)})`);
+  }
+
+  if (ui.defaultPrompt !== undefined) {
+    const prompts = Array.isArray(ui.defaultPrompt) ? ui.defaultPrompt : [ui.defaultPrompt];
+    if (prompts.length > 3) {
+      errors.push(`manifest.interface.defaultPrompt must have at most 3 entries (got ${prompts.length})`);
+    }
+    const seen = new Set();
+    for (const [idx, prompt] of prompts.entries()) {
+      if (typeof prompt !== "string" || !prompt.trim()) {
+        errors.push(`manifest.interface.defaultPrompt[${idx}] must be a non-empty string`);
+        continue;
+      }
+      if (/[\r\n]/.test(prompt)) {
+        errors.push(`manifest.interface.defaultPrompt[${idx}] must fit on a single line`);
+      }
+      if (prompt.length > 128) {
+        errors.push(`manifest.interface.defaultPrompt[${idx}] must be at most 128 characters (${prompt.length})`);
+      }
+      if (MENTION_RE.test(prompt)) {
+        errors.push(`manifest.interface.defaultPrompt[${idx}] must not contain @mentions`);
+      }
+      const norm = prompt.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+      if (seen.has(norm)) {
+        errors.push(`manifest.interface.defaultPrompt[${idx}] duplicates another starter prompt`);
+      }
+      seen.add(norm);
+    }
+  }
+
+  assertHttpsUrl("manifest.homepage", manifest?.homepage, errors, 2048);
+  assertHttpsUrl("manifest.interface.websiteURL", ui.websiteURL, errors, 1024);
+  assertHttpsUrl("manifest.interface.supportURL", ui.supportURL, errors, 1024);
+  assertHttpsUrl("manifest.interface.privacyPolicyURL", ui.privacyPolicyURL, errors, 1024);
+  assertHttpsUrl("manifest.interface.termsOfServiceURL", ui.termsOfServiceURL, errors, 1024);
 
   const assetRefs = [
     ui.logo,
     ui.logoDark,
     ui.composerIcon,
     ui.composerIconDark,
-    ...(Array.isArray(ui.screenshots) ? ui.screenshots : []),
   ].filter((v) => typeof v === "string" && v.trim());
 
   for (const ref of assetRefs) {
+    if (!ref.startsWith("./")) {
+      errors.push(`Branding asset path must start with './': ${ref}`);
+    }
     const abs = path.resolve(pluginRoot, ref);
     const rel = path.relative(pluginRoot, abs);
     if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
@@ -201,6 +351,8 @@ export async function validateSubmissionPlugin(pluginRoot, manifest) {
         errors.push(`Asset is not a file: ${ref}`);
       } else if (st.size > MAX_ASSET_BYTES) {
         errors.push(`Asset exceeds 5 MiB limit (${st.size} bytes): ${ref}`);
+      } else if (ref.toLowerCase().endsWith(".svg")) {
+        await validateSvgDimensions(abs, ref, errors);
       }
     } catch {
       errors.push(`Referenced asset not found: ${ref}`);
@@ -221,19 +373,79 @@ export async function validateSubmissionPlugin(pluginRoot, manifest) {
   return errors;
 }
 
+/**
+ * Produces a strict Agent Plugins 1.0 root `plugin.json` conforming to
+ * https://agent-plugins.org/schemas/1.0.0/plugin.schema.json (additionalProperties: false).
+ */
 export function buildPortableAgentPluginManifest(codexManifest) {
-  return {
-    ...codexManifest,
-    mcpServers: "./mcp.json",
-    extensions: {
-      "com.openai": {
-        requires_local_executor: Boolean(codexManifest.requires_local_executor),
-        interface: codexManifest.interface,
-      },
-    },
+  const portable = {
+    $schema: AGENT_PLUGINS_MANIFEST_SCHEMA,
+    name: codexManifest.name,
   };
+
+  for (const key of ["version", "description", "homepage", "repository", "license"]) {
+    if (typeof codexManifest[key] === "string" && codexManifest[key].trim()) {
+      portable[key] = codexManifest[key];
+    }
+  }
+
+  if (codexManifest.author && typeof codexManifest.author === "object") {
+    const author = {};
+    for (const key of ["name", "email", "url"]) {
+      if (typeof codexManifest.author[key] === "string" && codexManifest.author[key].trim()) {
+        author[key] = codexManifest.author[key];
+      }
+    }
+    if (Object.keys(author).length > 0) {
+      portable.author = author;
+    }
+  }
+
+  if (Array.isArray(codexManifest.keywords) && codexManifest.keywords.length > 0) {
+    portable.keywords = codexManifest.keywords.filter((k) => typeof k === "string" && k.trim());
+  }
+
+  const rawInterface =
+    codexManifest.interface ?? codexManifest.extensions?.["com.openai"]?.interface ?? {};
+  const cleanInterface = { ...rawInterface };
+  delete cleanInterface.screenshots;
+
+  const existingOpenAI =
+    codexManifest.extensions?.["com.openai"] &&
+    typeof codexManifest.extensions["com.openai"] === "object"
+      ? { ...codexManifest.extensions["com.openai"] }
+      : {};
+  delete existingOpenAI.apps;
+
+  const openaiExt = {
+    ...existingOpenAI,
+    requires_local_executor: Boolean(
+      codexManifest.requires_local_executor ?? existingOpenAI.requires_local_executor,
+    ),
+    interface: cleanInterface,
+  };
+
+  if (!openaiExt.publication) {
+    openaiExt.publication = {
+      release_notes:
+        "Native Codex Desktop RepoWiki browser, automatic rwiki CLI detection and SHA-256 verified upgrades, theme-adaptive light/dark icons, Wiki Assistant diffs, stats telemetry, and GitHub Pages / Git sync.",
+    };
+  }
+
+  portable.extensions = {
+    ...(codexManifest.extensions && typeof codexManifest.extensions === "object"
+      ? codexManifest.extensions
+      : {}),
+    "com.openai": openaiExt,
+  };
+
+  return portable;
 }
 
+/**
+ * Produces a strict Agent Plugins 1.0 root `mcp.json` conforming to
+ * https://agent-plugins.org/schemas/1.0.0/mcp.schema.json (additionalProperties: false).
+ */
 export function buildPortableMcpConfig(codexMcpConfig) {
   const servers = {};
   for (const [name, cfg] of Object.entries(codexMcpConfig?.mcpServers ?? {})) {
@@ -244,14 +456,21 @@ export function buildPortableMcpConfig(codexMcpConfig) {
             : arg,
         )
       : [];
-    servers[name] = {
+    const entry = {
       type: "stdio",
-      ...cfg,
+      command: cfg.command,
       args,
       cwd: "${PLUGIN_ROOT}",
     };
+    if (cfg.env && typeof cfg.env === "object" && !Array.isArray(cfg.env)) {
+      entry.env = cfg.env;
+    }
+    servers[name] = entry;
   }
-  return { mcpServers: servers };
+  return {
+    $schema: AGENT_PLUGINS_MCP_SCHEMA,
+    mcpServers: servers,
+  };
 }
 
 export async function packageCodexSubmission(rootDir, opts = {}) {
@@ -274,10 +493,11 @@ export async function packageCodexSubmission(rootDir, opts = {}) {
   const pluginFiles = await collectFilesRecursive(pluginRoot);
   const entryMap = new Map();
   for (const file of pluginFiles) {
+    if (SUBMISSION_EXCLUDED_REL_PATHS.has(file.rel)) continue;
     entryMap.set(file.rel, await fs.readFile(file.abs));
   }
 
-  // Add portable Agent Plugins root plugin.json + mcp.json alongside .codex-plugin/ + .mcp.json
+  // Canonical Agent Plugins 1.0 root plugin.json + mcp.json
   const portableManifest = buildPortableAgentPluginManifest(codexManifest);
   const portableMcp = buildPortableMcpConfig(codexMcp);
   entryMap.set("plugin.json", Buffer.from(`${JSON.stringify(portableManifest, null, 2)}\n`, "utf8"));

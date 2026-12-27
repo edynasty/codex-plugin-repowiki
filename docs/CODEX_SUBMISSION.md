@@ -10,7 +10,7 @@ From the repository root:
 npm run package:codex
 ```
 
-This runs `build:plugin`, validates all required OpenAI directory manifest fields, assets, HTTPS legal URLs, and absence of secrets, and writes:
+This runs `build:plugin`, validates all OpenAI directory manifest rules (strict Agent Plugins 1.0 schema, `shortDescription` ≤ 30 chars, no `interface.screenshots`, no `@mentions` in `defaultPrompt`, square ≥ 48×48 SVG icons, HTTPS legal URLs, no `.app.json`, and zero secrets), and writes:
 
 ```text
 dist/codex-plugin-repowiki-submission-v<version>.zip
@@ -18,26 +18,26 @@ dist/codex-plugin-repowiki-submission-v<version>.zip
 
 ### What Is Inside the `.zip`
 
-- `plugin.json` — Portable Agent Plugins root manifest (`extensions.com.openai.requires_local_executor: true`, `interface`, `skills`, `mcpServers`)
-- `.codex-plugin/plugin.json` — Codex Desktop plugin manifest (`requires_local_executor: true`, theme-adaptive light/dark icons, screenshots, legal links)
-- `mcp.json` — Root MCP configuration using `${PLUGIN_ROOT}` (`type: "stdio"`, `node ${PLUGIN_ROOT}/dist/server.js`)
-- `.mcp.json` — Codex Desktop MCP configuration
+- `plugin.json` — Strict Agent Plugins 1.0 root manifest (`$schema`, package identity, `extensions.com.openai.requires_local_executor: true`, `extensions.com.openai.interface`, `extensions.com.openai.publication.release_notes`)
+- `mcp.json` — Strict Agent Plugins 1.0 root MCP configuration (`$schema`, `type: "stdio"`, `node ${PLUGIN_ROOT}/dist/server.js`, `cwd: "${PLUGIN_ROOT}"`)
 - `dist/server.js` + `dist/app.html` — Zero-dependency bundled MCP server & single-file MCP App UI
-- `assets/` — Theme-adaptive SVG icons (`icon.svg`, `icon-dark.svg`, `composer-icon.svg`, `composer-icon-dark.svg`) + `screenshot-wiki.png`
+- `assets/` — Theme-adaptive square 64×64 SVG icons (`icon.svg`, `icon-dark.svg`) and monochrome MCP tool icons (`composer-icon.svg`, `composer-icon-dark.svg`)
 - `skills/repowiki/SKILL.md` — RepoWiki knowledge workflow skill
-- `PRIVACY.md`, `TERMS.md`, `LICENSE`
+- `package.json`, `PRIVACY.md`, `TERMS.md`, `LICENSE`
+
+> **Note:** Repository compatibility files (`plugin/.codex-plugin/plugin.json` and `plugin/.mcp.json`) remain in Git for Codex Desktop Git Marketplace installation, while OpenAI's directory uploader derives compatibility overlays automatically from the canonical root `plugin.json` and `mcp.json`.
 
 ## 2. Desktop-Only / Local `stdio` MCP Allowlist Requirement
 
-Because RepoWiki runs a **local `stdio` MCP server** to read local `.rwiki/` knowledge bases and invoke the local `rwiki` CLI, it declares `requires_local_executor: true` (**Desktop only**).
+Because RepoWiki runs a **local `stdio` MCP server** to read local `.rwiki/` knowledge bases and invoke the local `rwiki` CLI, it declares `extensions.com.openai.requires_local_executor: true` (**Desktop only**).
 
-Per OpenAI's Plugin Directory policy, public directory submissions containing local `stdio` MCP servers require prior **allowlist approval** from OpenAI before automated upload checks accept the package.
+Per OpenAI's [Submit desktop-only plugins](https://developers.openai.com/plugins/deploy/desktop-only) policy, public directory submissions containing local `stdio` MCP servers require prior **organization allowlist approval** from OpenAI before automated upload checks accept the local MCP server (otherwise the portal may report `mcp_configuration_excluded` or disallow `requires_local_executor`).
 
 ### Ready-to-Use Submission / Allowlist Description
 
 - **Plugin Name:** RepoWiki (`repowiki`)
 - **Category:** Developer Tools
-- **Execution Mode:** Desktop only (`requires_local_executor: true`, local `stdio` MCP server, zero open network ports, strict empty-CSP MCP App iframe)
+- **Execution Mode:** Desktop only (`extensions.com.openai.requires_local_executor: true`, local `stdio` MCP server, zero open network ports, strict empty-CSP MCP App iframe)
 - **Repository:** `https://github.com/edynasty/codex-plugin-repowiki`
 - **Privacy Policy:** `https://github.com/edynasty/codex-plugin-repowiki/blob/main/PRIVACY.md`
 - **Terms of Service:** `https://github.com/edynasty/codex-plugin-repowiki/blob/main/TERMS.md`
@@ -51,7 +51,7 @@ Per OpenAI's Plugin Directory policy, public directory submissions containing lo
 2. Install the plugin package and open **Settings → Plugins → RepoWiki**.
 3. Verify the light & dark theme-adaptive RepoWiki icon renders cleanly when switching Codex Desktop appearance.
 4. Click **rwiki CLI Check / Install / Upgrade** to verify automatic `rwiki` detection and GitHub Releases version checking.
-5. Click **Open RepoWiki** (or the global sidebar entrypoint) to open the RepoWiki browser, switch between projects, search entries, and test `@RepoWiki` composer mentions.
+5. Click **Open RepoWiki** (or the global sidebar entrypoint) to open the RepoWiki browser, switch between projects, search entries, and test RepoWiki composer mentions.
 6. Test model-callable read-only tools: `repowiki.rwikiStatus`, `repowiki.overview`, `repowiki.search`, and `repowiki.read`.
 
 ## 4. Direct Native Distribution via Git Marketplace (Available Immediately)

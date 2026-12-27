@@ -47431,6 +47431,21 @@ var READONLY_ANNOTATIONS = {
   destructiveHint: false,
   openWorldHint: false
 };
+var READONLY_OPEN_WORLD_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  openWorldHint: true
+};
+var LOCAL_WRITE_ANNOTATIONS = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  openWorldHint: false
+};
+var RPC_BRIDGE_ANNOTATIONS = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  openWorldHint: true
+};
 function registerRepoWikiServer(opts) {
   const {
     server,
@@ -47486,11 +47501,11 @@ function registerRepoWikiServer(opts) {
   server.registerTool(
     "repowiki.setup",
     {
-      title: "rwiki CLI \u68C0\u6D4B / \u5B89\u88C5 / \u5347\u7EA7",
+      title: "rwiki CLI Check / Install / Upgrade",
       description: "Inspect installed rwiki CLI version, check GitHub Releases for updates, and install or upgrade rwiki.",
       inputSchema: external_exports.object({}),
       icons: toolIcons,
-      annotations: READONLY_ANNOTATIONS,
+      annotations: READONLY_OPEN_WORLD_ANNOTATIONS,
       _meta: {
         ui: { resourceUri: REPOWIKI_SETTINGS_UI_URI, visibility: ["app"] },
         "openai/iconStyle": "monochrome"
@@ -47515,7 +47530,7 @@ function registerRepoWikiServer(opts) {
       inputSchema: external_exports.object({
         forceCheck: external_exports.boolean().optional()
       }),
-      annotations: READONLY_ANNOTATIONS
+      annotations: READONLY_OPEN_WORLD_ANNOTATIONS
     },
     async ({ forceCheck }) => {
       try {
@@ -47537,6 +47552,7 @@ function registerRepoWikiServer(opts) {
         name: external_exports.string().min(1),
         input: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
       }),
+      annotations: RPC_BRIDGE_ANNOTATIONS,
       _meta: { ui: { visibility: ["app"] } }
     },
     async ({ name, input }) => {
@@ -47574,6 +47590,7 @@ function registerRepoWikiServer(opts) {
       inputSchema: external_exports.object({
         patch: external_exports.record(external_exports.string(), external_exports.unknown())
       }),
+      annotations: LOCAL_WRITE_ANNOTATIONS,
       _meta: { ui: { visibility: ["app"] } }
     },
     async ({ patch }) => {
