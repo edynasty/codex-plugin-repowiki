@@ -427,8 +427,27 @@ function ModalBase({
   );
 }
 
-function ModalContent({ children }: { children: React.ReactNode }) {
-  return <View style={{ gap: 10 }}>{children}</View>;
+function ModalContent({
+  children,
+  scrollable,
+  style,
+}: {
+  children: React.ReactNode;
+  scrollable?: boolean;
+  style?: unknown;
+  contentContainerStyle?: unknown;
+}) {
+  return (
+    <View
+      style={
+        scrollable === false
+          ? [{ minHeight: 0 }, style as any]
+          : [{ gap: 10 }, style as any]
+      }
+    >
+      {children}
+    </View>
+  );
 }
 
 export const Modal = Object.assign(ModalBase, {
