@@ -90,7 +90,7 @@ async function main() {
     const server = new McpServer({
       name: "repowiki",
       title: "RepoWiki",
-      version: "0.4.3",
+      version: "0.4.4",
       icons,
     });
 

@@ -91,7 +91,7 @@ function computeHostChromeInsets(
 function bootstrap() {
   const inHostIframe = window.parent !== window;
   const app = new App(
-    { name: "repowiki", version: "0.4.3" },
+    { name: "repowiki", version: "0.4.4" },
     { tools: {} },
     { autoResize: false },
   );

@@ -232,7 +232,7 @@ describe("Bundled Native Codex Plugin MCP Server (stdio e2e)", () => {
       expect(init.error).toBeUndefined();
       const serverInfo = (init.result?.serverInfo ?? {}) as { name?: string; version?: string };
       expect(serverInfo.name).toBe("repowiki");
-      expect(serverInfo.version).toBe("0.4.3");
+      expect(serverInfo.version).toBe("0.4.4");
 
       client.notify("notifications/initialized");
 

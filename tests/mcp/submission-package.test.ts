@@ -62,7 +62,7 @@ describe("OpenAI Codex Directory submission packager", () => {
   it("produces strict Agent Plugins 1.0 root plugin.json and mcp.json with $schema and no illegal top-level fields", () => {
     const portable = buildPortableAgentPluginManifest({
       name: "repowiki",
-      version: "0.4.3",
+      version: "0.4.4",
       description: "RepoWiki browser",
       author: { name: "edynasty", url: "https://github.com/edynasty" },
       homepage: "https://github.com/edynasty/codex-plugin-repowiki",
@@ -125,7 +125,7 @@ describe("OpenAI Codex Directory submission packager", () => {
     cleanupDirs.push(tmpDir);
 
     const res = await packageCodexSubmission(repoRoot, { outDir: tmpDir });
-    expect(res.version).toBe("0.4.3");
+    expect(res.version).toBe("0.4.4");
     expect(res.bytes).toBeGreaterThan(200_000);
     expect(res.sha256).toMatch(/^[0-9a-f]{64}$/);
 
